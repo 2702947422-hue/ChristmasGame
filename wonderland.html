@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#050913">
 <meta name="format-detection" content="telephone=no">
-<title>挥手成雪</title>
+<title>指尖星河</title>
 <style>
   :root { color-scheme: dark; --ink: #f3ece0; --dim: #a9b0c2; --gold: #ecc98d; --line: rgba(236,226,206,.18); --glass: rgba(12,17,32,.66); --on: rgba(236,201,141,.16);
     --serif: "Songti SC", "STZhongsong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, serif;
@@ -168,7 +168,7 @@
 <canvas id="gl" aria-label="可以拖动旋转的节日场景"></canvas>
 
 <div id="home">
-  <header class="hero"><h1>挥手成雪</h1><p>张开手，满树灯光散成漫天的雪；握紧拳，雪又落回枝头。</p></header>
+  <header class="hero"><h1>指尖星河</h1><p>张开手，满树灯光散成漫天星河；握紧拳，星光又落回枝头。</p></header>
   <main class="cards" id="cards"></main>
   <div class="homefoot"><button class="pill" data-open="guide">手势怎么用</button><button class="pill" data-open="album">放进我的照片</button><button class="pill" data-open="music">音乐和音效</button><a class="pill" href="index.html">更多圣诞小游戏</a></div>
 </div>
@@ -223,7 +223,7 @@
   <div class="rowx"><button class="pill gold" id="copyLink">复制链接</button><button class="pill" id="sysShare">分享…</button></div>
 </dialog>
 
-<dialog id="gift"><header><h2 id="gTitle">有人送你一场雪</h2></header>
+<dialog id="gift"><header><h2 id="gTitle">有人送你一片星河</h2></header>
   <p>点开它，把声音也打开。</p><div class="rowx"><button class="pill gold" id="openGift">打开看看</button></div>
 </dialog>
 <script src="music.js"></script>
@@ -727,7 +727,7 @@ const GL = new Dots(128);
 function glints(t) { let n = 0; const put = (p, c, s, k = 0) => { GL.p.set(p, n * 3); GL.c.set(c, n * 3); GL.s.set([s, .3, 0, k], n * 4); n++; };
   if (S.top && S.top.sc > .05) put(S.top.p, scl(S.pal.star, .42 * S.top.sc), 2.6 * S.top.sc, 1);
   if (S.sprites && uS > -1) for (const [p, c, z] of S.sprites) if (n < 120) put(p, c, z);
-  if (S.lights) { const f = smooth(uS * 1.4 - .4); if (f > .02) { for (const p of S.lights.head) put(p, scl([1.3, 1.25, 1.15], .16 * f * S.lamp[0]), .7, 1); if (S.lamp[1] > 1) for (const p of S.lights.tail) put(p, scl([1.5, .08, .06], (S.lamp[1] > 1 ? .16 : 0) * f * S.lamp[1]), .5); } }
+  if (S.lights) { const f = smooth(uS * 1.4 - .4); if (f > .02) { for (const p of S.lights.head) put(p, scl([1.3, 1.25, 1.15], (S.lamp[0] > 1.5 ? .16 : .05) * f * S.lamp[0]), .55, 1); if (S.lamp[1] > 1) for (const p of S.lights.tail) put(p, scl([1.5, .08, .06], (S.lamp[1] > 1 ? .16 : 0) * f * S.lamp[1]), .5); } }
   if (S.candles) { const f = S.fire * smooth(uS) * Math.min(1, Math.pow(5 / S.candles.length, .8)), z = Math.min(1, Math.pow(6 / S.candles.length, .3)); if (f > .02) S.candles.forEach((p, i) => { const w = 1 + .14 * Math.sin(t * 11 + i * 3) + .08 * Math.sin(t * 23 + i), x = p[0] + Math.sin(t * 7 + i * 2) * .012; put([x, p[1], p[2]], [2.4 * f, 1.1 * f, .3 * f], .5 * w * z); put([x, p[1] + .07 * w, p[2]], [2.2 * f, 1.3 * f, .5 * f], .3 * w * z); put([x, p[1] - .05, p[2]], [1.8 * f, 1.5 * f, 1 * f], .24); }); }
   if (intro && intro.kind === 'pen' && intro.t > 1.5 && intro.t < 5.1) { helixRomance(clamp((intro.t - 1.6) / 3.36), hp); put(hp.slice(), [1.3, 1.05, .65], 2, 1); } // 光笔
   GL.n = n; if (n) GL.up(0, 1, 2); }
@@ -737,11 +737,36 @@ const curve = pts => x => { // 过点的平滑曲线，不会冲过头
   const n = pts.length; if (x <= pts[0][0]) return pts[0][1]; if (x >= pts[n - 1][0]) return pts[n - 1][1]; let i = 0; while (pts[i + 1][0] < x) i++;
   const sl = k => k < 0 || k >= n - 1 ? 0 : (pts[k + 1][1] - pts[k][1]) / (pts[k + 1][0] - pts[k][0]), tan = k => { const a = sl(k - 1), b = sl(k); return k === 0 ? b : k === n - 1 ? a : a * b <= 0 ? 0 : 2 * a * b / (a + b); };
   const h = pts[i + 1][0] - pts[i][0], t = (x - pts[i][0]) / h, a = tan(i) * h, b = tan(i + 1) * h, d = pts[i + 1][1] - pts[i][1]; return pts[i][1] + t * (a + t * (3 * d - 2 * a - b + t * (a + b - 2 * d))); };
-// ys 腰线高度，dk 车身中线高度（机盖、后备箱），rf 车顶中线；xc/xr 座舱前后根部，x1/x2 车顶前后沿；dlo 侧窗轮廓
-const SEDAN = { L: 4.72, W: 1.85, wr: .338, ys: [[0,.665],[.15,.70],[.5,.775],[.9,.842],[1.3,.895],[2.4,.935],[3.6,.985],[4.3,1.02],[4.72,1.0]], dk: [[0,.665],[.16,.725],[.5,.812],[.9,.885],[1.3,.945],[2.4,.99],[3.6,1.04],[4.15,1.078],[4.5,1.108],[4.63,1.104],[4.72,1.03]],
-  rf: [[1.9,1.345],[2.15,1.395],[2.45,1.43],[2.75,1.443],[3.1,1.428],[3.5,1.36],[3.7,1.31]], xc: 1.10, xr: 4.26, wb: .815, x1: 2.02, x2: 3.46, wt: .585, df: [1.62, 2.30], dr: [3.93, 3.42], b: 2.63, q: 3.50, belt: .93 };
-const SUV = { L: 4.79, W: 1.92, wr: .36, ys: [[0,.76],[.15,.80],[.5,.885],[.9,.96],[1.3,1.015],[2.4,1.055],[3.6,1.11],[4.3,1.155],[4.79,1.12]], dk: [[0,.76],[.16,.825],[.5,.925],[.9,1.005],[1.3,1.07],[2.4,1.11],[3.6,1.17],[4.2,1.228],[4.55,1.272],[4.68,1.270],[4.79,1.18]],
-  rf: [[1.85,1.50],[2.1,1.56],[2.45,1.608],[2.8,1.624],[3.2,1.613],[3.65,1.566],[3.95,1.512],[4.1,1.475]], xc: 1.02, xr: 4.69, wb: .850, x1: 1.98, x2: 4.04, wt: .615, df: [1.56, 2.26], dr: [4.34, 3.94], b: 2.62, q: 3.66, belt: 1.05 };
+const soft = (pts, sig) => { // 高斯平滑：曲率连续，反光才不会断
+  const g = curve(pts), a = pts[0][0], b = pts[pts.length - 1][0], N = 320, h = (b - a) / N, K = Math.max(1, Math.ceil(sig * 3 / h)), T = Array.from({ length: N + 1 }, (_, i) => { let s = 0, w = 0; for (let k = -K; k <= K; k++) { const j = i + k, q = Math.exp(-.5 * ((k * h / sig) ** 2)), v = j < 0 ? 2 * g(a) - g(a - j * h) : j > N ? 2 * g(b) - g(b - (j - N) * h) : g(a + j * h); s += v * q; w += q; } return s / w; });
+  return x => { const q = clamp((x - a) / h, 0, N), i = Math.min(N - 1, Math.floor(q)), f = q - i, p = k => T[Math.max(0, Math.min(N, k))]; return .5 * (2 * p(i) + (p(i + 1) - p(i - 1)) * f + (2 * p(i - 1) - 5 * p(i) + 4 * p(i + 1) - p(i + 2)) * f * f + (3 * p(i) - p(i - 1) - 3 * p(i + 1) + p(i + 2)) * f * f * f); }; };
+// 曲面网格：raw(a,b) 给出粗略形状，这里沿两个方向按实际距离做圆滑，再统一求法线。mA/mB：[起点, 终点] 是否落在车身中线上（可以左右镜像着平滑）
+function surface(raw, NA, NB, sigA, sigB, mA, mB) {
+  let P = Array.from({ length: NA + 1 }, (_, i) => Array.from({ length: NB + 1 }, (_, j) => raw(i / NA, j / NB))); const mz = p => [p[0], p[1], -p[2]], D = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  const line = (L, sig, m) => { const n = L.length, at = k => k < 0 ? (m[0] ? mz(L[Math.min(n - 1, -k)]) : null) : k >= n ? (m[1] ? mz(L[Math.max(0, 2 * n - 2 - k)]) : null) : L[k]; return L.map((p, i) => { const sg = typeof sig === 'function' ? sig(i / (n - 1)) : sig; if (sg < 1e-4) return p; let w = 1, s = p.slice(); for (const dir of [-1, 1]) { let d = 0, q = p; for (let k = 1; k < 60; k++) { const u = at(i + dir * k), o = at(i - dir * k); if (!u || !o) break; d += D(q, u); q = u; if (d > sg * 2.6) break; const g = Math.exp(-.5 * (d / sg) ** 2); w += g; for (let c = 0; c < 3; c++) s[c] += u[c] * g; } } return s.map(v => v / w); }); };
+  P = P.map(c => line(c, sigB, mB)); for (let j = 0; j <= NB; j++) { const L = line(P.map(c => c[j]), sigA, mA); for (let i = 0; i <= NA; i++) P[i][j] = L[i]; } P = P.map(c => line(c, sigB, mB));
+  const g = (i, j) => { let f = 1; if (i < 0) { i = -i; f = mA[0] ? -1 : 1; } if (i > NA) { i = 2 * NA - i; f = mA[1] ? -1 : 1; } if (j < 0) j = 0; if (j > NB) { j = 2 * NB - j; f *= mB[1] ? -1 : 1; } const p = P[i][j]; return f < 0 ? mz(p) : p; };
+  const N = P.map((c, i) => c.map((p, j) => { let n = cross(sub(g(i + 1, j), g(i - 1, j)), sub(g(i, j + 1), g(i, j - 1))); if (Math.hypot(...n) < 1e-10) n = cross(sub(g(i + 2, j), g(i - 2, j)), sub(g(i, Math.min(NB, j + 2)), g(i, j - 2))); return norm(n); }));
+  { const i = NA >> 1, j = NB >> 2, c = P.flat().reduce((s, p) => [s[0] + p[0], s[1] + p[1], 0], [0, 0, 0]).map(v => v / ((NA + 1) * (NB + 1))); if (dot(N[i][j], sub(P[i][j], c)) < 0) for (const row of N) for (let k = 0; k <= NB; k++) row[k] = scl(row[k], -1); } // 整张曲面统一朝外
+  const ev = (a, b) => { const x = clamp(a) * NA, y = clamp(b) * NB, i = Math.min(NA - 1, Math.floor(x)), j = Math.min(NB - 1, Math.floor(y)), u = x - i, v = y - j, m = (A, c) => (A[i][j][c] * (1 - u) + A[i + 1][j][c] * u) * (1 - v) + (A[i][j + 1][c] * (1 - u) + A[i + 1][j + 1][c] * u) * v; return [[m(P, 0), m(P, 1), m(P, 2)], norm([m(N, 0), m(N, 1), m(N, 2)])]; };
+  const py = (a, b) => { const x = clamp(a) * NA, y = clamp(b) * NB, i = Math.min(NA - 1, Math.floor(x)), j = Math.min(NB - 1, Math.floor(y)), u = x - i, v = y - j, m = c => (P[i][j][c] * (1 - u) + P[i + 1][j][c] * u) * (1 - v) + (P[i][j + 1][c] * (1 - u) + P[i + 1][j + 1][c] * u) * v; return [m(0), m(1), m(2)]; };
+  return { P, N, NA, NB, ev, py }; }
+// 以下轮廓都从实车侧面照片量出（以轴距定标），单位米：
+// dk 车身中线高度，ys 车身边线高度，arc 前挡—车顶—后挡的弧线，rail 车顶边梁，zt/zb 座舱上下半宽，dt/db 侧窗上下沿，fx/rx 车头车尾在各高度的内缩，sz 车侧内缩
+const SEDAN = { L: 4.72, W: 1.85, H: 1.443, wr: .334, dy: 0, bot: [[0,.195],[.35,.175],[.9,.185],[1.2,.19],[3.4,.19],[4.2,.235],[4.72,.30]],
+  dk: [[0,.655],[.06,.715],[.13,.757],[.3,.808],[.52,.873],[.74,.928],[.97,.967],[1.19,.985],[2.4,.99],[3.6,1.05],[3.95,1.105],[4.15,1.128],[4.3,1.122],[4.42,1.098],[4.54,1.092],[4.72,1.080]], ys: [[0,.615],[.2,.695],[.39,.783],[.6,.828],[.84,.858],[1.2,.893],[1.42,.910],[2,.943],[2.5,.962],[3,.997],[3.5,1.030],[3.8,1.030],[4.1,1.008],[4.4,.978],[4.72,.94]],
+  arc: [[1.0,.88],[1.14,.962],[1.41,1.095],[1.63,1.206],[1.86,1.308],[2.08,1.383],[2.3,1.422],[2.63,1.443],[2.97,1.441],[3.3,1.408],[3.63,1.343],[3.97,1.250],[4.19,1.170],[4.32,1.112],[4.42,1.055]], rail: [[1.0,.70],[1.25,.86],[1.45,.985],[1.7,1.140],[2,1.282],[2.3,1.350],[2.6,1.382],[2.9,1.375],[3.2,1.340],[3.5,1.282],[3.82,1.200],[4.05,1.125],[4.3,1.02],[4.5,.93]],
+  zt: [[1.0,.73],[1.45,.700],[1.8,.652],[2.1,.622],[2.5,.602],[3,.598],[3.5,.582],[3.9,.555],[4.3,.52],[4.5,.50]], zb: [[1.0,.76],[1.3,.800],[1.6,.822],[2.2,.836],[3,.836],[3.5,.822],[3.9,.780],[4.3,.70],[4.5,.64]],
+  dt: [[1.44,.936],[1.56,1.030],[1.7,1.120],[1.85,1.193],[2,1.248],[2.3,1.313],[2.6,1.345],[2.9,1.337],[3.2,1.301],[3.5,1.240],[3.7,1.192],[3.83,1.160]], db: [[1.44,.932],[2,.957],[2.5,.975],[3,1.011],[3.47,1.046],[3.62,1.070],[3.74,1.108],[3.83,1.158]],
+  fx: [[.15,.30],[.18,.17],[.205,.075],[.235,.026],[.27,.012],[.32,.020],[.36,.012],[.42,0],[.47,.012],[.54,.026],[.62,.024],[.665,.030],[.70,.045],[.74,.085],[.80,.17],[.9,.33]], rx: [[.22,.30],[.25,.17],[.29,.11],[.36,.055],[.45,.025],[.54,.012],[.60,.030],[.64,.070],[.74,.105],[.86,.150],[.93,.196],[.975,.198],[1.0,.178],[1.03,.172],[1.3,.172]],
+  sz: [[.17,.12],[.195,.075],[.215,.040],[.27,.030],[.295,.036],[.31,.050],[.37,.052],[.425,.032],[.50,.036],[.62,.022],[.72,.008],[.795,0],[.83,.006],[.88,.020],[.93,.042],[.98,.070],[1.05,.10]], tip: 3.83, ge: 4.235, bp: [2.50, 2.63, 2.675, 2.74], cq: 3.455, d: [1.405, 2.565] };
+const SUV = { L: 4.80, W: 1.92, H: 1.624, wr: .355, dy: .10, bot: [[0,.165],[.35,.175],[.9,.215],[1.2,.225],[3.4,.225],[4.2,.27],[4.8,.33]],
+  dk: [[0,.750],[.06,.805],[.13,.850],[.3,.910],[.52,.985],[.74,1.045],[.97,1.088],[1.19,1.110],[2.4,1.12],[3.6,1.17],[4.1,1.205],[4.35,1.232],[4.52,1.238],[4.66,1.236],[4.80,1.226]], ys: [[0,.710],[.2,.790],[.39,.880],[.6,.930],[.84,.965],[1.2,1.003],[1.42,1.022],[2,1.060],[2.5,1.082],[3,1.118],[3.5,1.152],[3.9,1.158],[4.2,1.140],[4.5,1.105],[4.8,1.06]],
+  arc: [[.96,.985],[1.12,1.090],[1.41,1.240],[1.63,1.358],[1.86,1.468],[2.08,1.548],[2.3,1.595],[2.63,1.624],[2.97,1.622],[3.3,1.592],[3.63,1.535],[3.97,1.452],[4.19,1.380],[4.41,1.292],[4.56,1.222],[4.62,1.175]], rail: [[.96,.80],[1.2,.95],[1.42,1.098],[1.7,1.288],[2,1.440],[2.3,1.516],[2.6,1.552],[2.9,1.548],[3.2,1.516],[3.5,1.462],[3.8,1.388],[4.05,1.312],[4.3,1.215],[4.55,1.10],[4.75,1.0]],
+  zt: [[.96,.75],[1.42,.722],[1.8,.676],[2.1,.645],[2.5,.625],[3,.620],[3.5,.606],[4,.580],[4.38,.545],[4.62,.42]], zb: [[.96,.78],[1.3,.832],[1.6,.856],[2.2,.870],[3,.870],[3.6,.858],[4,.822],[4.38,.720],[4.62,.44]],
+  dt: [[1.41,1.050],[1.55,1.158],[1.7,1.262],[1.85,1.345],[2,1.405],[2.3,1.478],[2.6,1.514],[2.9,1.508],[3.2,1.475],[3.5,1.420],[3.8,1.348],[4.03,1.285]], db: [[1.41,1.046],[2,1.076],[2.5,1.096],[3,1.133],[3.5,1.170],[3.74,1.192],[3.92,1.230],[4.03,1.282]],
+  fx: [[.14,.24],[.165,.12],[.19,.055],[.225,.030],[.30,.030],[.36,.022],[.41,.004],[.47,0],[.55,.010],[.66,.024],[.74,.036],[.78,.052],[.82,.090],[.88,.17],[1.0,.36]], rx: [[.25,.28],[.28,.16],[.33,.09],[.42,.035],[.52,.006],[.60,0],[.645,.022],[.69,.055],[.80,.080],[.92,.100],[.945,.128],[1.055,.140],[1.085,.128],[1.115,.098],[1.14,.095],[1.4,.095]],
+  sz: [[.20,.12],[.225,.075],[.245,.042],[.31,.032],[.34,.040],[.36,.054],[.44,.056],[.50,.034],[.59,.038],[.72,.024],[.82,.009],[.895,0],[.935,.006],[.99,.020],[1.045,.044],[1.10,.074],[1.18,.11]], tip: 4.03, ge: 4.50, bp: [2.49, 2.63, 2.675, 2.75], cq: 3.60, d: [1.40, 2.56] };
 // light：0 大灯偏大，1 细长大灯，2 贯穿灯带；tail：0 C 形，1 贯穿
 const CARS = {
   yj: { n: 'Model Y 焕新版', base: SUV, L: 4.80, W: 1.92, H: 1.624, wb: 2.89, fo: .87, light: 2, tail: 1 },
@@ -752,73 +777,83 @@ const CARS = {
   x:  { n: 'Model X', base: SUV, L: 5.06, W: 2.0, H: 1.68, wb: 2.965, fo: .95, light: 1, tail: 1 },
 };
 const PT = { paint: 0, black: 1, side: 2, wind: 3, roof: 4, rear: 5, lens: 6, led: 7, tail: 8, matte: 9, chrome: 10 };
-function carGeo(key, lo) {
-  const id = 'car_' + key + (lo ? '_lo' : ''); if (G[id]) return G[id];
-  const c = CARS[key], B = c.base, kx = c.L / B.L, ky = c.H / (B === SUV ? 1.624 : 1.443), kz = c.W / B.W, L = c.L, W = c.W / 2, wr = B.wr * (c.L > 5 ? 1.05 : 1), Ra = wr + .052, wx = [c.fo, c.fo + c.wb];
-  const sc = f => { const g = curve(f); return x => g(x / kx) * ky; }, ys = sc(B.ys), dk = sc(B.dk), rf = sc(B.rf), up = B === SUV ? .045 : 0, bot = curve([[0, .235 + up], [.5, .20 + up], [1.3, .195 + up], [3.6, .205 + up], [4.3, .235 + up], [L, .33 + up]]);
-  // ---- 下车身：hf 从 0（底边）到 1（腰线） ----
-  const fdx = curve([[0,.17],[.07,.07],[.16,.035],[.28,.030],[.36,.002],[.50,0],[.66,.022],[.82,.068],[.92,.108],[1,.175]]), rdx = curve([[0,.22],[.10,.10],[.22,.050],[.32,.006],[.50,0],[.55,.012],[.60,.058],[.76,.075],[.90,.060],[.96,.050],[1,.078]]), sdz = curve([[0,.095],[.05,.045],[.11,.014],[.16,.012],[.24,.034],[.40,.036],[.56,.022],[.68,.004],[.73,0],[.78,.004],[.88,.019],[.95,.036],[1,.075]]);
-  const deck = (x, z) => dk(x) - (dk(x) - ys(x)) * Math.pow(Math.min(1.1, Math.abs(z) / (W * .94)), 2.6), Lf = 1.02, Lr = .80, nf = 3.05, nr = 3.3;
-  const flare = (x, y) => { let f = 0; for (const a of wx) { const r = Math.hypot(x - a, y - wr); f += .020 * Math.exp(-(((r - Ra - .012) / .055) ** 2)) + .010 * Math.exp(-(((r - Ra - .10) / .13) ** 2)); } return f; };
-  const fin = (x, z, hf) => { const b = bot(x), y = b + (deck(x, z) - b) * hf, z1 = z * (1 - .016 * ((x - L * .52) / (L / 2)) ** 2); return [x, y, z1 + (hf < .9 ? flare(x, y) * smooth((z / W - .7) / .2) * smooth((.9 - hf) / .12) : 0)]; };
-  const body = (t, hf) => { const xf = fdx(hf), xr = L - rdx(hf), w = W - sdz(hf); if (t < .32) { const a = t / .32 * Math.PI / 2; return fin(xf + Lf * (1 - Math.pow(Math.max(0, Math.cos(a)), 2 / nf)), w * Math.pow(Math.sin(a), 2 / nf), hf); } if (t > .76) { const a = (1 - t) / .24 * Math.PI / 2; return fin(xr - Lr * (1 - Math.pow(Math.max(0, Math.cos(a)), 2 / nr)), w * Math.pow(Math.max(0, Math.sin(a)), 2 / nr), hf); } return fin(lerp(xf + Lf, xr - Lr, (t - .32) / .44), w, hf); };
-  const bodyAt = (x, hf) => { const xf = fdx(hf), xr = L - rdx(hf), w = W - sdz(hf), s = x < xf + Lf ? [(x - xf) / Lf, nf] : x > xr - Lr ? [(xr - x) / Lr, nr] : [1, 2]; return fin(x, w * Math.pow(Math.max(0, 1 - Math.pow(1 - clamp(s[0]), s[1])), 1 / s[1]), hf); };
-  const zAt = (x, y) => { let z = W; for (let i = 0; i < 3; i++) { const b = bot(x); z = bodyAt(x, clamp((y - b) / (deck(x, z) - b)))[2]; } return z; };
-  // ---- 座舱：v 从 0（车身）到 1（车顶边） ----
-  const xc = B.xc * kx, xr0 = B.xr * kx, x1 = B.x1 * kx, x2 = B.x2 * kx, wb = B.wb * kz, wt = B.wt * kz, roofY = (x, z) => rf(x) - .062 * Math.pow(Math.abs(z) / wt, 2.3), bul = v => Math.sin(Math.PI * clamp(v));
-  const cx = v => ({ f: lerp(xc, x1, v) - .035 * bul(v), r: lerp(xr0, x2, v) + .075 * bul(v), w: lerp(wb, wt, v) + .036 * bul(v), lf: lerp(.72, .34, v), lr: lerp(1.05, .46, v), n: lerp(2.25, 2.7, v) });
-  const cabY = (x, z, v) => { const y0 = deck(x, z) - .006, y1 = roofY(clamp(x, x1, x2), z); return [x, y0 + (y1 - y0) * v, z]; };
-  const cab = (t, v) => { const k = cx(v); if (t < .3) { const a = t / .3 * Math.PI / 2; return cabY(k.f + k.lf * (1 - Math.pow(Math.max(0, Math.cos(a)), 2 / k.n)), k.w * Math.pow(Math.sin(a), 2 / k.n), v); } if (t > .7) { const a = (1 - t) / .3 * Math.PI / 2; return cabY(k.r - k.lr * (1 - Math.pow(Math.max(0, Math.cos(a)), 2 / k.n)), k.w * Math.pow(Math.max(0, Math.sin(a)), 2 / k.n), v); } return cabY(lerp(k.f + k.lf, k.r - k.lr, (t - .3) / .4), k.w, v); };
-  const cabAt = (x, v) => { const k = cx(v), s = x < k.f + k.lf ? (x - k.f) / k.lf : x > k.r - k.lr ? (k.r - x) / k.lr : 1; return cabY(x, k.w * Math.pow(Math.max(0, 1 - Math.pow(1 - clamp(s), k.n)), 1 / k.n), v); };
-  const cap = (t, q) => { const p = cab(t, 1), z = p[2] * (1 - q); return [p[0], roofY(clamp(p[0], x1, x2), z), z]; };
+function carGeo(key, lo = 0) { // lo：0 主车，1 近处的其他车，2 远处的车
+  const id = 'car_' + key + lo; if (G[id]) return G[id];
+  const c = CARS[key], B = c.base, suv = B === SUV, kx = c.L / B.L, ky = c.H / B.H, kz = c.W / B.W, L = c.L, W = c.W / 2, wr = B.wr * (c.L > 5 ? 1.04 : 1), Ra = wr + .060, wx = [c.fo, c.fo + c.wb];
+  const X = (f, q = .045) => { const g = q ? soft(f, q) : curve(f); return x => g(x / kx) * ky; }, Xz = f => { const g = soft(f, .09); return x => g(x / kx) * kz; }, Yf = f => { const g = soft(f, .011); return y => g(y / ky); };
+  const bot = X(B.bot), dk = X(B.dk), ys = X(B.ys), arc = X(B.arc, .07), rail = X(B.rail, .07), zt = Xz(B.zt), zb = Xz(B.zb), dt = X(B.dt, 0), db = X(B.db, 0), FX = Yf(B.fx), RX = Yf(B.rx), SZ = Yf(B.sz), g2 = (d, w) => Math.exp(-((d / w) ** 2));
+  const Lf = .80, Lr = .66, nf = 3.05, nr = 3.2, SW = .115, SR = .050, bow = (z, w, q) => (z / w) ** 2 * (1 - q) ** 2, deck = (x, z) => dk(x) - (dk(x) - ys(x)) * Math.pow(Math.min(1.08, Math.abs(z) / (W * .93)), 2.5);
+  // 前后轮上方的隆起，加上轮拱边缘微微外翻
+  const swell = (x, y) => { let f = 0; wx.forEach((a, i) => { const r = Math.hypot(x - a, y - wr); f += (i ? .026 : .024) * g2(x - a, i ? .62 : .52) * g2(y - (wr + .42), .30) + .014 * g2(r - Ra - .006, .040); }); return f - .010 * g2(x - (wx[0] + wx[1]) / 2, .70); };
+  const at = (t, y) => { const xf = FX(y), xr = L - RX(y), w = W - .012 - SZ(y); let x, z; if (t < .32) { const a = t / .32 * Math.PI / 2; const q = 1 - Math.pow(Math.max(0, Math.cos(a)), 2 / nf); z = w * Math.pow(Math.sin(a), 2 / nf); x = xf + Lf * q + SW * bow(z, w, q); } else if (t > .76) { const a = (1 - t) / .24 * Math.PI / 2; const q = 1 - Math.pow(Math.max(0, Math.cos(a)), 2 / nr); z = w * Math.pow(Math.max(0, Math.sin(a)), 2 / nr); x = xr - Lr * q - SR * bow(z, w, q); } else { x = lerp(xf + Lf, xr - Lr, (t - .32) / .44); z = w; } return [x, y, z + swell(x, y) * smooth((z / W - .72) / .2)]; };
+  const sideRaw = (x, y) => { const xf = FX(y), xr = L - RX(y), w = W - .012 - SZ(y), q = x < xf + Lf ? [(x - xf) / Lf, nf] : x > xr - Lr ? [(xr - x) / Lr, nr] : [1, 2], z = w * Math.pow(Math.max(0, 1 - Math.pow(1 - clamp(q[0]), q[1])), 1 / q[1]); return [x, y, z + swell(x, y) * smooth((z / W - .72) / .2)]; };
+  const bodyRaw = (t, h) => { let y = lerp(.2, .9, h) * ky, p; for (let i = 0; i < 4; i++) { p = at(t, y); const b = bot(p[0]); y = b + (deck(p[0], p[2]) - b) * h; } return at(t, y); };
+  // ---- 座舱：沿车长一条弧线，截面是带圆角的梯形；前后两端沉进车身里，交线就是前挡和后挡的下沿 ----
+  const yb = x => deck(x, zb(x)) - .012, top = (x, k) => [x, arc(x) - (arc(x) - rail(x)) * (.42 * k * k + .58 * Math.pow(k, 7)), zt(x) * k], wall = (x, y) => { const v = clamp((y - yb(x)) / Math.max(.02, rail(x) - yb(x))); return [x, y, lerp(zb(x), zt(x), v) + .026 * Math.sin(Math.PI * Math.min(1, v * 1.02)) * (rail(x) > yb(x) + .05 ? 1 : 0)]; };
+  const cabRaw = (x, u) => u < .62 ? top(x, u / .62) : (() => { const q = (u - .62) / .38, y = lerp(rail(x), Math.min(rail(x), yb(x)) - .02, q); return wall(x, y); })();
 
-  // ---- 把曲面切成网格，左右各一份 ----
-  const ge = new Geo(), pool = [], mid = [L * .5, .7, 0];
-  const patch = (f, na, nb, part, off = 0, flat) => {
-    { const q = lo ? .30 : small ? .55 : .74; na = Math.max(3, Math.round(na * q)); nb = Math.max(1, Math.round(nb * q)); } const e = 2e-3, P0 = [];
-    for (let i = 0; i <= na; i++) { P0.push([]); for (let j = 0; j <= nb; j++) { const a = i / na, b = j / nb, p = f(a, b), a0 = f(Math.max(0, a - e), b), a1 = f(Math.min(1, a + e), b), b0 = f(a, Math.max(0, b - e)), b1 = f(a, Math.min(1, b + e)); let n = cross(sub(a1, a0), sub(b1, b0)); if (Math.hypot(...n) < 1e-12) { const am = Math.min(1 - e, Math.max(e, a + (a < .5 ? .012 : -.012))), bm = b < .5 ? b + .012 : b - .012; n = cross(sub(f(am + e, bm), f(am - e, bm)), sub(f(am, bm + e), f(am, bm - e))); } n = norm(n); if (dot(n, sub(p, [clamp(p[0], 1.2, L - 1.2), mid[1], 0])) < 0) n = scl(n, -1); if (flat) n = flat; P0[i].push([add(p, n, off), n]); if (!part) pool.push(p); } }
+  const ge = new Geo(), pool = [], q0 = lo === 2 ? .20 : lo ? .38 : small ? .55 : .70;
+  const patch = (f, na, nb, part, off = 0, flat) => { na = Math.max(3, Math.round(na * q0)); nb = Math.max(1, Math.round(nb * q0)); const e = 2e-3, P0 = [];
+    for (let i = 0; i <= na; i++) { P0.push([]); for (let j = 0; j <= nb; j++) { const a = i / na, b = j / nb, p = f(a, b); let n = flat; if (!n) { const nn = (a, b) => cross(sub(f(Math.min(1, a + e), b), f(Math.max(0, a - e), b)), sub(f(a, Math.min(1, b + e)), f(a, Math.max(0, b - e)))); n = nn(a, b); if (Math.hypot(...n) < 1e-11) n = nn(clamp(a, .015, .985), clamp(b, .03, .97)); n = norm(n); if (dot(n, sub(p, [clamp(p[0], 1.2, L - 1.2), .72 * ky, 0])) < 0) n = scl(n, -1); } P0[i].push([add(p, n, off), n]); if (!part) pool.push(p); } }
     for (const sg of [1, -1]) for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const [p, n] = P0[i + u][j + v]; ge.v([p[0] - L / 2, p[1], p[2] * sg], [n[0], n[1], n[2] * sg], part); } };
-  const band = (f, u0, u1, v0, v1) => (a, b) => { const u = lerp(u0, u1, a), g = v => typeof v === 'function' ? v(a) : v; return f(u, lerp(g(v0), g(v1), b)); }, ease = t => t - Math.sin(t * TAU) / TAU * .25;
+  const val = (v, a) => typeof v === 'function' ? v(a) : v, wrap = (rear, z0, z1, y0, y1) => (a, b) => { // 车头车尾上的贴片：按横向位置 z 和高度 y 定位，超出车宽就绕到侧面
+    const zz = lerp(z0, z1, a), y = lerp(val(y0, a), val(y1, a), b) * ky, xf = FX(y), xr = L - RX(y), w = W - .012 - SZ(y), n = rear ? nr : nf, R = rear ? Lr : Lf; const zk = zz * kz; let t; if (zk < w * .985) t = Math.asin(Math.pow(zk / w, n / 2)) / (Math.PI / 2); else { const t0 = Math.asin(Math.pow(.985, n / 2)) / (Math.PI / 2); t = lerp(t0, 1, clamp((zk - w * .985) / .30)); } return onBody(rear ? 1 - t * .24 : t * .32, y); };
+  const K1 = (a, p = .3) => Math.pow(Math.sin(Math.PI * clamp(lerp(.03, .97, a))), p);
 
-  patch(body, 110, 34, PT.paint); patch((t, q) => { const p = body(t, 1), z = p[2] * (1 - q); return [p[0], lerp(p[1], deck(p[0], z), smooth(q * 5) * .999 + .001), z]; }, 96, 14, PT.paint);
-  patch((t, q) => { const p = body(t, 0); return [p[0], p[1], p[2] * (1 - q)]; }, 30, 1, PT.matte, 0, [0, -1, 0]);
-  patch(cab, 130, 26, PT.paint); patch(cap, 100, 14, PT.paint);
-  // 侧窗：先铺黑色饰条，再放三块玻璃
-  const dF = v => lerp(B.df[0], B.df[1], v) * kx, dR = v => lerp(B.dr[0], B.dr[1], v) * kx, V = b => lerp(.045, .905, b), win = (xa, xb, m) => (a, b) => { const v = lerp(.045 + m, .905 - m, b); return cabAt(lerp(xa(v), xb(v), ease(a)), v); }, xb = B.b * kx, xq = B.q * kx;
-  patch((a, b) => { const v = V(b); return cabAt(lerp(dF(v) - .035, dR(v) + .03, a), v); }, 60, 20, PT.black, .004);
-  const gd = .024; patch(win(v => dF(v) + gd * 1.5, () => xb - .042, .028), 28, 18, PT.side, .008); patch(win(() => xb + .042, v => Math.min(xq - .014, dR(v) - .05), .028), 24, 18, PT.side, .008); patch(win(v => Math.min(xq + .014, dR(v) - .045), v => dR(v) - gd * 1.6, .028), 14, 18, PT.side, .008);
-  // 前挡、天幕、后挡
-  const zone = (t0, t1, v0, v1) => band(cab, t0, t1, v0, v1); patch(zone(0, .205, .03, 1), 48, 22, PT.black, .005); patch(zone(0, .192, .055, .965), 48, 22, PT.wind, .009);
-  patch(zone(1, .765, .02, .985), 52, 26, PT.black, .006); patch(zone(1, .784, .05, .945), 52, 26, PT.rear, .010);
-  patch((a, q) => { const x = lerp(x1 - .004, x2 + .004, a), w = cabAt(clamp(x, x1 + .02, x2 - .02), 1)[2] * .865, z = w * (1 - q); return [x, roofY(x, z), z]; }, 40, 14, PT.roof, .015);
-  // ---- 车灯 ----
-  const strip = (rear, y0, reach) => { const at = (t, dy) => { let h = .85; for (let i = 0; i < 4; i++) { const p = body(t, h), b = bot(p[0]); h = clamp((y0(t) + dy - b) / (deck(p[0], p[2]) - b), 0, .985); } return body(t, h); }, T = [], S0 = [0]; for (let i = 0; i <= 240; i++) { const a = i / 240 * 1.5705; T.push(rear ? 1 - a / 1.5708 * .24 : a / 1.5708 * .32); if (i) S0.push(S0[i - 1] + Math.hypot(...sub(at(T[i], 0), at(T[i - 1], 0)))); }
-    const len = Math.min(reach, S0[240]); return (dy0, dy1) => (a, b) => { const q = a * len; let i = 0; while (i < 239 && S0[i + 1] < q) i++; const f = (q - S0[i]) / Math.max(1e-6, S0[i + 1] - S0[i]); return at(lerp(T[i], T[i + 1], clamp(f)), lerp(dy0, dy1, b)); }; };
-  const th = a => a / (Math.PI / 2) * .32, tr = a => 1 - a / (Math.PI / 2) * .24, tip = (a, s = 1) => Math.pow(Math.sin(Math.PI * clamp(lerp(.04, .96, a))), .35) * s;
-  if (c.light === 2) { const yF = dk(.2) - .060, sF = strip(0, t => yF + .055 * smooth((t - .13) / .16), W + .06); patch(sF(-.021, .021), 80, 5, PT.black, .005); patch((a, b) => sF(-.0085, .0085)(a * .985, b), 80, 3, PT.led, .009); const m = .665; patch(band(body, th(.70), th(1.14), a => m - .052 * tip(a), a => m + .052 * tip(a)), 18, 6, PT.lens, .004); }
-  else { const big = c.light === 0, a0 = big ? .80 : .74, a1 = big ? 1.475 : 1.49, lo0 = a => lerp(big ? .70 : .80, big ? .845 : .885, a), hi0 = a => lerp(big ? .85 : .875, .965, a), m = a => (lo0(a) + hi0(a)) / 2, h = a => (hi0(a) - lo0(a)) / 2 * tip(a);
-    patch(band(body, th(a0), th(a1), a => m(a) - h(a), a => m(a) + h(a)), 26, 8, PT.lens, .004); patch(band(body, th(a0 + .05), th(a1 - .02), a => big ? m(a) - h(a) * .86 : m(a) + h(a) * .42, a => big ? m(a) - h(a) * .60 : m(a) + h(a) * .78), 26, 2, PT.led, .007); }
-  patch(band(body, 0, th(1.0), a => .13 + .02 * a * a, a => .285 - .05 * a * a), 26, 6, PT.matte, .003); patch(band(body, 0, th(.115), .36, .445), 8, 5, PT.black, .004); patch(band(body, 0, th(.108), .368, .437), 8, 5, PT.chrome, .008); // 下格栅、前牌照
-  if (c.tail === 1) { const yT = dk(L - .12) - (B === SUV ? .165 : .130), sR = strip(1, () => yT, W + .30); patch(sR(-.034, .034), 90, 8, PT.black, .007); patch((a, b) => sR(-.013, .013)(a * .985, b), 90, 4, PT.tail, .012); }
-  else { const a0 = .66, a1 = 1.46, m = a => lerp(.835, .885, a), h = a => .062 * tip(a, 1); patch(band(body, tr(a0), tr(a1), a => m(a) - h(a), a => m(a) + h(a)), 44, 14, PT.black, .006); patch(band(body, tr(a0 + .03), tr(a1 - .03), a => m(a) + h(a) * .48, a => m(a) + h(a) * .80), 44, 4, PT.tail, .011); patch(band(body, tr(a0 + .05), tr(a1 - .30), a => m(a) - h(a) * .80, a => m(a) - h(a) * .50), 40, 4, PT.tail, .011); patch(band(body, tr(a0 + .03), tr(a0 + .10), a => m(.04) - .045, a => m(.04) + .045), 4, 6, PT.tail, .011); }
-  patch(band(body, tr(0), tr(1.20), .02, a => .255 - .05 * a), 26, 6, PT.matte, .003); patch(band(body, tr(0), tr(.125), .625, .735), 10, 8, PT.black, .006); patch(band(body, tr(0), tr(.118), .633, .727), 10, 8, PT.chrome, .011); patch(band(body, tr(1.02), tr(1.20), .275, .295), 8, 2, PT.tail, .008); // 后扩散器、牌照位、反光条
-  // ---- 轮拱：翻边和内衬 ----
-  for (const x0 of wx) { const f0 = a => { const p = lerp(-.42, Math.PI + .42, a), x = x0 + Math.cos(p) * Ra, y = Math.max(bot(x), wr + Math.sin(p) * Ra); return [x, y, zAt(x, y), p]; };
-    patch((a, b) => { const q = f0(a), r = Ra - .016 * b; return [x0 + Math.cos(q[3]) * r, Math.max(bot(q[0]), wr + Math.sin(q[3]) * r), q[2] + .002 - .026 * b * b]; }, 34, 3, PT.paint); patch((a, b) => { const q = f0(a), r = Ra - .016; return [x0 + Math.cos(q[3]) * r, Math.max(bot(q[0]), wr + Math.sin(q[3]) * r), lerp(q[2] - .024, W * .52, b)]; }, 34, 3, PT.matte);
-    patch((a, b) => { const p = a * TAU; const x = x0 + Math.cos(p) * Ra * b; return [x, Math.max(bot(x) + .002, wr + Math.sin(p) * Ra * b), W * .52]; }, 24, 1, PT.matte, 0, [0, 0, 1]); }
-  // ---- 后视镜 ----
-  { const mx = dF(.1) + .10, my = cabAt(mx, .1)[1] + .085, mz = cabAt(mx, .1)[2] + .155, sup = (v, n) => Math.sign(v) * Math.pow(Math.abs(v), n), shell0 = (a, b) => { const p = a * TAU, q = (b - .5) * Math.PI; return [mx + sup(Math.cos(p) * Math.cos(q), .8) * .062 - .02 * Math.sin(p), my + sup(Math.sin(q), .8) * .066, mz + sup(Math.sin(p) * Math.cos(q), .75) * .115]; };
-    const put = (f, na, nb, part) => { const C = [mx, my, mz]; for (const sg of [1, -1]) for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const p = f((i + u) / na, (j + v) / nb), n = norm(sub(p, C)); ge.v([p[0] - L / 2, p[1], p[2] * sg], [n[0], n[1], n[2] * sg], part); } }, m = lo ? 8 : 20; put((a, b) => shell0(a, lerp(.40, 1, b)), m, lo ? 3 : 8, PT.paint); put((a, b) => shell0(a, lerp(0, .40, b)), m, lo ? 2 : 5, PT.black);
-    put((a, b) => { const p = a * TAU; return [mx - .012 + Math.cos(p) * .03, lerp(my - .035, my - .10, b), lerp(mz - .02, mz - .165, b) + Math.sin(p) * .012]; }, 8, 1, PT.black); }
-  const o = G[id] = ge.done(); o.car = c; c.wr = wr; o.Ra = Ra; o.door = [c.fo + Ra + .115, xb, wx[1] - Ra * .55]; o.belt = ys(2.4 * kx); o.hood = [xc, W]; const pf = body(th(c.light === 2 ? .9 : 1.15), c.light === 2 ? .62 : .87), pr = body(tr(1.1), .84); o.head = pf[1]; o.rear = pr[1]; o.lampF = [pf[0] - L / 2, pf[1], pf[2]]; o.lampR = [pr[0] - L / 2, pr[1], pr[2]]; { const a = body(tr(0), .633), b = body(tr(.118), .727), e = body(0, .368), f = body(th(.108), .437); o.plate = [(a[1] + b[1]) / 2, (b[1] - a[1]) / 2, b[2], 0]; o.plate2 = [(e[1] + f[1]) / 2, (f[1] - e[1]) / 2, f[2], 0]; }
+  // ---- 两张主曲面：车身（侧面一直翻到机盖和后备箱）和座舱，都先做圆滑再用 ----
+  const BS = .72, spine = [L * .20, L * .80], BD = surface((t, b) => { if (b <= BS) return bodyRaw(t, 1 - Math.pow(1 - b / BS, 1.35)); const q = Math.pow((b - BS) / (1 - BS), 1.45), p = bodyRaw(t, 1), sx = t < .32 ? spine[0] : t > .76 ? spine[1] : lerp(spine[0], spine[1], (t - .32) / .44), x = lerp(p[0], sx, q), z = p[2] * (1 - q); return [x, lerp(p[1], deck(x, z), smooth(q * 9)), z]; }, 210, 120, .050, b => b < .03 ? 0 : lerp(.012, .040, smooth((b - BS + .16) / .12)) * (b > .97 ? .3 : 1), [1, 1], [0, 1]);
+  const lid = (p, n, b) => { const w = smooth((b - BS - .10) / .08); if (w <= 0) return n; const e = .012, m = norm([-(deck(p[0] + e, p[2]) - deck(p[0] - e, p[2])) / (2 * e), 1, -(deck(p[0], p[2] + e) - deck(p[0], p[2] - e)) / (2 * e)]); return norm(n[1] < 0 ? m : add(scl(n, 1 - w), m, w)); };
+  const xA = B.arc[0][0] * kx, xZ = B.arc[B.arc.length - 1][0] * kx, CB = surface((a, b) => cabRaw(lerp(xA, xZ, a), b), 150, 90, .045, b => .012 + .024 * Math.exp(-(((b - .60) / .10) ** 2)), [0, 0], [1, 0]), xa = x => (x - xA) / (xZ - xA);
+  const out = e => e;
+  const byY = (S, a, y, b0, b1) => { const up = S.py(a, b1)[1] > S.py(a, b0)[1]; for (let i = 0; i < 13; i++) { const m = (b0 + b1) / 2; (S.py(a, m)[1] < y) === up ? b0 = m : b1 = m; } return (b0 + b1) / 2; };
+  const onBody = (t, y) => out(BD.ev(t, byY(BD, t, y, 0, BS + .04))), onSide = (x, y) => { let t0 = .0, t1 = 1; const rear = x > L * .55; t0 = rear ? .5 : 0; t1 = rear ? 1 : .5; let t = .4; for (let i = 0; i < 12; i++) { t = (t0 + t1) / 2; const p = BD.py(t, byY(BD, t, y, 0, BS + .04)); if (p[0] < x) t0 = t; else t1 = t; } return onBody(t, y); }, sideAt = (x, y) => onSide(x, y)[0];
+  const topS = (x, k) => out(CB.ev(xa(x), k * .62)), wallS = (x, y) => out(CB.ev(xa(x), byY(CB, xa(x), y, .60, 1)));
+  const emit = (S, na, nb, fix) => { const g = []; for (let i = 0; i <= na; i++) { g.push([]); for (let j = 0; j <= nb; j++) { const b = j / nb, e = out(S.ev(i / na, b)); if (fix) e[1] = fix(e[0], e[1], b); g[i].push(e); pool.push(e[0]); } } for (const sg of [1, -1]) for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const [p, n] = g[i + u][j + v]; ge.v([p[0] - L / 2, p[1], p[2] * sg], [n[0], n[1], n[2] * sg], PT.paint); } };
+  // 贴在曲面上的零件：位置和法线都直接取自曲面，不会再和车身打架
+  const stick = (f, na, nb, part, off) => { na = Math.max(3, Math.round(na * q0)); nb = Math.max(1, Math.round(nb * q0)); const g = []; for (let i = 0; i <= na; i++) { g.push([]); for (let j = 0; j <= nb; j++) { const [p, n] = f(i / na, j / nb); g[i].push([add(p, n, off), n]); } } for (const sg of [1, -1]) for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const [p, n] = g[i + u][j + v]; ge.v([p[0] - L / 2, p[1], p[2] * sg], [n[0], n[1], n[2] * sg], part); } };
+  const den = lo === 2 ? .24 : lo ? .40 : small ? .58 : .76; emit(BD, Math.round(170 * den), Math.round(84 * den), lid); patch((t, q) => { const p = BD.py(t, 0); return [p[0], p[1], p[2] * (1 - q)]; }, 30, 1, PT.matte, 0, [0, -1, 0]); emit(CB, Math.round(96 * den), Math.round(52 * den));
+  // 玻璃穹顶：前挡、天幕、后挡连成一片黑，再分别铺玻璃
+  const gE = k => (B.ge - .13 * k * k) * kx, dome = (x0, x1, k1) => (a, k) => { const kk = k * k1; return topS(lerp(val(x0, kk), val(x1, kk), a), kk); }; stick(dome(xA, gE, .925), 90, 16, PT.black, .004);
+  stick(dome(xA, 2.10 * kx, .90), 40, 16, PT.wind, .008); stick(dome(2.20 * kx, 3.02 * kx, .90), 26, 12, PT.roof, .008); stick(dome(3.05 * kx, k => gE(k) - .045, .885), 40, 16, PT.rear, .008);
+  // 侧窗：黑色饰条打底，三块玻璃，后端收成尖角
+  const dx0 = B.dt[0][0] * kx, dx1 = B.tip * kx, pane = (l0, l1, r0, r1, m) => (a, b) => { const x = lerp(lerp(l0, l1, b), lerp(r0, r1, b), a), y0 = db(x) + m, y1 = Math.max(y0, dt(x) - m); return wallS(x, lerp(y0, y1, b)); }, bp = B.bp.map(v => v * kx), cq = B.cq * kx;
+  stick((a, b) => { const x = lerp(dx0 - .02, dx1 + .010, a); return wallS(x, lerp(db(x) - .011, Math.max(db(x) - .010, dt(x) + .011), b)); }, 70, 16, PT.black, .004);
+  stick(pane(dx0 + .13, dx0 + .13, bp[0], bp[1], .010), 34, 16, PT.side, .008); stick(pane(bp[2], bp[3], cq - .018, cq - .018, .010), 24, 16, PT.side, .008); stick(pane(cq + .014, cq + .014, dx1 - .04, dx1 - .04, .012), 14, 14, PT.side, .008);
+  // ---- 前脸 ----
+  if (c.light === 2) { // 焕新版 Model Y：贯穿灯带在两端分叉成楔形日行灯，近光灯藏在下方黑槽里
+    const mid = a => .742 + .070 * smooth((a - .60) / .40), up = a => a < .58 ? .011 : lerp(.011, .036, smooth((a - .58) / .3)) * K1(lerp(.5, 1, clamp((a - .58) / .42)), .4); stick(wrap(0, 0, .945, a => mid(a) - up(a) - .003, a => mid(a) + up(a) + .004), 90, 6, PT.black, .004); stick(wrap(0, 0, .930, a => mid(a) - up(a) * .30 - .004, a => mid(a) - up(a) * .30 + .005), 90, 3, PT.led, .009); stick(wrap(0, .60, .920, a => mid(lerp(.62, .97, a)) + .006, a => mid(lerp(.62, .97, a)) + .012 * K1(a)), 24, 2, PT.lens, .008);
+    stick(wrap(0, .66, .930, a => .598 - .004 * a, a => .598 + .058 * Math.pow(a, .55)), 26, 8, PT.lens, .005);
+    stick(wrap(0, 0, .60, .232, a => .352 - .10 * Math.pow(Math.max(0, a - .78) / .22, 1.5)), 40, 10, PT.matte, .004);
+  } else {
+    const big = c.light === 0, zA = big ? .50 : .43, zB = .925 + (suv ? .03 : 0), yA = suv ? .765 : .668, yB = suv ? .872 : .772, mid = a => lerp(yA, yB, Math.pow(a, 1.12)), th = a => (big ? .044 : .028) * K1(lerp(0, 1, a), .55) * lerp(1, .62, a); stick(wrap(0, zA, zB, a => mid(a) - th(a) * 1.15, a => mid(a) + th(a)), 40, 12, PT.lens, .005);
+    stick(wrap(0, zA + .015, zB - .02, a => mid(a) - th(a) * (big ? .30 : .92), a => mid(a) - th(a) * (big ? .02 : .55)), 40, 3, PT.led, .009); if (!big) stick(wrap(0, zA + .012, zA + .035, a => mid(.05) - .012, a => mid(.05) + .016), 3, 4, PT.led, .009);
+    const g0 = suv ? .245 : .225; stick(wrap(0, 0, .66, g0, a => g0 + .085 - .06 * a * a), 40, 6, PT.matte, .004); if (big) stick(wrap(0, .64, .84, a => .385 + B.dy, a => .385 + B.dy + .020 * K1(a, .5)), 12, 3, PT.black, .003);
+  }
+  const fy = .45;
+  // ---- 车尾 ----
+  if (c.tail === 1) { const y0 = suv ? 1.000 : .905, d = suv ? .052 : .034, y = a => y0 + (suv ? .012 : .006) * a; stick(wrap(1, 0, .965, a => y(a) - d * lerp(1, .8, a), a => y(a) + d * lerp(1, .5, a) * K1(lerp(.5, 1, a), .5)), 80, 10, PT.black, .005); stick(wrap(1, 0, .93, a => y(a) - .010, a => y(a) + .006), 80, 3, PT.tail, .010); stick(wrap(1, .70, .945, a => y(1) - d * .62, a => y(1) - d * .40), 24, 2, PT.tail, .010); }
+  else { const y0 = suv ? .985 : .885, y = a => y0 + .040 * a, h = a => .066 * K1(lerp(.10, 1, a), .42); stick(wrap(1, .50, .945, a => y(a) - h(a), a => y(a) + h(a) * .92), 44, 14, PT.black, .005); stick(wrap(1, .53, .915, a => y(a * .7) + h(a * .7) * .36, a => y(a * .7) + h(a * .7) * .66), 40, 3, PT.tail, .010); stick(wrap(1, .58, .915, a => y(a * .7) - h(a * .7) * .72, a => y(a * .7) - h(a * .7) * .42), 40, 3, PT.tail, .010); stick(wrap(1, .535, .575, y(.08) - .040, y(.08) + .040), 5, 6, PT.tail, .010); }
+  const lb = suv ? [.27, .535, .30] : [.245, .375, .15]; stick(wrap(1, 0, .93, a => lb[0], a => lb[1] - (lb[1] - lb[0]) * .62 * smooth((a - lb[2] * 2.2) / .32)), 46, 10, PT.matte, .005); // 黑色下保险杠，中间高两边低
+  const ry = suv ? .455 : .700; stick(wrap(1, 0, .225, ry - .074, ry + .074), 10, 7, PT.black, .005); stick(wrap(1, 0, .220, ry - .069, ry + .069), 10, 7, PT.chrome, .012); stick(wrap(1, suv ? .52 : .62, suv ? .70 : .80, suv ? .47 : .30, suv ? .485 : .315), 8, 2, PT.tail, .009);
+  // ---- 侧面：转向摄像头、轮眉、裙边 ----
+  stick((a, b) => onSide(lerp(1.19, 1.30, a) * kx, lerp(.775 + B.dy * .95, .775 + B.dy * .95 - .030 * (1 - a * .85), b) * ky), 6, 4, PT.black, .005);
+  if (suv) { for (const x0 of wx) stick((a, b) => { const p = lerp(-Math.asin(clamp((wr - bot(x0 + Ra)) / Ra, -.9, .9)) + .02, Math.PI + Math.asin(clamp((wr - bot(x0 - Ra)) / Ra, -.9, .9)) - .02, a), r = Ra + .028 * b, x = x0 + Math.cos(p) * r, y = Math.max(bot(x) + .004, wr + Math.sin(p) * r); return onSide(x, y); }, 60, 3, PT.matte, .005); }
+  stick((a, b) => { const x = lerp(wx[0] + Ra * .96, wx[1] - Ra * .96, a); return onSide(x, lerp(bot(x) + .002, (suv ? .305 : .250) * ky, b)); }, 40, 4, suv ? PT.matte : PT.black, .004);
+  for (const x0 of wx) { const pa = -Math.asin(clamp((wr - bot(x0 + Ra)) / Ra, -.9, .9)) + .015, pb = Math.PI + Math.asin(clamp((wr - bot(x0 - Ra)) / Ra, -.9, .9)) - .015, f0 = a => { const p = lerp(pa, pb, a), x = x0 + Math.cos(p) * Ra, y = Math.max(bot(x), wr + Math.sin(p) * Ra); return [x, y, sideAt(x, y)[2], p]; }, ring = (r, a) => { const q = f0(a); return [x0 + Math.cos(q[3]) * r, Math.max(bot(q[0]), wr + Math.sin(q[3]) * r), q[2]]; };
+    patch((a, b) => { const p = ring(Ra - .014 * b, a); p[2] += .0035 * (1 - b) - .030 * b * b; return p; }, 64, 3, PT.matte); patch((a, b) => { const p = ring(Ra - .014, a); p[2] = lerp(p[2] - .027, W * .50, b); return p; }, 40, 3, PT.matte); patch((a, b) => { const p = a * TAU, x = x0 + Math.cos(p) * Ra * b; return [x, Math.max(bot(x) + .002, wr + Math.sin(p) * Ra * b), W * .50]; }, 26, 1, PT.matte, 0, [0, 0, 1]); }
+  // ---- 后视镜：上半车漆色，下半黑色，细支臂 ----
+  { const mx = 1.70 * kx, my = (suv ? 1.125 : 1.012) * ky, mz = zb(mx) + .125, sup = (v, n) => Math.sign(v) * Math.pow(Math.abs(v), n), sh = (a, b) => { const p = a * TAU, q = (b - .5) * Math.PI, o = Math.sin(p) * Math.cos(q); return [mx + sup(Math.cos(p) * Math.cos(q), .72) * .060 + .035 * o, my + sup(Math.sin(q), .72) * .060 * (1 - .18 * o) + .010 * o, mz + sup(o, .80) * .112]; };
+    const put = (f, na, nb, part, C) => { for (const sg of [1, -1]) for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const p = f((i + u) / na, (j + v) / nb), n = norm(sub(p, C)); ge.v([p[0] - L / 2, p[1], p[2] * sg], [n[0], n[1], n[2] * sg], part); } }, m = lo ? 9 : 26, C = [mx, my, mz]; put((a, b) => sh(a, lerp(.36, 1, b)), m, lo ? 3 : 11, PT.paint, C); put((a, b) => sh(a, lerp(0, .36, b)), m, lo ? 2 : 6, PT.black, C);
+    put((a, b) => { const p = a * TAU; return [mx - .02 + Math.cos(p) * .034, lerp(my - .040, my - .072, b), lerp(mz - .01, mz - .150, b) + Math.sin(p) * .010]; }, 8, 1, PT.black, [mx, my - .056, mz - .08]); }
+  const o = G[id] = ge.done(); o.car = c; c.wr = wr; o.Ra = Ra; o.door = [B.d[0] * kx, B.d[1] * kx, B.dy]; o.belt = ys(2.4 * kx); o.hood = [1.19 * kx, W]; const pf = wrap(0, c.light === 2 ? .82 : .80, 1, c.light === 2 ? .62 : suv ? .83 : .735, 1)(0, 0)[0], pr = wrap(1, .88, 1, suv ? 1.0 : .90, 1)(0, 0)[0]; o.head = pf[1]; o.rear = pr[1]; o.lampF = [pf[0] - L / 2, pf[1], pf[2]]; o.lampR = [pr[0] - L / 2, pr[1], pr[2]]; o.plate = [ry * ky, .069 * ky, .219 * kz, 0]; o.plate2 = [fy * ky, .069 * ky, .219 * kz, 0];
   o.sample = () => { const p = pool[Math.random() * pool.length | 0]; return [p[0] - L / 2, p[1], Math.random() < .5 ? p[2] : -p[2]]; }; return o;
 }
 { // 车轮：半径 1，轮轴沿 y，朝外是 +y。0 轮胎，1 暗面，2 亮面，3 刹车盘，4 卡钳
   const w = new Geo(); w.lathe([[.70, -.34], [.90, -.36], [.975, -.32], [1, -.24], [1, .22], [.985, .295], [.955, .335], [.90, .352], [.82, .356], [.752, .335], [.738, .315]], 44, 0);
-  w.lathe([[.742, .312], [.738, .338], [.722, .345], [.706, .335], [.694, .26], [.682, .10], [.676, -.25]], 44, 2).lathe([[.70, -.20], [.10, -.20]], 24, 1).lathe([[.50, -.02], [.50, .035], [.17, .035]], 32, 3);
+  w.lathe([[.742, .312], [.738, .338], [.722, .345], [.706, .335], [.698, .315]], 44, 2).lathe([[.698, .315], [.684, .22], [.672, .05], [.668, -.25]], 40, 1).lathe([[.70, -.20], [.10, -.20]], 24, 1).lathe([[.50, -.02], [.50, .035], [.17, .035]], 32, 3);
   for (let i = 0; i < 7; i++) { const a = 1.05 + i * .11, b = a + .11, P = (r, t, h) => [Math.cos(t) * r, h, Math.sin(t) * r]; w.quad(P(.36, a, .075), P(.36, b, .075), P(.57, b, .075), P(.57, a, .075), 4, [0, 1, 0]); w.quad(P(.57, a, .075), P(.57, b, .075), P(.57, b, -.06), P(.57, a, -.06), 4); }
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { // 五组双辐条，外端略带旋转
-    const a0 = i / 5 * TAU, n = 6, at = t => { const r = lerp(.12, .705, t), a = a0 + s * lerp(.17, .245, t) + .10 * t * t, w2 = lerp(.066, .050, t), h = .262 + .052 * Math.sin(t * Math.PI * .85) - .012 * t; return { r, a, w2, h }; }, P = (o, e, dh) => { const c = Math.cos(o.a), q = Math.sin(o.a); return [c * o.r - q * e, o.h + dh, q * o.r + c * e]; };
+    const a0 = i / 5 * TAU, n = 6, at = t => { const r = lerp(.12, .705, t), a = a0 + s * lerp(.30, .215, t), w2 = lerp(.040, .068, t), h = .215 + .095 * Math.sin(t * Math.PI * .62); return { r, a, w2, h }; }, P = (o, e, dh) => { const c = Math.cos(o.a), q = Math.sin(o.a); return [c * o.r - q * e, o.h + dh, q * o.r + c * e]; };
     for (let j = 0; j < n; j++) { const p = at(j / n), q = at((j + 1) / n); for (const e of [-1, 1]) { w.quad(P(p, 0, .012), P(q, 0, .012), P(q, e * q.w2, 0), P(p, e * p.w2, 0), 2); w.quad(P(p, e * p.w2, 0), P(q, e * q.w2, 0), P(q, e * q.w2 * .8, -.13), P(p, e * p.w2 * .8, -.13), 1); } } }
   w.lathe([[.165, .20], [.160, .285], [.135, .305], [.08, .312], [0, .314]], 24, 2); G.wheel = w.done();
 }
@@ -829,30 +864,31 @@ const plateTex = (() => { const c = document.createElement('canvas'); c.width = 
 P.car = prog(VM, NOISE + `in vec3 vN,vW,vC,vD,vL; in float vPart; out vec4 o; uniform int uM; uniform float uS,uT,uDis,uFog,uDec,uDim,uScr; uniform vec2 uLamp,uAx; uniform vec3 uEye,uEyeL,uL1,uRim,uGP,uGC,uFogC; uniform vec4 uClip,uCarA,uCarB,uCarC; uniform sampler2D uTex,uPlate; uniform vec4 uPl,uPl2;
   // 影棚灯光：头顶两条长灯箱，侧面一圈柔光；车漆的质感全靠它们的倒影
   vec3 env(vec3 r,float b){ vec3 c=mix(vec3(.010,.011,.015),vec3(.05,.055,.075),smoothstep(-.25,.4,r.y)); float up=max(r.y,.02);
-    if(uFog>0.){ vec2 p=r.xz/max(r.y,.07); c+=vec3(1.,.74,.44)*exp(-pow((abs(p.x)-1.5)*(2.2-b),2.))*pow(.5+.5*cos((p.y*3.+uScr)*.314),mix(7.,2.,b))*smoothstep(.03,.2,r.y)*1.5; c+=vec3(.30,.34,.46)*exp(-pow((r.y-.13)*7.,2.))*(.35+.5*ns(r.xz*8.+uScr*.05)); return c; }
-    vec2 d=vec2(r.x*uAx.x-r.z*uAx.y,r.x*uAx.y+r.z*uAx.x), p=d/up; float e=mix(.05,.75,b);
-    float s=smoothstep(.27+e,.27-e*.6,abs(abs(p.y)-1.05))*smoothstep(3.6+e*2.,3.6-e*2.,abs(p.x))*smoothstep(.02,.12,r.y); c+=vec3(1.,.985,.96)*s*mix(2.3,1.1,b);
-    c+=vec3(.62,.68,.82)*exp(-pow((r.y-.14)*mix(8.5,3.,b),2.))*(.42+.30*smoothstep(-.4,.9,d.y))*step(-.2,r.y);
+    if(uFog>0.){ vec2 p=r.xz/max(r.y,.07); c+=vec3(1.,.74,.44)*exp(-pow((abs(p.x)-1.5)*(2.2-b),2.))*pow(.5+.5*cos((p.y*3.+uScr)*.314),mix(7.,2.,b))*smoothstep(.03,.2,r.y)*1.9; c+=vec3(.52,.50,.52)*exp(-pow((r.y-.15)*5.5,2.))*(.40+.55*ns(r.xz*8.+uScr*.05)); c+=vec3(.10,.12,.18)*smoothstep(.2,.9,r.y); return c; }
+    vec2 d=vec2(r.x*uAx.x-r.z*uAx.y,r.x*uAx.y+r.z*uAx.x), p=d/up; float e=mix(.13,.75,b);
+    float s=smoothstep(.27+e,.27-e*.6,abs(abs(p.y)-1.05))*smoothstep(3.6+e*2.,3.6-e*2.,abs(p.x))*smoothstep(.02,.12,r.y); c+=vec3(1.,.985,.96)*s*mix(1.75,1.0,b);
+    c+=vec3(.62,.68,.82)*exp(-pow((r.y-.14)*mix(6.,3.,b),2.))*(.42+.30*smoothstep(-.4,.9,d.y))*step(-.2,r.y);
     c+=uRim*pow(.5+.5*sin(r.y*30.+atan(d.x,d.y)*2.),mix(10.,2.,b))*smoothstep(.25,.5,r.y)*smoothstep(.98,.8,r.y)*mix(.9,.35,b); return c; }
-  float ln(float d,float w){ float f=max(fwidth(d),1e-4); return 1.-smoothstep(w,w+f*1.3,abs(d)); }
+  float ln(float d,float w){ float f=max(fwidth(d),1e-4); return clamp((w-abs(d))/f+.5,0.,1.)*min(1.,2.2*w/f); }
   float rbox(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
   void main(){ vec3 n=normalize(vN), v=normalize(uEye-vW); if(dot(n,v)<0.) n=-n; int pt=int(vPart+.5); float cov=1.;
     if(uClip.w>0.){ if(vW.y<uClip.x) discard; vec3 q=uEye+(vW-uEye)*((uClip.x-uEye.y)/(vW.y-uEye.y)); if(length(q.xz)>uClip.w) discard; }
     if(uDis>0.){ float q=ns(vL.xy*13.+vL.z*9.)*.75+.25*ns(vL.zy*31.); if(q>uS*1.12) discard; if(q>uS*1.12-.06){ o=vec4(uRim*5.,1.); return; } }
     vec3 hv=normalize(uL1+v), rf=reflect(-v,n), g=uGP-vW; float nv=max(dot(n,v),0.), F=pow(1.-nv,5.); vec3 k;
-    vec3 irr=vec3(.15,.16,.20)*(.55+.45*n.y)+vec3(1.,.985,.96)*(pow(n.y*.5+.5,2.)*.42+.24*max(dot(n,uL1),0.))*(uFog>0.?.42:1.)+uGC*max(dot(n,normalize(g))*.7+.3,0.)/(1.+dot(g,g)*.16);
+    vec3 irr=vec3(.19,.20,.235)*(.60+.40*n.y)+vec3(1.,.985,.96)*(pow(n.y*.5+.5,2.)*.42+.24*max(dot(n,uL1),0.))*(uFog>0.?.66:1.)+uGC*max(dot(n,normalize(g))*.7+.3,0.)/(1.+dot(g,g)*.16);
     if(uM==13){ // 车轮
       if(pt==0){ float r=length(vL.xz); float tr=0.; if(vL.y<.26&&r>.97) tr=max(ln(abs(vL.y)-.11,.018),step(.86,fract(atan(vL.x,vL.z)*13.)))*.7; k=vec3(.022,.022,.024)*(1.-tr*.6)*(irr*1.5+.25)+env(rf,1.)*(.02+F*.10); k+=vec3(.02)*ln(r-.86,.003); }
-      else if(pt==1) k=vec3(.030,.031,.034)*irr*1.6+env(rf,.8)*.03; else if(pt==3) k=vec3(.20,.20,.21)*irr*(.7+.3*step(.5,fract(length(vL.xz)*26.)))+env(rf,.5)*.16; else if(pt==4) k=vec3(.55,.03,.03)*irr*1.3+env(rf,.3)*.05;
+      else if(pt==1) k=vec3(.030,.031,.034)*irr*1.6+env(rf,.8)*.03; else if(pt==3) k=vec3(.13,.13,.14)*irr+env(rf,.7)*.10; else if(pt==4) k=vec3(.55,.03,.03)*irr*1.3+env(rf,.3)*.05;
       else k=vD*irr*.55+env(rf,.35)*vD*1.15+env(rf,.05)*(.05+F*.5); o=vec4(mix(k*uDim,uFogC,uFog>0.?smoothstep(50.,125.,length(uEye-vW)):0.),1.); return; }
     float L=uCarA.x, x=vL.x+L*.5, y=vL.y, az=abs(vL.z), hw=uCarB.w, wr=uCarB.z; float ao=mix(.22,1.,smoothstep(.17,.66,y+max(n.y,0.)*.4)); vec3 rd=normalize(vL-uEyeL), nl=vec3(n.x*uAx.x-n.z*uAx.y,n.y,n.x*uAx.y+n.z*uAx.x); // nl：以车为准的朝向
     if(pt==0){ vec3 c=vC; float metal=vD.x, side=smoothstep(.45,.7,abs(nl.z));
-      if(az>hw*.62&&y<wr+uCarA.w+.02){ float ra=min(length(vec2(x-uCarA.y,y-wr)),length(vec2(x-uCarA.z,y-wr)))-uCarA.w; if(ra<-.022||ra<0.&&ra>-.022&&false) discard; if(ra<.0){ cov=clamp(ra/max(fwidth(ra),1e-4)+.8,0.,1.); if(cov<.03&&ra<-.0165) discard; cov=ra<-.0165?0.:1.; } ao*=mix(.72,1.,smoothstep(0.,.05,ra)); }
+      if(az>hw*.62&&y<wr+uCarA.w+.02){ float ra=min(length(vec2(x-uCarA.y,y-wr)),length(vec2(x-uCarA.z,y-wr)))-uCarA.w; if(ra<-.022) discard; if(ra<.0){ cov=clamp((ra+.002)/max(fwidth(ra),1e-4)+.5,0.,1.); } ao*=mix(.72,1.,smoothstep(0.,.05,ra)); }
       if(uDec>0.&&side>.05&&y>.26){ vec4 t=texture(uTex,vec2(x/L,clamp(1.-(y-.24)/.80,.002,.998))); float a=t.a*side; c=mix(c,pow(t.rgb/max(t.a,.01),vec3(2.2)),a); metal*=1.-a; }
-      float s=0.; if(side>.3&&y>.27&&y<uCarC.w+.09){ float lean=(y-.62)*-.10; s=max(ln(x-uCarC.x-lean*.6-.035*pow(max(0.,.62-y)*2.4,2.),.0019),ln(x-uCarC.y-lean*.5,.0019)); float bk=uCarC.z+(y>.80?0.:-.62*pow(max(0.,.80-y),1.15)); s=max(s,ln(x-bk,.0021)); if(x>uCarC.x&&x<uCarC.z) s=max(s,ln(y-.298,.0018));
-        vec2 h1p=vec2(x-uCarC.y+.155,y-uCarC.w+.105), h2p=vec2(x-uCarC.z+.135,y-uCarC.w+.095); float hd=min(rbox(h1p,vec2(.105,.0125),.012),rbox(h2p,vec2(.105,.0125),.012)); s=max(s,ln(hd,.0014)*.55); if(hd<0.) n=normalize(n+vec3(0.,.30*sign(.0-min(abs(h1p.y),abs(h2p.y))+.004),0.)); }
-      if(n.y>.55){ if(x<uCarB.x+.10){ s=max(s,ln(az-(hw*.70+.10*smoothstep(.3,1.2,x)*hw-.02),.0019)*step(.255+az*az*.26,x)); s=max(s,ln(x-.255-az*az*.26,.0019)*step(az,hw*.71)); } }
-      if(x>L-.42&&nl.x>.25){ float by=uCarB.y-.30; s=max(s,ln(az-hw*.74-(y-by)*.05,.0020)*step(by,y)); s=max(s,ln(y-by,.0020)*step(az,hw*.74)); s=max(s,ln(y-.40,.0018)*.6); } c*=1.-.82*s; ao*=1.-.25*s;
+      float s=0., dy=uCarC.z; if(side>.3&&y>.24){ float Y=y-dy; // 门缝、门把手
+        if(y<uCarC.w+.06){ s=max(ln(x-uCarC.x-.020*smoothstep(.9,.3,Y),.0016),ln(x-uCarC.y+(.96-Y)*.035-.02,.0016)); float w1=uCarA.z; float bk=Y>.955?w1-.075-(Y-.955)*.95:w1-.615+.54*pow(clamp((Y-.33)/.625,0.,1.),.85); s=max(s,ln((x-bk)*.8,.0016)*step(.325,Y)); if(x>uCarC.x+.02&&x<w1-.60) s=max(s,ln(Y-.302,.0014)); }
+        vec2 p1=vec2(x-uCarC.y+.185,Y-.862), p2=vec2(x-uCarA.z+.335,Y-.902); vec2 hp=abs(p1.x)<abs(p2.x)?p1:p2; hp.y-=hp.x*.045; float hd=rbox(hp,vec2(.100,.0125),.011); s=max(s,ln(hd,.0011)*.55); if(hd<0.&&y>.5){ n=normalize(n+vec3(0.,hp.y>.004?-.22:.12,0.)); ao*=.90; } }
+      if(n.y>.55){ if(x<uCarB.x+.10){ float hz=mix(.56,.70,smoothstep(.1,1.15,x))*hw/.925, hx=.075+az*az*.30; s=max(s,ln(az-hz,.0016)*step(hx,x)); s=max(s,ln((x-hx)*.6,.0008)*step(az,hz)); } }
+      if(x>L-.42&&nl.x>.25){ float by=uCarC.z>.05?.60:.585, ez=hw*(uCarC.z>.05?.80:.66)+(y-by)*.06; s=max(s,ln(az-ez,.0016)*step(by,y)); s=max(s,ln(y-by,.0016)*step(az,ez)); } c*=1.-.66*s; ao*=1.-.20*s;
       rf=reflect(-v,n); float fl=ns(vL.xy*260.+vL.z*190.)*ns(vL.zy*310.); k=c*irr*ao+c*env(rf,.75)*metal*.85*ao+c*pow(max(dot(n,hv),0.),24.)*metal*(.7+.8*fl)+env(rf,.03)*(.042+.96*F)*mix(.45,1.15,ao)*(1.-.7*s)+pow(max(dot(n,hv),0.),420.)*vec3(1.4)*(1.-s); }
     else if(pt==1) k=vec3(.007)*irr+env(rf,.06)*(.05+.9*F)*.8;
     else if(pt==10){ bool fr=x<1.; vec4 q=fr?uPl2:uPl; vec3 t=texture(uPlate,vec2(.5+(fr?.5:-.5)*vL.z/q.z,.5-.5*(y-q.x)/q.y)).rgb; k=pow(t,vec3(2.2))*(irr*1.2+.10)+env(rf,.6)*.03; }
@@ -863,12 +899,12 @@ P.car = prog(VM, NOISE + `in vec3 vN,vW,vC,vD,vL; in float vPart; out vec4 o; un
       else { float t=(pt==3?.95:.80)/max(abs(rd.x),.12); vec3 p=vL+rd*t; float by=uCarC.w-.05; for(int i=0;i<2;i++){ float sz=i==0?-.37:.37; float hr=rbox(vec2(p.z-sz,p.y-by-.24),vec2(.115,.07),.05), bk=rbox(vec2(p.z-sz,p.y-by+.16),vec2(.22,.30),.10); float m=1.-smoothstep(-.012,.015,min(hr,bk)); inn=mix(inn,seat*(.22+.50*smoothstep(by-.1,by+.36,p.y)),m); } if(pt==3){ vec3 q=vL+rd*(.42/max(abs(rd.x),.12)); inn=mix(inn,vec3(.018),smoothstep(by+.05,by+.02,q.y)); float sc=rbox(vec2(q.z,q.y-by-.02),vec2(.17,.095),.01); inn+=vec3(.10,.16,.24)*(1.-smoothstep(0.,.012,sc))*(.7+.3*step(0.,q.z)); float w=abs(length(vec2(q.z-.36,(q.y-by)*1.1))-.15)-.011; inn=mix(inn,vec3(.045),1.-smoothstep(0.,.015,w)); } }
       k=inn*(uFog>0.?.45:.85)*(1.-F)+env(rf,.02)*(.055+.94*F)*1.05+pow(max(dot(n,hv),0.),500.)*vec3(1.2); if(pt==5) k+=vec3(.02,.004,.004)*ln(fract(y*26.)-.5,.03)*0.; }
     else if(pt==4) k=vec3(.004,.004,.005)+env(rf,.02)*(.06+.94*F)*1.05;
-    else if(pt==6){ vec2 q=vec2(vL.z*30.,(y-uCarC.w)*40.); float hx=length(fract(vec2(az*11.,y*17.))-.5); k=vec3(.012,.013,.016)*irr+vec3(.30,.33,.38)*smoothstep(.40,.30,hx)*(.25+.35*max(n.y+.4,0.))*.5+vec3(1.,.98,.94)*smoothstep(.24,.12,hx)*1.5*uLamp.x+env(rf,.02)*(.06+.9*F); }
+    else if(pt==6){ vec2 q=vec2(vL.z*30.,(y-uCarC.w)*40.); float hx=abs(fract(az*4.6+.30)-.5); k=vec3(.014,.015,.018)*irr+vec3(.022,.025,.030)+vec3(.9,.95,1.)*pow(smoothstep(.40,.0,hx),2.)*.26*uLamp.x+env(rf,.02)*(.07+.9*F); }
     else if(pt==7) k=vec3(1.,.985,.95)*(.12+1.7*uLamp.x)+env(rf,.05)*.05;
     else k=vec3(.16,.006,.006)*(irr+.3)+vec3(1.7,.035,.025)*uLamp.y*1.25+env(rf,.03)*(.05+.8*F);
-    if(cov<.03) discard; k*=uDim; if(uFog>0.) k=mix(k,uFogC,smoothstep(50.,125.,length(uEye-vW))); o=vec4(k,1.); }`);
+    if(cov<.03) discard; k*=uDim; if(uFog>0.) k=mix(k,uFogC,smoothstep(50.,125.,length(uEye-vW))); o=vec4(k,cov); }`);
 
-const PAINT = { white: ['珍珠白', 'e9ebec', 0], black: ['星钻黑', '0b0c0f', .3], grey: ['星空灰', '3c4148', .7], blue: ['冰河蓝', '6f93a8', .8], red: ['烈焰红', '9c0f16', .8], silver: ['快银', 'a3a7ab', 1] };
+const PAINT = { white: ['珍珠白', 'e2e5e8', 0], black: ['星钻黑', '0b0c0f', .3], grey: ['星空灰', '3c4148', .7], blue: ['冰河蓝', '6f93a8', .8], red: ['烈焰红', '9c0f16', .8], silver: ['快银', 'a3a7ab', 1] };
 const DECALS = { none: '原厂', snow: '雪花', candy: '糖果', tree: '圣诞树', gift: '礼物' };
 const CAR_KEYS = { model: CARS, paint: PAINT, decal: DECALS };
 { // 屋顶、广州塔这类收腰的塔
@@ -902,7 +938,7 @@ function sign(a, b) { if (signTex[a]) return signTex[a]; const c = document.crea
 
 const paintCol = o => { const p = PAINT[o.paint] || PAINT.white; return [hex(p[1]), [p[2], 0, 0]]; };
 function putCar(body, wheels, p, yaw, k, col, meta, spin, steer = 0) { const c = body.geo.car, R = c.wr, q = qAxis([0, 1, 0], yaw), C = Math.cos(yaw), N = Math.sin(yaw); body.add(p, k, q, col, meta); body.yaw = yaw; body.at = p; body.k = k;
-  for (const x of [c.fo, c.fo + c.wb]) for (const s of [-1, 1]) { const lx = (x - c.L / 2) * k, lz = s * (c.W / 2 - .022 - .356 * R) * k, st = x === c.fo ? steer : 0; wheels.add([p[0] + lx * C + lz * N, p[1] + R * k, p[2] - lx * N + lz * C], k * R, qMul(qMul(q, qAxis([0, 1, 0], st)), qMul(qAxis([0, 0, 1], spin), qAxis([1, 0, 0], s * Math.PI / 2))), [.02, .02, .022], [.62, .64, .67]); } }
+  for (const x of [c.fo, c.fo + c.wb]) for (const s of [-1, 1]) { const lx = (x - c.L / 2) * k, lz = s * (c.W / 2 - .048 - .356 * R) * k, st = x === c.fo ? steer : 0; wheels.add([p[0] + lx * C + lz * N, p[1] + R * k, p[2] - lx * N + lz * C], k * R, qMul(qMul(q, qAxis([0, 1, 0], st)), qMul(qAxis([0, 0, 1], spin), qAxis([1, 0, 0], s * Math.PI / 2))), [.02, .02, .022], [.62, .64, .67]); } }
 
 function helixCar(u, o, i = 0) { const k = i % 3, a = -u * TAU * 5.5 + k * TAU / 3, r = 4.3 * Math.pow(1 - u, .86) + .1; o[0] = Math.cos(a) * r; o[1] = -.35 + u * 5.2 + Math.sin(a + k) * .16 * (1 - u); o[2] = Math.sin(a) * r; }
 const CITY = [['北京', 'BEIJING'], ['上海', 'SHANGHAI'], ['广州', 'GUANGZHOU']], ROAD = { len: 480, cross: 80, lanes: [1.8, 5.3] };
@@ -922,7 +958,7 @@ function buildDrive(id, opt) {
       b = shell(3.5, 17); b = [b[0], Math.abs(b[1]) + .4, b[2] - 6]; if (h) h[2] -= 9; else { h = shell(8, 20); h = [h[0], Math.abs(h[1]) + 1, h[2] - 6]; }
     } else if (i < nH) { helixCar(i / nH, q, i); g = q.slice(); c = neon[i % 3]; sz = .05 + Math.random() * .035; tw = .2; b = shell(1.6, 12); }
     else if (i >= s.ambAt) { const a = rnd(TAU); if (Math.random() < .3) { const r = 5.9 + rnd(-.05, .05); g = [Math.cos(a) * r, F + .03, Math.sin(a) * r]; c = pal.ring; tw = .3; } else { g = shell(6, 15); c = [.6, .7, .95]; } b = shell(3, 13); }
-    else { const p = geo.sample(), C = Math.cos(yaw), S0 = Math.sin(yaw); g = [(p[0] * C + p[2] * S0) * K, F + p[1] * K, (-p[0] * S0 + p[2] * C) * K]; c = Math.random() < .6 ? pc.map(v => v * .5 + .05) : scl(pal.ring, .5); sz = .02 + Math.random() * .012; b = shell(1.6, 11); }
+    else { const p = geo.sample().map((v, q) => q === 1 ? .45 + (v - .45) * .62 : v * .80), C = Math.cos(yaw), S0 = Math.sin(yaw); g = [(p[0] * C + p[2] * S0) * K, F + p[1] * K, (-p[0] * S0 + p[2] * C) * K]; c = Math.random() < .6 ? pc.map(v => v * .5 + .05) : scl(pal.ring, .5); sz = .02 + Math.random() * .012; b = shell(1.6, 11); }
     if (Math.random() < .012) { sz = rnd(.18, .32); fl = 1; } if (!h) h = shell(6.5, 14); put(T.gather, i, g); put(T.burst, i, b); put(T.heart, i, h); s.delay[i] = clamp((g[1] + 3.4) / 8.4) + Math.random() * .12;
     const l = rnd(.75, 1.25); D.c.set([c[0] * l, c[1] * l, c[2] * l], i * 3); D.s.set([sz, Math.random(), tw, fl], i * 4);
   }
@@ -964,7 +1000,7 @@ function buildDrive(id, opt) {
     const o = i * 18, a = b.a, e = Math.sign(a[o]), c = Math.min(2, Math.floor(-a[o + 2] / 160)), zc = -c * 160 - LM[c].filter(m => m[0] === e).map(m => m[1]).sort((p, q) => Math.abs(p + a[o + 2] + c * 160) - Math.abs(q + a[o + 2] + c * 160))[0], k = .62; a[o] = e * 27 + (a[o] - e * 31) * k; a[o + 1] *= k; a[o + 2] = zc + (a[o + 2] - zc) * k; for (let q = 3; q < 6; q++) a[o + q] *= k; } });
   for (let i = 0; i < 24; i++) for (const e of [-1, 1]) { const z = -i * 20 - 10; pole.add([e * 8.4, 0, z], [.07, 6.6, .07], Q0, [.1, .11, .13], [0, 0, 0], 0, SC); bulb.add([e * 7.9, 6.55, z], [.9, .16, .3], Q0, hex('ffd9a0'), [0, 0, 0], 1, SC); if (i < 8) for (const y of [4.6, 3.7]) sph.add([e * 8.75, y, z], [.62, .52, .62], Q0, hex('d81f1a'), hex('ffd257'), .42, SC); }
   for (let i = 0; i < 48; i++) if (Math.abs(((i * 10 + 40) % 80) - 40) > 9) for (const e of [-1, 1]) tree.add([e * 9.7, .12, -i * 10], [4.5 * r(.88, 1.1), 3.75 * r(.9, 1.1), 4.5 * r(.88, 1.1)], qAxis([0, 1, 0], r(3)), scl(hex('2f8450'), r(.8, 1.1)), [.72, .82, .90], 0, SC);
-  const live = (k, g, m, cap) => { const b = s.live[k] = new Batch(g, m, cap); return b; }; live('ego', geo, 10, 1).ego = true; live('a', carGeo('yj', 1), 10, 8); live('b', carGeo('m3', 1), 10, 8); live('wheel', G.wheel, 13, 56); live('lamp', G.sph, 5, 16); live('post', G.cube, 0, 16);
+  const live = (k, g, m, cap) => { const b = s.live[k] = new Batch(g, m, cap); return b; }; live('ego', geo, 10, 1).ego = true; live('a', carGeo('yj', 1), 10, 8); live('b', carGeo('m3h', 1), 10, 8); live('aF', carGeo('yj', 2), 10, 8); live('bF', carGeo('m3h', 2), 10, 8); live('wheel', G.wheel, 13, 56); live('lamp', G.sph, 5, 16); live('post', G.cube, 0, 16);
   const paints = Object.values(PAINT).map(p => hex(p[1])); s.drive = { scr: 0, v: 0, x: ROAD.lanes[0], tx: ROAD.lanes[0], cool: 3, spin: 0, red: null, seen: null, wait: 0, note: '', flash: 0, dist: 0, meta, col, cars: Array.from({ length: 9 }, (_, i) => ({ same: i < 5, x: (i < 5 ? 1 : -1) * ROAD.lanes[i % 2], z: i < 5 ? -26 - i * 19 : -12 - (i - 5) * 30, v: 6, f: i < 5 ? rnd(.5, .78) : rnd(.7, 1.1), g: i % 3 ? 'a' : 'b', col: paints[(i * 5 + 2) % paints.length] })) };
   s.cx = 1.5; s.tick = driveTick; return s;
 }
@@ -977,16 +1013,17 @@ function driveTick(dt, t) { // 自动驾驶：跟车、等红灯、超慢车
   const red = d.red === idx, lim = (front, v) => red && front > stop - .5 ? Math.min(v, Math.sqrt(Math.max(0, 6.4 * (front - stop - .9)))) : v;
   const row = d.cars.filter(c => c.same), ahead = (x, z, me) => row.filter(c => c !== me && Math.abs(c.x - x) < 1.6 && c.z < z).sort((a, b) => b.z - a.z)[0], me = { x: d.x, z: 0, v: d.v };
   const follow = (v, z, o) => o ? Math.min(v, Math.max(0, o.v + (z - o.z - 7.4) * .55)) : v, go = (v, w) => v + clamp(w - v, -7.5 * dt, 2.6 * dt);
-  const lead = ahead(d.tx, 0); let want = lim(-2.4, follow(max, 0, lead)); const other = ROAD.lanes[d.tx === ROAD.lanes[0] ? 1 : 0], free = x => !row.some(c => Math.abs(c.x - x) < 1.6 && c.z > -17 && c.z < 9);
+  const lead = ahead(d.tx, 0); let want = lim(-2.4, follow(max, 0, lead)); const other = ROAD.lanes[d.tx === ROAD.lanes[0] ? 1 : 0], free = x => !row.some(c => Math.abs(c.x - x) < 1.6 && c.z > -18 && c.z < 13);
   if (d.cool < 0 && lead && -lead.z < 24 && lead.v < max * .82 && !red && stop < -26 && free(other)) { d.tx = other; d.cool = 5; d.note = 'pass'; }
   if (d.ask) { d.ask = 0; if (free(other)) { d.tx = other; d.cool = 6; d.note = 'ask'; } else toast('旁边有车，等一下再变道'); }
   d.v = go(d.v, want); const adv = d.v * dt; d.scr = mod(d.scr + adv, ROAD.len * 1); d.dist += adv; d.spin += adv / .335; const dx = d.tx - d.x; d.x += clamp(dx * 1.6, -2, 2) * dt * Math.min(1, d.v / 3); if (Math.abs(dx) < .15) d.note = '';
   if (red && d.v < .25 && -2.4 - stop < 3.5) { d.wait += dt; } else if (red && d.v < .25) d.wait += dt; if (d.wait > 3) { d.red = null; d.wait = 0; d.go = t; }
-  for (const c of d.cars) { if (c.same) { let w = lim(c.z - 2.4, follow(max * c.f, c.z, ahead(c.x, c.z, c) || (0 < c.z && Math.abs(d.x - c.x) < 1.6 ? me : null))); c.v = go(c.v, w); c.z += adv - c.v * dt; if (c.z > 26) { c.z = -115 - rnd(20); c.v = max * c.f; } else if (c.z < -140) c.z = 24; } else { c.z += adv + max * c.f * dt; if (c.z > 26) c.z = -130 - rnd(40); } }
+  for (const c of d.cars) { if (c.same) { let w = lim(c.z - 2.4, follow(max * c.f, c.z, [ahead(c.x, c.z, c), 0 < c.z && Math.min(Math.abs(d.x - c.x), Math.abs(d.tx - c.x)) < 1.6 ? me : null].filter(Boolean).sort((a, b) => b.z - a.z)[0])); c.v = go(c.v, w); c.z += adv - c.v * dt; if (c.z > 26 || c.z < -142) { // 重新出现时找一个空位，不和别的车叠在一起
+        const spots = c.z > 26 ? [-112, -124, -136] : [25]; const ok = []; for (const x of ROAD.lanes) for (const z of spots) if (!row.some(o => o !== c && Math.abs(o.x - x) < 1.6 && Math.abs(o.z - z) < 13)) ok.push([x, z]); if (ok.length) { [c.x, c.z] = ok[Math.random() * ok.length | 0]; c.v = Math.min(d.v, max * c.f); } } } else { c.z += adv + max * c.f * dt; if (c.z > 26) c.z = -130 - rnd(40); } }
   const Lv = S.live, sp = S.sprites = []; for (const k in Lv) Lv[k].n = 0; const yaw = -Math.PI / 2 - clamp(dx * .07, -.16, .16) * Math.min(1, d.v / 6);
   putCar(Lv.ego, Lv.wheel, [d.x, 0, 0], yaw, 1, d.col, d.meta, d.spin, -clamp(dx * .1, -.2, .2)); const g0 = Lv.ego.geo, c0 = g0.car, brake = want < d.v - .4 || d.v < .3; S.lamp = [d.flash > 0 ? 3 : 1, brake ? 2.2 : .8];
-  for (const e of [-1, 1]) { sp.push([[d.x + e * g0.lampR[2], g0.rear, g0.lampR[0] + .05], scl([1.6, .06, .05], brake ? .34 : .06), brake ? .7 : .4]); if (d.note && Math.floor(t * 3) % 2 && (dx > 0) === (e > 0)) sp.push([[d.x + e * c0.W * .47, g0.rear + .02, c0.L / 2 - .1], [1.6, .7, .05], .8]); }
-  for (const c of d.cars) { const b = Lv[c.g], g = b.geo, L = g.car.L, W = g.car.W, f = c.same ? 1 : -1; if (c.z < -125 || c.z > 13) continue; putCar(b, Lv.wheel, [c.x, 0, c.z], -Math.PI / 2 * f, 1, c.col, [.6, 0, 0], d.spin); for (const e of [-1, 1]) { sp.push([[c.x + e * g.lampR[2], g.rear, c.z + (g.lampR[0] + .04) * f], [1.3, .05, .04], .45]); if (!c.same) sp.push([[c.x + e * g.lampF[2], g.head, c.z - g.lampF[0] + .05], [1.1, 1.05, .95], .75]); } }
+  for (const e of [-1, 1]) { sp.push([[d.x + e * g0.lampR[2], g0.rear, g0.lampR[0] + .05], scl([1.6, .06, .05], brake ? .22 : .05), brake ? .55 : .3]); if (d.note && Math.floor(t * 3) % 2 && (dx > 0) === (e > 0)) sp.push([[d.x + e * c0.W * .47, g0.rear + .02, c0.L / 2 - .1], [1.6, .7, .05], .8]); }
+  for (const c of d.cars) { const b = Lv[c.g + (c.z < -34 ? 'F' : '')], g = b.geo, L = g.car.L, W = g.car.W, f = c.same ? 1 : -1; if (c.z < -125 || c.z > 13) continue; putCar(b, Lv.wheel, [c.x, 0, c.z], -Math.PI / 2 * f, 1, c.col, [.6, 0, 0], d.spin); for (const e of [-1, 1]) { sp.push([[c.x + e * g.lampR[2], g.rear, c.z + (g.lampR[0] + .04) * f], [.5, .02, .016], .32]); if (!c.same) sp.push([[c.x + e * g.lampF[2], g.head, c.z - g.lampF[0] + .05], [.55, .53, .48], .42]); } }
   for (let k = 0; k < 2; k++) { const z = iz - k * LN - 8, on = (k === 0 && red) ? 0 : 2; Lv.post.add([7.9, 3.3, z], [.16, 6.6, .16], [0, 0, 0, 1], [.12, .13, .15]); Lv.post.add([5.2, 6.5, z], [5.6, .13, .13], [0, 0, 0, 1], [.12, .13, .15]); for (const x of [1.8, 5.3]) { Lv.post.add([x + (x > 3 ? 0 : 1.2), 6.1, z], [1.75, .62, .26], [0, 0, 0, 1], [.02, .02, .022]); const cx = x + (x > 3 ? 0 : 1.2) + (on - 1) * .52; Lv.lamp.add([cx, 6.1, z + .15], .4, [0, 0, 0, 1], on ? [.08, 1.1, .4] : [1.3, .08, .05], [0, 0, 0], .9); sp.push([[cx, 6.1, z + .4], on ? [.1, 1.2, .45] : [1.5, .1, .06], 1.5]); } }
   S.cx = lerp(S.cx || 0, d.x * .82, 1 - Math.exp(-dt * 2.2)); d.stop = red ? stop : -999; d.iz = iz;
 }
@@ -1071,7 +1108,7 @@ function meshes(V, E, t, k, main) {
   const auto = b => { // 汽车有自己的材质；车轮跟着它所属的车
     const g = b.geo; if (g.car) last = b; const y = last.yaw || 0, C = Math.cos(y), N = Math.sin(y), k = last.k || 1, e = sub(E, last.at || [0, 0, 0]), q = last.geo, c = q.car; P.car.use(U0).set(U);
     P.car.set({ uM: b.mat, uAx: [C, N], uEyeL: [(e[0] * C - e[2] * N) / k, e[1] / k, (e[0] * N + e[2] * C) / k], uCarA: [c.L, c.fo, c.fo + c.wb, q.Ra], uCarB: [q.hood[0], q.rear, c.wr, c.W / 2], uCarC: [...q.door, q.belt], uDec: b.ego && S.decal ? 1 : 0, uLamp: b.ego ? S.lamp : [1, .7], uPlate: 2, uPl: q.plate, uPl2: q.plate2 }); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, plateTex); gl.activeTexture(gl.TEXTURE0);
-    if (S.decal) gl.bindTexture(gl.TEXTURE_2D, S.decal); b.draw(); P.mesh.use(); };
+    if (S.decal) gl.bindTexture(gl.TEXTURE_2D, S.decal); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); b.draw(); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); P.mesh.use(); };
   const a2c = m => m === 3 || m === 20 || m === 21 ? gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE) : gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   if (uS > .001) for (const b of S.stat) { if (main ? b.onlyMir : b.noMir) continue; if (b.mat === 10 || b.mat === 13) { auto(b); continue; } a2c(b.mat); if (b.mat === 3) { gl.bindTexture(gl.TEXTURE_2D, b.tex || sprigTex); P.leaf.use(U0).set(U).set({ uM: 3 }); if (b.tex) b.draw(); else b.drawSec(Math.atan2(E[2], E[0]), (lite ? .6 : 1) * (main ? 1 : .55), uS < .97); P.mesh.use(); continue; } if (S.decal) gl.bindTexture(gl.TEXTURE_2D, S.decal); P.mesh.set({ uM: b.mat }); b.draw(); }
   for (const d in S.live || {}) { const b = S.live[d]; b.dirty = true; if (b.mat === 10 || b.mat === 13) { auto(b); continue; } P.mesh.set({ uM: b.mat }); b.draw(); }
@@ -1304,7 +1341,7 @@ const un64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, 
 const shareUrl = () => { const id = S ? S.id : 'tree', o = Object.assign({}, opts[id]); if (o.bg === 'image') o.bg = SCENES[id].opt.bg; return location.href.split('#')[0] + '#g=' + b64(JSON.stringify({ s: id, o, w: wish, m: XM.cur })); };
 $('copyLink').onclick = async () => { const u = shareUrl(); try { await navigator.clipboard.writeText(u); toast2('链接已复制'); } catch (e) { const t = document.createElement('textarea'); t.value = u; $('bless').append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); toast2(ok ? '链接已复制' : '浏览器不让复制，请换个浏览器试试'); } };
 const toast2 = m => { const b = $('copyLink'); b.textContent = m; setTimeout(() => b.textContent = '复制链接', 2200); }; // 弹窗里提示写在按钮上
-$('sysShare').onclick = () => navigator.share({ title: '送你一场雪', url: shareUrl() }).catch(() => {});
+$('sysShare').onclick = () => navigator.share({ title: '送你一片星河', url: shareUrl() }).catch(() => {});
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 function readGift() {
   const m = location.hash.match(/^#g=([\w-]+)$/); if (!m) return;
@@ -1312,7 +1349,7 @@ function readGift() {
     const g = JSON.parse(un64(m[1])); if (!own(SCENES, g.s)) throw 0; const base = SCENES[g.s].opt, o = Object.assign({}, base), src = g.o || {};
     for (const k in base) if (typeof src[k] === typeof base[k]) o[k] = src[k]; if (!own(PAL, o.pal)) o.pal = base.pal; if (!own(BGS, o.bg)) o.bg = base.bg; for (const c in CAR_KEYS) if (o[c] !== undefined && !own(CAR_KEYS[c], o[c])) o[c] = base[c]; if (o.candles) o.candles = clamp(o.candles | 0, 1, 18);
     const w = g.w || {}; wish = { n: String(w.n || '').slice(0, 20), t: String(w.t || '').slice(0, 80) }; opts[g.s] = o;
-    $('gTitle').textContent = wish.n ? `${wish.n}，有人送你一场雪` : '有人送你一场雪'; $('openGift').onclick = () => { $('gift').close(); enter(g.s, { track: XM.SONGS[g.m] ? g.m : 0 }); }; $('gift').showModal();
+    $('gTitle').textContent = wish.n ? `${wish.n}，有人送你一片星河` : '有人送你一片星河'; $('openGift').onclick = () => { $('gift').close(); enter(g.s, { track: XM.SONGS[g.m] ? g.m : 0 }); }; $('gift').showModal();
   } catch (e) { toast('这个祝福链接不完整，请让对方重新复制一次', 4000); }
 }
 
