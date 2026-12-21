@@ -295,7 +295,7 @@
     layout(); power(true); play();
     if (cfg.tip) {
       state = 'intro';
-      show(`<h2>第 ${i + 1} 关</h2><p>${cfg.tip}</p><div class="btns"><button class="btn" data-act="resume" data-primary>开始</button></div>`);
+      show(`<h2>第 ${i + 1} 关</h2><p>${cfg.tip}</p><div class="btns"><button class="btn" data-act="resume" data-primary>开始</button><button class="btn alt" data-act="levels">选关</button>${HOME}</div>`);
     }
   }
 
@@ -345,13 +345,13 @@
       const n = first ? { day: G.day, steps: G.steps, streak: d.day === dayKey(-1) ? d.streak + 1 : 1 } : { ...d, steps: Math.min(d.steps, G.steps) };
       store.set('xmas-tree-daily', n);
       show(`<h2>🎄 今天的树点亮啦！</h2>${stars}<p>${line}　·　今天最少 ${n.steps} 步<br>🔥 已经连续点亮 ${n.streak} 天，明天会有一棵新的</p>
-        <div class="btns"><button class="btn" data-act="daily" data-primary>再试一次</button><button class="btn alt" data-act="menu">返回</button></div>`);
+        <div class="btns"><button class="btn" data-act="daily" data-primary>再试一次</button><button class="btn alt" data-act="menu">返回</button>${HOME}</div>`);
       return;
     }
     const s = starsOf(); s[G.i] = Math.max(s[G.i] || 0, st); store.set('xmas-tree-stars', s);
     const last = G.i === LEVELS.length - 1, tip = st < 3 ? `<p class="hint">${G.used ? '不用提示' : `${Math.floor(G.T.par * 1.35 + 3)} 步以内`}可以拿三颗星</p>` : '';
     show(`<h2>${last ? '🎉 全镇的圣诞树都亮了！' : '🎄 点亮啦！'}</h2>${stars}<p>${line}</p>${tip}
-      <div class="btns">${last ? '' : `<button class="btn" data-act="next" data-primary>下一关</button>`}<button class="btn alt" data-act="again">再玩一次</button><button class="btn alt" data-act="${last ? 'menu' : 'levels'}">${last ? '返回' : '选关'}</button></div>`);
+      <div class="btns">${last ? '' : `<button class="btn" data-act="next" data-primary>下一关</button>`}<button class="btn alt" data-act="again">再玩一次</button><button class="btn alt" data-act="${last ? 'menu' : 'levels'}">${last ? '返回' : '选关'}</button>${HOME}</div>`);
   }
 
   // ---------- 操作 ----------
@@ -400,7 +400,7 @@
   function pause() {
     if (state !== 'play') return;
     state = 'pause';
-    show(`<h2>⏸ 暂停</h2>${toggleHtml()}<div class="btns"><button class="btn" data-act="resume" data-primary>继续</button><button class="btn alt" data-act="again">重新开始</button><button class="btn alt" data-act="menu">返回</button></div>`);
+    show(`<h2>⏸ 暂停</h2>${toggleHtml()}<div class="btns"><button class="btn" data-act="resume" data-primary>继续</button><button class="btn alt" data-act="again">重新开始</button><button class="btn alt" data-act="menu">返回</button>${HOME}</div>`);
   }
   const reach = () => Math.min(starsOf().length, LEVELS.length - 1);
   function showMenu() {
@@ -418,7 +418,7 @@
     state = 'menu'; G = null; $('top').classList.add('hidden');
     const s = starsOf(), r = reach();
     show(`<h2>选关</h2><div class="lvs">${LEVELS.map((_, i) => `<button class="lv${i === r && !s[i] ? ' now' : ''}" data-act="lv" data-i="${i}" ${i > r ? 'disabled' : ''} aria-label="第 ${i + 1} 关，${s[i] || 0} 颗星">${i > r ? '🔒' : i + 1}<small>${'⭐'.repeat(s[i] || 0)}</small></button>`).join('')}</div>
-      <div class="btns"><button class="btn alt" data-act="menu">返回</button></div>`);
+      <div class="btns"><button class="btn alt" data-act="menu">返回</button>${HOME}</div>`);
   }
   panel.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) return;

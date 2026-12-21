@@ -382,6 +382,7 @@
   // ---------- 面板 ----------
   function show(html) { panel.innerHTML = html; panel.classList.remove('hidden'); panel.scrollTop = 0; const p = panel.querySelector('[data-primary]'); if (p) p.focus({ preventScroll: true }); }
   function hide() { panel.classList.add('hidden'); }
+  const HOME = '<a class="btn alt home" href="index.html">选游戏</a>';
   const starHtml = n => '<div class="stars">' + [1, 2, 3].map(i => i <= n ? '★' : '<span class="off">★</span>').join('') + '</div>';
 
   function showMenu() {
@@ -401,7 +402,7 @@
         <span>🛷 大雪橇</span><span>❤️ 加 1 命</span><span>🔥 连击越多倍数越高</span><span>🎉 狂欢槽满：分数翻倍</span>
       </div></details>
       ${toggleHtml()}
-      <a class="btn alt home" href="index.html">选游戏</a>
+      ${HOME}
       <p class="hint">手机：手指在屏幕任意位置左右拖动　电脑：← → / A D 或鼠标，P 暂停，M 开关音乐<br>最高分　闯关 ${store.get('xmas-best-story')} · 无尽 ${store.get('xmas-best-endless')}</p>`);
   }
 
@@ -413,7 +414,7 @@
       <div class="grid">${LEVELS.map((L, i) => i > un
         ? `<button class="lv lock" disabled aria-label="第 ${i + 1} 关未解锁">🔒</button>`
         : `<button class="lv${isBoss(i) ? ' boss' : ''}" data-act="lv" data-i="${i}" ${i === un ? 'data-primary' : ''}><b>${isBoss(i) ? '👹' : i + 1}</b><small>${L.name}</small><span>${'★'.repeat(st[i] || 0)}${'☆'.repeat(3 - (st[i] || 0))}</span></button>`).join('')}</div>
-      <button class="btn alt" data-act="menu">返回</button>`);
+      <div class="btns"><button class="btn alt" data-act="menu">返回</button>${HOME}</div>`);
   }
 
   function showIntro() {
@@ -422,7 +423,8 @@
     show(`<p>第 ${G.level + 1} / ${LEVELS.length} 关</p><h2>${L.name}</h2><p>${L.desc}</p>
       <div class="goal">${goalText(L)}</div>
       <p>时间 ${lvTime()} 秒 · 生命 ${'❤️'.repeat(G.lives)}</p>
-      <button class="btn" data-act="go" data-primary>出发！</button>`);
+      <button class="btn" data-act="go" data-primary>出发！</button>
+      <div class="btns"><button class="btn alt" data-act="levels">选关</button>${HOME}</div>`);
   }
 
   function startLevel() {
@@ -461,12 +463,12 @@
     state = 'perk';
     show(`<h2>第 ${G.level + 1} 关 完成！</h2>${starHtml(s)}
       <p>本关 ${G.levelScore} 分 · 总分 ${G.score} · 最高连击 ${G.bestCombo}</p>
-      <p>选一份圣诞礼物带去下一关：</p>${perkCards()}`);
+      <p>选一份圣诞礼物带去下一关：</p>${perkCards()}${HOME}`);
   }
 
   function endlessPerk() {
     state = 'perk'; G.nextPerkAt += 40; sfx.clear();
-    show(`<h2>撑过了 ${Math.floor(G.elapsed)} 秒！</h2><p>当前 ${G.score} 分。选一份圣诞礼物继续：</p>${perkCards()}`);
+    show(`<h2>撑过了 ${Math.floor(G.elapsed)} 秒！</h2><p>当前 ${G.score} 分。选一份圣诞礼物继续：</p>${perkCards()}${HOME}`);
   }
 
   function pickPerk(i) {
@@ -492,7 +494,7 @@
       ${isBest && G.score > 0 ? '<p>🎉 新纪录！</p>' : ''}
       <div class="btns">${story
         ? `<button class="btn" data-act="lv" data-i="${G.level}" data-primary>重试本关</button><button class="btn alt" data-act="levels">选关</button>`
-        : `<button class="btn" data-act="endless" data-primary>再来一局</button>`}<button class="btn alt" data-act="menu">主菜单</button></div>`), 500);
+        : `<button class="btn" data-act="endless" data-primary>再来一局</button>`}<button class="btn alt" data-act="menu">主菜单</button>${HOME}</div>`), 500);
   }
 
   function victory() {
@@ -501,13 +503,13 @@
     setTimeout(() => show(`<h1>🎅 圣诞快乐！🎅</h1><p>你打败了雪怪王，陪圣诞老人走完了全部 ${LEVELS.length} 关，礼物都送到了！</p>
       <p>本次总分 <b style="color:#ffd54a;font-size:30px">${G.score}</b>　累计星星 ${total} / ${LEVELS.length * 3}</p>
       ${isBest ? '<p>🎉 新纪录！</p>' : ''}
-      <div class="btns"><button class="btn" data-act="endless" data-primary>试试无尽模式</button><button class="btn alt" data-act="levels">选关刷星</button><button class="btn alt" data-act="menu">主菜单</button></div>`), 900);
+      <div class="btns"><button class="btn" data-act="endless" data-primary>试试无尽模式</button><button class="btn alt" data-act="levels">选关刷星</button><button class="btn alt" data-act="menu">主菜单</button>${HOME}</div>`), 900);
   }
 
   function pause() {
     if (state !== 'play') return;
     state = 'pause';
-    show(`<h2>⏸ 暂停</h2>${toggleHtml()}<div class="btns"><button class="btn" data-act="resume" data-primary>继续</button><button class="btn alt" data-act="${G.mode === 'story' ? 'levels' : 'menu'}">${G.mode === 'story' ? '选关' : '主菜单'}</button></div>`);
+    show(`<h2>⏸ 暂停</h2>${toggleHtml()}<div class="btns"><button class="btn" data-act="resume" data-primary>继续</button><button class="btn alt" data-act="${G.mode === 'story' ? 'levels' : 'menu'}">${G.mode === 'story' ? '选关' : '主菜单'}</button>${HOME}</div>`);
   }
 
   panel.addEventListener('click', e => {
@@ -1114,7 +1116,7 @@
       ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y);
     }
     pops = pops.filter(p => p.life > 0);
-    if (banner) {
+    if (banner && dt) { // 画面停住时（面板打开）不画，免得和面板标题叠在一起
       banner.life -= dt;
       ctx.globalAlpha = clamp(banner.life, 0, 1);
       ctx.font = `bold ${clamp(W * .065, 22, 44)}px sans-serif`; ctx.fillStyle = '#ffd54a';
