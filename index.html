@@ -27,6 +27,10 @@
   .bar.fever i { background: linear-gradient(90deg, #ff4d6d, #ffd54a, #4cc9f0); }
   .chip { display: inline-block; background: rgba(0,0,0,.35); border-radius: 99px; padding: 1px 8px; margin: 0 4px 3px 0; font-size: 13px; }
   .ctl { display: flex; gap: 8px; pointer-events: auto; }
+  .ctl button.off { opacity: .45; text-decoration: line-through; }
+  .toggles { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .tg { color: #fff; border: 2px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); border-radius: 999px; padding: 8px 18px; min-height: 44px; font-size: 15px; cursor: pointer; }
+  .tg.on { border-color: #8ae6a2; background: rgba(138,230,162,.18); }
   .ctl button { background: rgba(255,255,255,.16); border: none; color: #fff; font-size: 17px; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; touch-action: manipulation; }
   .lt { display: flex; align-items: center; gap: 10px; min-width: 0; }
   #lvl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -84,7 +88,7 @@
 <div id="probe"></div>
 
 <div id="hud" class="hidden">
-  <div class="row"><span class="lt"><span id="lvl"></span><span id="lives"></span></span><span class="lt"><span id="time"></span><span class="ctl"><button id="pauseBtn" title="暂停 (P)" aria-label="暂停">⏸</button><button id="mute" title="声音" aria-label="声音">🔊</button></span></span></div>
+  <div class="row"><span class="lt"><span id="lvl"></span><span id="lives"></span></span><span class="lt"><span id="time"></span><span class="ctl"><button id="pauseBtn" title="暂停 (P)" aria-label="暂停">⏸</button><button id="musBtn" title="背景音乐 (M)" aria-label="背景音乐">🎵</button><button id="mute" title="音效" aria-label="音效">🔊</button></span></span></div>
   <div class="bar"><i id="prog"></i><b id="progTxt"></b></div>
   <div class="bar fever"><i id="fev"></i></div>
   <div class="row small"><span id="chips"></span><span id="combo"></span></div>
@@ -119,22 +123,109 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   };
 
-  // ---------- 声音 ----------
-  let actx = null, muted = false;
-  function tone(freq, dur = 0.12, type = 'sine', vol = 0.15, delay = 0) {
-    if (muted || !freq) return;
+  // ---------- 声音：音效和背景音乐都默认开启，可分别关闭 ----------
+  let actx = null, sfxGain = null, musGain = null, noiseBuf = null;
+  let sfxOn = store.get('xmas-sfx', true) !== false, musOn = store.get('xmas-music', true) !== false;
+  const MUS_VOL = .32;
+  function audio() {
     try {
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (!actx) {
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+        sfxGain = actx.createGain(); musGain = actx.createGain();
+        sfxGain.gain.value = sfxOn ? 1 : 0; musGain.gain.value = musOn ? MUS_VOL : 0;
+        sfxGain.connect(actx.destination); musGain.connect(actx.destination);
+        noiseBuf = actx.createBuffer(1, Math.floor(actx.sampleRate * .3), actx.sampleRate);
+        const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
       if (actx.state === 'suspended') actx.resume();
+    } catch (e) { actx = null; }
+    return actx;
+  }
+  function tone(freq, dur = 0.12, type = 'sine', vol = 0.15, delay = 0) {
+    if (!sfxOn || !freq || !audio()) return;
+    try {
       const t = actx.currentTime + delay;
       const o = actx.createOscillator(), g = actx.createGain();
       o.type = type; o.frequency.value = freq;
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(g).connect(actx.destination);
+      o.connect(g).connect(sfxGain);
       o.start(t); o.stop(t + dur);
     } catch (e) {}
   }
+
+  // 背景音乐：用 Web Audio 实时合成两首公有领域的圣诞歌，循环播放
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const SONGS = [
+    { name: '铃儿响叮当', bpm: 138, bells: 2,
+      mel: [[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],
+            [77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],[76,1],[74,1],[74,1],[76,1],[74,2],[79,2],
+            [76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],
+            [77,1],[77,1],[77,1],[77,1],[77,1],[76,1],[76,1],[76,.5],[76,.5],[79,1],[79,1],[77,1],[74,1],[72,4]],
+      bass: [[48,4],[48,4],[48,4],[48,4],[53,4],[48,4],[50,4],[43,4],[48,4],[48,4],[48,4],[48,4],[53,4],[48,4],[43,4],[48,4]] },
+    { name: '祝你圣诞快乐', bpm: 168, bells: 1, reps: 3,
+      mel: [[67,1],[72,1],[72,.5],[74,.5],[72,.5],[71,.5],[69,1],[69,1],[69,1],[74,1],[74,.5],[76,.5],[74,.5],[72,.5],[71,1],[67,1],[67,1],
+            [76,1],[76,.5],[77,.5],[76,.5],[74,.5],[72,1],[69,1],[67,.5],[67,.5],[69,1],[74,1],[71,1],[72,3]],
+      bass: [[0,1],[48,3],[53,3],[50,3],[43,3],[52,3],[45,3],[50,1.5],[43,1.5],[48,3]] },
+  ];
+  let songIdx = 0, musEnd = 0;
+  function mnote(m, t, dur, type, vol) {
+    if (!m) return;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = hz(m);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + .015);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g).connect(musGain); o.start(t); o.stop(t + dur + .02);
+  }
+  function bell(t, vol) {
+    const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 7000;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + .12);
+    s.connect(f).connect(g).connect(musGain); s.start(t); s.stop(t + .14);
+  }
+  function scheduleSong(start) {
+    const S0 = SONGS[songIdx], reps = S0.reps || 1, S = { ...S0, mel: [], bass: [] }, b = 60 / S.bpm;
+    for (let r = 0; r < reps; r++) { S.mel.push(...S0.mel); S.bass.push(...S0.bass); }
+    let t = start;
+    for (const [m, d] of S.mel) {
+      mnote(m, t, d * b * .95, 'triangle', .22);
+      mnote(m ? m + 12 : 0, t, Math.min(d * b, .5), 'sine', .05);
+      t += d * b;
+    }
+    let bt = start;
+    for (const [m, d] of S.bass) {
+      if (m) {
+        const step = d % 3 === 0 || d < 2 ? Math.min(1, d) : 2;
+        for (let k = 0; k * step < d - .01; k++) mnote(k % 2 ? m + 7 : m, bt + k * step * b, step * b * .8, 'sine', k ? .13 : .18);
+      }
+      bt += d * b;
+    }
+    const total = (t - start) / b;
+    for (let k = 0; k < total * S.bells; k++) bell(start + k * b / S.bells, k % S.bells ? .05 : .09);
+    musEnd = t + b;
+    songIdx = (songIdx + 1) % SONGS.length;
+  }
+  function musicTick() {
+    if (!actx || !musOn || actx.state !== 'running') return;
+    if (musEnd < actx.currentTime + .05) musEnd = actx.currentTime + .1;
+    if (musEnd - actx.currentTime < 1.5) { try { scheduleSong(musEnd); } catch (e) {} }
+  }
+  function setSfx(on) { sfxOn = on; store.set('xmas-sfx', on); if (sfxGain) sfxGain.gain.value = on ? 1 : 0; syncToggles(); }
+  function setMusic(on) {
+    musOn = on; store.set('xmas-music', on);
+    if (musGain) { musGain.gain.cancelScheduledValues(actx.currentTime); musGain.gain.setTargetAtTime(on ? MUS_VOL : 0, actx.currentTime, .05); }
+    if (on) audio();
+    syncToggles();
+  }
+  const toggleHtml = () => `<div class="toggles"><button class="tg${musOn ? ' on' : ''}" data-act="music">🎵 背景音乐：${musOn ? '开' : '关'}</button><button class="tg${sfxOn ? ' on' : ''}" data-act="sfx">🔊 音效：${sfxOn ? '开' : '关'}</button></div>`;
+  function syncToggles() {
+    $('musBtn').classList.toggle('off', !musOn); $('mute').classList.toggle('off', !sfxOn);
+    $('mute').textContent = sfxOn ? '🔊' : '🔇';
+    const box = panel.querySelector('.toggles'); if (box) box.outerHTML = toggleHtml();
+  }
+  // 浏览器要求用户先点一下才能出声：第一次点击/触摸/按键时自动开始播放
+  for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) window.addEventListener(ev, () => audio(), true);
+  document.addEventListener('visibilitychange', () => { if (!actx) return; document.hidden ? actx.suspend() : actx.resume(); });
   const seq = (notes, step, type = 'triangle', vol = .14) => notes.forEach((f, i) => tone(f, step * 1.1, type, vol, i * step));
   const sfx = {
     gift: c => tone(660 + Math.min(c, 12) * 35, 0.1, 'triangle'),
@@ -153,14 +244,15 @@
     clear: () => seq([659, 659, 659, 0, 659, 659, 659, 0, 659, 784, 523, 587, 659], .15),
     over: () => seq([523, 440, 349, 262], .2),
   };
-  $('mute').onclick = e => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; };
+  $('mute').onclick = () => setSfx(!sfxOn);
+  $('musBtn').onclick = () => setMusic(!musOn);
 
   // ---------- 关卡 ----------
   const BASE_W = { gift: 62, star: 5, gold: 1.5, candy: 4, sock: 5, cookie: 5, turkey: 1.2, tree: 1, coal: 14, power: 6 };
   const LV = (name, desc, o) => ({ name, desc, time: 45, speed: 1, spawn: .8, goal: { type: 'score', n: 150 }, ...o, w: { ...BASE_W, ...(o.w || {}) } });
   const LEVELS = [
     LV('雪中小镇', '热身一下！接住礼物，躲开 🪨 煤块。发绿光的是道具，记得去接。', { goal: { type: 'score', n: 150 } }),
-    LV('姜饼工坊', '烤箱里的姜饼飞出来啦，快接住！', { goal: { type: 'collect', item: 'cookie', n: 8 }, w: { cookie: 35 }, speed: 1.05 }),
+    LV('姜饼工坊', '烤箱里的姜饼飞出来啦，快接住！', { goal: { type: 'collect', item: 'cookie', n: 7 }, w: { cookie: 35 }, speed: 1.05 }),
     LV('冰封湖面', '新危险：🧊 冰块会把雪橇冻住一会儿，冻住时动不了。', { goal: { type: 'score', n: 280 }, w: { ice: 8 }, speed: 1.1, spawn: .74 }),
     LV('滑溜溜冰场', '地面结冰了，雪橇会一直滑，要提前减速！', { goal: { type: 'score', n: 280 }, slippery: true, speed: 1.05, spawn: .75 }),
     LV('松林大风', '起风了！东西会被吹向一边，看风向提前站位。', { goal: { type: 'score', n: 380 }, wind: true, w: { ice: 6 }, speed: 1.15, spawn: .7 }),
@@ -301,7 +393,8 @@
         <span>🧲 磁铁 吸礼物</span><span>🛡️ 护盾 挡一次</span><span>🔔 双倍得分</span><span>❄️ 时间变慢</span>
         <span>🛷 大雪橇</span><span>❤️ 加 1 命</span><span>🔥 连击越多倍数越高</span><span>🎉 狂欢槽满：分数翻倍</span>
       </div></details>
-      <p class="hint">手机：手指在屏幕任意位置左右拖动　电脑：← → / A D 或鼠标，P 暂停<br>最高分　闯关 ${store.get('xmas-best-story')} · 无尽 ${store.get('xmas-best-endless')}</p>`);
+      ${toggleHtml()}
+      <p class="hint">手机：手指在屏幕任意位置左右拖动　电脑：← → / A D 或鼠标，P 暂停，M 开关音乐<br>最高分　闯关 ${store.get('xmas-best-story')} · 无尽 ${store.get('xmas-best-endless')}</p>`);
   }
 
   function showLevels() {
@@ -406,7 +499,7 @@
   function pause() {
     if (state !== 'play') return;
     state = 'pause';
-    show(`<h2>⏸ 暂停</h2><div class="btns"><button class="btn" data-act="resume" data-primary>继续</button><button class="btn alt" data-act="${G.mode === 'story' ? 'levels' : 'menu'}">${G.mode === 'story' ? '选关' : '主菜单'}</button></div>`);
+    show(`<h2>⏸ 暂停</h2>${toggleHtml()}<div class="btns"><button class="btn" data-act="resume" data-primary>继续</button><button class="btn alt" data-act="${G.mode === 'story' ? 'levels' : 'menu'}">${G.mode === 'story' ? '选关' : '主菜单'}</button></div>`);
   }
 
   panel.addEventListener('click', e => {
@@ -420,6 +513,8 @@
     else if (a === 'perk') pickPerk(+b.dataset.i);
     else if (a === 'resume') play();
     else if (a === 'menu') showMenu();
+    else if (a === 'music') setMusic(!musOn);
+    else if (a === 'sfx') setSfx(!sfxOn);
   });
   $('pauseBtn').onclick = () => state === 'play' ? pause() : state === 'pause' && play();
 
@@ -427,6 +522,7 @@
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     keys[k] = true;
+    if (k === 'm') { setMusic(!musOn); return; }
     if (k === 'p' || k === 'escape') { state === 'play' ? pause() : state === 'pause' && play(); return; }
     if (state === 'perk' && ['1', '2', '3'].includes(k)) pickPerk(+k - 1);
   });
@@ -1061,6 +1157,7 @@
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     if (state === 'play') update(dt);
+    musicTick();
     const still = state === 'pause' || state === 'perk' || state === 'intro';
     const c = G ? cfg() : null;
     ctx.save();
@@ -1079,6 +1176,7 @@
   window.addEventListener('orientationchange', () => setTimeout(resize, 250));
   resize();
   showMenu();
+  syncToggles();
   requestAnimationFrame(loop);
 }
 </script>
