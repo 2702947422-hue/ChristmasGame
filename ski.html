@@ -29,6 +29,7 @@
   .meter div { height: 9px; border-radius: 9px; background: rgba(10,30,60,.45); overflow: hidden; margin-top: 2px; }
   .meter i { display: block; height: 100%; width: 0; border-radius: 9px; }
   #gapBar { background: #7ddf9a; } #gapBar.mid { background: #ffc14a; } #gapBar.near { background: #ff5a5a; }
+  #yetiIcon { position: static; display: inline-block; width: 22px; height: 20px; margin: -4px 5px -4px 0; vertical-align: middle; } #yetiIcon.zz { opacity: .55; filter: grayscale(.8); }
   #dashBar { background: linear-gradient(90deg, #ff9f1c, #ffe14a); }
 
   .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; background: rgba(10,30,58,.78); text-align: center; overflow-y: auto; touch-action: pan-y;
@@ -57,7 +58,7 @@
     <div class="ctl"><button id="pauseBtn" title="暂停 (P)" aria-label="暂停">⏸</button><button id="musBtn" title="背景音乐 (M)" aria-label="背景音乐">🎵</button><button id="mute" title="音效" aria-label="音效">🔊</button></div>
   </div>
   <div class="row">
-    <div class="meter"><span id="gapText"></span><div><i id="gapBar"></i></div></div>
+    <div class="meter"><canvas id="yetiIcon" width="66" height="60" aria-hidden="true"></canvas><span id="gapText"></span><div><i id="gapBar"></i></div></div>
     <div class="meter"><span id="dashText"></span><div><i id="dashBar"></i></div></div>
   </div>
 </div>
@@ -144,6 +145,43 @@
       g.quadraticCurveTo(1.2 + w * .35, y + .62 + seed * .1, 1.2 + w * .1, y + .82); g.quadraticCurveTo(1.2 - w * .3, y + .5, 1.2 - w * .62, y + .78); g.quadraticCurveTo(1.2 - w * .36, y + .55, 1.2, y - .03); g.fill();
     }
   }
+  // 驯鹿，朝左，2.8 × 2.6；f 是奔跑的进度 0 到 1，不传就是站着
+  function reindeer(g, f) {
+    const run = f != null, a = (f || 0) * 6.283;
+    const shape = (c, d) => { g.fillStyle = c; g.fill(new Path2D(d)); };
+    const leg = (x, y, p, hind, far) => { // 大腿、小腿、蹄子，膝盖会弯
+      const s = Math.sin(a + p), k = Math.max(0, Math.cos(a + p)), u = run ? s * (hind ? .72 : .8) : hind ? .2 : .03, l = run ? u - (hind ? .42 : .06) - k * (hind ? .75 : 1.25) : hind ? -.14 : 0, L = hind ? .47 : .45;
+      const kx = x - Math.sin(u) * L, ky = y + Math.cos(u) * L, fx = kx - Math.sin(l) * .46, fy = ky + Math.cos(l) * .46;
+      const limb = (x1, y1, x2, y2, w1, w2, c) => { const n = Math.hypot(x2 - x1, y2 - y1), nx = (y2 - y1) / n, ny = -(x2 - x1) / n; g.fillStyle = c; g.beginPath(); g.arc(x1, y1, w1, Math.atan2(-ny, -nx), Math.atan2(ny, nx)); g.lineTo(x2 + nx * w2, y2 + ny * w2); g.arc(x2, y2, w2, Math.atan2(ny, nx), Math.atan2(-ny, -nx)); g.fill(); };
+      if (hind && !far) { const h = g.createRadialGradient(x + .02, y - .12, .1, x + .02, y - .08, .36); h.addColorStop(0, '#8a5c38'); h.addColorStop(.7, '#7f5434'); h.addColorStop(1, 'rgba(127,84,52,0)'); g.fillStyle = h; g.beginPath(); g.ellipse(x + .02, y - .08, .3, .36, 0, 0, 6.283); g.fill(); } // 圆润的后臀
+      limb(x, y, kx, ky, hind ? .19 : .13, .062, far ? '#54351f' : hind ? '#7f5434' : '#7b5031'); limb(kx, ky, fx, fy, .058, .04, far ? '#6b4a30' : '#a98058');
+      g.save(); g.translate(fx, fy); g.rotate(-l); g.fillStyle = '#2b1d15'; g.beginPath(); g.moveTo(-.055, -.03); g.lineTo(.05, -.03); g.lineTo(.06, .07); g.lineTo(-.1, .07); g.fill(); g.restore();
+    };
+    const antler = (dx, c) => {
+      g.strokeStyle = c; g.lineCap = g.lineJoin = 'round'; const s = (w, d) => { g.lineWidth = w; g.save(); g.translate(dx, 0); g.stroke(new Path2D(d)); g.restore(); };
+      s(.075, 'M.84 .66C.98 .56 1.2 .5 1.24 .3'); s(.055, 'M1.24 .3C1.26 .2 1.2 .1 1.12 .06M1.21 .42C1.3 .4 1.4 .34 1.42 .24M1.08 .54C1.02 .44 1.02 .34 1.06 .26M.86 .65C.78 .56 .68 .52 .6 .4M.7 .52C.66 .5 .58 .5 .54 .52');
+    };
+    antler(-.1, '#7d6244'); leg(1.12, 1.68, .7, false, true); leg(1.98, 1.58, 3.9, true, true);
+    // 尾巴、身体
+    shape('#f4ece0', 'M2.2 1.2C2.32 1.12 2.42 1.2 2.38 1.36C2.34 1.46 2.24 1.44 2.18 1.36Z');
+    const b = g.createLinearGradient(0, 1.1, 0, 1.92); b.addColorStop(0, '#6a4227'); b.addColorStop(.5, '#8d5f3a'); b.addColorStop(.8, '#b38d63'); b.addColorStop(1, '#e0cfb4');
+    shape(b, 'M1.16 1.16C1.4 1.22 1.7 1.12 1.96 1.16C2.2 1.2 2.3 1.38 2.24 1.6C2.18 1.8 2.02 1.82 1.88 1.76C1.64 1.86 1.42 1.92 1.2 1.88C.98 1.84 .86 1.68 .86 1.5C.88 1.3 1 1.16 1.16 1.16Z');
+    leg(1.96, 1.56, 3.3, true, false); leg(1.08, 1.68, 0, false, false);
+    // 脖子和胸前的长毛
+    const n = g.createLinearGradient(.62, 0, 1.3, 0); n.addColorStop(0, '#efe3cf'); n.addColorStop(.5, '#d9c4a2'); n.addColorStop(1, '#7a5032');
+    shape(n, 'M.92 .76C1.02 .92 1.16 1.06 1.36 1.18C1.3 1.42 1.2 1.6 1.1 1.72L1.04 1.64L.99 1.8L.93 1.66L.84 1.74L.82 1.56L.72 1.58L.74 1.4L.65 1.38L.69 1.22L.62 1.16C.64 1.08 .62 1 .6 .94Z');
+    // 耳朵、头、口鼻
+    shape('#5f3b23', 'M.88 .72C1 .6 1.16 .6 1.24 .7C1.14 .8 1 .84 .9 .8Z'); shape('#c9a487', 'M.94 .73C1.02 .67 1.12 .66 1.17 .71C1.1 .76 1.02 .78 .95 .77Z');
+    const h = g.createLinearGradient(.25, 0, .95, 0); h.addColorStop(0, '#b9956c'); h.addColorStop(.35, '#80553a'); h.addColorStop(1, '#6a4227');
+    shape(h, 'M.96 .76C.9 .63 .74 .6 .64 .68C.54 .78 .42 .88 .3 .95C.2 1.01 .2 1.12 .31 1.15C.44 1.18 .58 1.12 .7 1.07C.86 1.02 1 .92 .96 .76Z');
+    shape('#e6d5bb', 'M.3 1.06C.4 1.06 .5 1.02 .6 .98C.66 1 .7 1.04 .7 1.07C.58 1.12 .44 1.18 .31 1.15C.24 1.13 .22 1.08 .3 1.06Z');
+    g.fillStyle = '#231712'; g.beginPath(); g.ellipse(.265, 1.01, .062, .05, -.5, 0, 6.283); g.fill(); g.beginPath(); g.ellipse(.66, .82, .04, .046, 0, 0, 6.283); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(.65, .805, .014, 0, 6.283); g.fill(); g.strokeStyle = 'rgba(40,22,12,.6)'; g.lineWidth = .018; g.stroke(new Path2D('M.34 1.1C.42 1.1 .48 1.07 .53 1.04'));
+    // 红颈圈和铃铛
+    g.lineCap = 'round'; g.strokeStyle = '#a81626'; g.lineWidth = .1; g.stroke(new Path2D('M.68 1.24C.84 1.3 1.02 1.22 1.18 1.06')); g.strokeStyle = '#e23b4a'; g.lineWidth = .06; g.stroke(new Path2D('M.68 1.23C.84 1.29 1.02 1.21 1.18 1.05'));
+    g.fillStyle = '#b98412'; g.beginPath(); g.arc(.84, 1.35, .065, 0, 6.283); g.fill(); g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(.83, 1.34, .048, 0, 6.283); g.fill();
+    antler(0, '#b59468');
+  }
   const BASE = {
     tree0: sprite(2.4, 3.4, 80, g => pine(g, '#14492f', '#2c7d50', 0)),
     tree1: sprite(2.4, 3.4, 80, g => pine(g, '#1a5148', '#358472', 1)),
@@ -225,8 +263,9 @@
       g.strokeStyle = '#8796ab'; g.lineWidth = .08; g.beginPath(); g.moveTo(1.02, 7); g.lineTo(1.02, .4); g.stroke(); g.fillStyle = '#fff'; g.fillRect(.1, .22, 2, .12);
       g.fillStyle = '#2f3a4a'; for (const x of [.2, 2]) { g.beginPath(); g.arc(x, .5, .12, 0, 6.283); g.fill(); }
     }),
-    snowman: emoji('⛄', 1.5), xtree: emoji('🎄', 3.4), deer: emoji('🦌', 1.9), penguin: emoji('🐧', 1.15),
+    snowman: emoji('⛄', 1.5), xtree: emoji('🎄', 3.4), deer: sprite(2.8, 2.6, 80, g => reindeer(g)), penguin: emoji('🐧', 1.15),
   };
+  const GALLOP = 10; for (let i = 0; i < GALLOP; i++) BASE['deer' + i] = sprite(2.8, 2.6, 80, g => reindeer(g, i / GALLOP)); // 奔跑的一圈动作
   const GLOWING = { cabin: .35, lamp: 0, igloo: .5, crystal: .35, xtree: .4, deer: .5, penguin: .45, snowman: .5, sign: .5, cane: .4 }; // 夜里不要染得太暗的东西
   const PICKS = { gift: emoji('🎁', .95), star: emoji('⭐', .95), candy: emoji('🍬', .95) };
   const halo = c => sprite(2, 2, 48, g => { const l = g.createRadialGradient(1, 1, 0, 1, 1, 1); l.addColorStop(0, c + 'cc'); l.addColorStop(1, c + '00'); g.fillStyle = l; g.fillRect(0, 0, 2, 2); });
@@ -237,7 +276,7 @@
     for (const k in BASE) {
       const b = BASE[k], s = SP[k] || (SP[k] = { c: document.createElement('canvas'), w: b.w, h: b.h });
       s.c.width = b.c.width; s.c.height = b.c.height; const g = s.c.getContext('2d');
-      g.drawImage(b.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = theme.a * (k in GLOWING ? GLOWING[k] : 1); g.fillStyle = theme.tint; g.fillRect(0, 0, s.c.width, s.c.height);
+      g.drawImage(b.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = theme.a * (k.startsWith('deer') ? GLOWING.deer : k in GLOWING ? GLOWING[k] : 1); g.fillStyle = theme.tint; g.fillRect(0, 0, s.c.width, s.c.height);
       // 远处的东西很小，用三分之一大的小图画，省力气也不闪
       const m = s.m || (s.m = document.createElement('canvas')); m.width = Math.ceil(s.c.width / 3); m.height = Math.ceil(s.c.height / 3); m.getContext('2d').drawImage(s.c, 0, 0, m.width, m.height);
     }
@@ -307,7 +346,7 @@
   const keys = {};
   function fresh(demo) {
     G = { d: 0, v: 8, x: 0, tx: 0, vx: 0, h: 0, vh: 0, air: 0, big: false, flip: 0, flips: 0, queue: 0, spin: 0, tumble: 0, safeT: 0,
-      gap: GAP_MAX, awake: false, dash: 0, dashT: 0, boostT: 0, bonus: 0, gifts: 0, allFlips: 0, chain: 0, chainT: 0, town: false, warned: false, zone: 0, endT: 0,
+      gap: GAP_MAX, awake: false, dash: 0, dashT: 0, boostT: 0, bonus: 0, gifts: 0, allFlips: 0, chain: 0, chainT: 0, town: false, warned: false, wakeT: 0, zone: 0, endT: 0,
       ter: Array(OFF).fill(0), slp: Array(OFF).fill(0), cur: 0, want: 0, secEnd: 0, secs: [], crests: [], hill: 0, up: false, cues: { steep: 0, climb: 0 },
       objs: [], trail: [], nextZ: 34, sideZ: -4, lane: 2, last: '', demo, yx: 0, best: store.get('xmas-ski-best'), bestD: store.get('xmas-ski-dist') };
     pops = []; sparks = []; banner = null; shake = 0; themeKey = ''; setTheme(0); extend(300); pitch = 0;
@@ -584,6 +623,7 @@
   const text = (id, v) => { if (hud[id] !== v) { hud[id] = v; $(id).textContent = v; } };
   function syncHud() {
     text('score', score()); text('dist', Math.floor(G.d) + ' 米');
+    $('yetiIcon').classList.toggle('zz', !G.awake);
     text('gapText', !G.awake ? '雪怪还在睡觉' : `雪怪在身后 ${Math.max(0, Math.ceil(G.gap))} 米`);
     $('gapBar').style.width = clamp(G.gap / GAP_MAX, 0, 1) * 100 + '%'; $('gapBar').className = G.gap < 12 ? 'near' : G.gap < 24 ? 'mid' : '';
     text('dashText', G.dashT > 0 ? '🚀 冲刺中！' : '🚀 冲刺');
@@ -676,14 +716,20 @@
     spawn(); setTheme(G.d);
     const zone = Math.floor(G.d / ZONE); if (zone !== G.zone) { G.zone = zone; if (zone % 5) setBanner(ZONES[zone % 5].n); }
     // 雪怪
-    if (!G.awake && G.d > WAKE) { G.awake = true; G.gap = 30; setBanner('👣 雪怪醒了，快跑！', 2.6); sfx.roar(); if (!still) shake = .8; }
+    if (!G.awake && G.d > WAKE) { G.awake = true; G.wakeT = 2; G.gap = 30; setBanner('👣 雪怪醒了，快跑！', 2.6); sfx.roar(); if (!still) shake = .8; }
+    G.wakeT = Math.max(0, G.wakeT - dt);
     if (G.awake && state === 'play') {
       G.gap = Math.min(GAP_MAX, G.gap + (G.v - c * (1 - hill * .95) * Math.min(1.35, .99 + G.d * .00003)) * dt);
       if (G.gap < 12 && !G.warned) { G.warned = true; setBanner('雪怪就在身后！', 1.4); sfx.roar(); } else if (G.gap > 18) G.warned = false;
       if (G.gap <= 0) { state = 'caught'; G.endT = 0; G.air = G.h = G.flip = 0; sfx.roar(); setTimeout(() => sfx.over(), 500); if (!still) shake = 1; }
     }
     G.yx += (G.x - G.yx) * Math.min(1, dt * 3);
-    if (state === 'caught' && (G.endT += dt) > 1.5) gameOver();
+    if (state === 'caught') {
+      const was = G.endT; G.endT += dt;
+      if (was < .5 && G.endT >= .5) { burst(px(G.x, PZ), py(0, PZ), ['#fff', '#dbe9f8'], 46, 360); sfx.crash(); if (!still) shake = 1; }
+      if (was < .95 && G.endT >= .95) sfx.roar();
+      if (G.endT > 2.6) gameOver();
+    }
     syncHud();
   }
   function autopilot(dt) { // 菜单背景：雪橇自己滑
@@ -841,9 +887,12 @@
       const g = ctx.createRadialGradient(x - r * .35, c - r * .4, r * .1, x, c, r); g.addColorStop(0, '#fff'); g.addColorStop(1, '#a3bfdf'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, c, r, 0, 6.283); ctx.fill();
       ctx.strokeStyle = 'rgba(95,130,175,.55)'; ctx.lineWidth = Math.max(1, s * .05); for (let i = 0; i < 3; i++) { const v = ((w + i / 3) % 1) * 2 - 1, k = Math.sqrt(1 - v * v); ctx.beginPath(); ctx.ellipse(x, c - v * r, r * k * .7, r * .14 * k, 0, .3, 2.8); ctx.stroke(); }
       ctx.fillStyle = 'rgba(255,255,255,.8)'; for (const e of [-1, 1]) { ctx.beginPath(); ctx.arc(x + e * r * (.9 + .1 * Math.sin(t * 20)), y - r * .1, r * .16, 0, 6.283); ctx.fill(); }
-    } else if (o.k === 'deer' || o.k === 'penguin') {
-      const p = SP[o.k], deer = o.k === 'deer', run = o.on ? Math.abs(Math.sin(t * (deer ? 13 : 9) + o.x)) : 0; shadow(o.x, z, p.w * .36);
-      ctx.save(); ctx.translate(x, y - s * run * (deer ? .32 : .05)); if (o.vx > 0) ctx.scale(-1, 1); if (o.on) ctx.rotate(deer ? (run - .5) * .16 : Math.sin(t * 7 + o.x) * .14); ctx.drawImage(p.c, -p.w * s / 2, -p.h * s * .93, p.w * s, p.h * s); ctx.restore();
+    } else if (o.k === 'deer') { // 路边的站着看，横穿雪道的在飞奔
+      const c = o.on ? (t * 2.1 + Math.abs(o.x) * .13) % 1 : 0, p = SP[o.on ? 'deer' + Math.floor(c * GALLOP) : 'deer'], lift = o.on ? Math.max(0, Math.sin(c * 6.283 - 2.6)) * .34 : 0; shadow(o.x, z, .95, .2 - lift * .2);
+      ctx.save(); ctx.translate(x, y - s * lift); if ((o.vx || -o.x) > 0) ctx.scale(-1, 1); if (o.on) ctx.rotate(Math.sin(c * 6.283 - 1.2) * .07); ctx.drawImage(p.w * s * DPR < p.m.width ? p.m : p.c, -p.w * s * .48, -p.h * s * .985, p.w * s, p.h * s); ctx.restore();
+    } else if (o.k === 'penguin') {
+      const p = SP.penguin, run = o.on ? Math.abs(Math.sin(t * 9 + o.x)) : 0; shadow(o.x, z, p.w * .36);
+      ctx.save(); ctx.translate(x, y - s * run * .05); if (o.on) ctx.rotate(Math.sin(t * 7 + o.x) * .14); ctx.drawImage(p.c, -p.w * s / 2, -p.h * s * .93, p.w * s, p.h * s); ctx.restore();
     } else if (o.k === 'ramp') { // 坡面从近处的地面升到远处的边缘
       const z0 = Math.max(1.7, z - 2.6), w = 1.5, top = .95, A = [px(o.x - w, z0), py(0, z0)], B = [px(o.x + w, z0), py(0, z0)], C = [px(o.x + w, z), py(top, z)], D = [px(o.x - w, z), py(top, z)];
       poly([A, D, [px(o.x - w, z), y]], '#4f86c0'); poly([B, C, [px(o.x + w, z), y]], '#4f86c0'); poly([A, B, C, D], '#8fd0f5');
@@ -978,25 +1027,119 @@
     ctx.restore();
     if (G.tumble > 0) { ctx.textAlign = 'center'; ctx.font = `${U * .4}px ${EMOJI}`; for (let i = 0; i < 3; i++) ctx.fillText('💫', px(G.x, PZ) + Math.cos(t * 7 + i * 2.1) * U * .8, py(2.4, PZ) + Math.sin(t * 7 + i * 2.1) * U * .2); }
   }
-  // 雪怪：从屏幕下方追上来，越近露出来越多
+  // ---------- 雪怪 ----------
+  // 坐标：身体中心为原点，头在 -0.85，脚底在 1.45，往上是负数
+  const FUR = ['#7d9cc6', '#b4cdea', '#dfecfa', '#ffffff'];
+  function tufts(g, cx, cy, rx, ry, n, d, c, seed = 0) { // 一圈毛尖，尖头略往下垂
+    const at = (a, k) => [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k], st = 6.283 / n; g.fillStyle = c; g.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = i * st, down = Math.cos(a) >= 0 ? 1 : -1, m = a + st * (.5 + .34 * down), k = 1 + d * (.65 + .7 * hash(seed + i % n)), tip = at(m, k); tip[1] += d * ry * .3;
+      if (!i) g.moveTo(...at(a, 1)); else { const b = a - st, dn = Math.cos(b) >= 0 ? 1 : -1, mm = b + st * (.5 + .34 * dn), kk = 1 + d * (.65 + .7 * hash(seed + i - 1)), tp = at(mm, kk); tp[1] += d * ry * .3; g.quadraticCurveTo(...at(b + st * .3, 1 + d * .45), ...tp); g.quadraticCurveTo(...at(b + st * .72, 1 + d * .3), ...at(a, 1)); }
+    }
+    g.fill();
+  }
+  function locks(g, c, list) { // 一缕一缕垂下来的长毛 [x, y, 大小, 歪多少]
+g.fillStyle = c; for (const [x, y, s, w = 0] of list) { g.beginPath(); g.moveTo(x - w * .4, y - .16 * s); g.quadraticCurveTo(x - .15 * s, y - .02 * s, x - .055 * s + w * .5, y + .16 * s); g.quadraticCurveTo(x + w * .8, y + .27 * s, x + w, y + .36 * s); g.quadraticCurveTo(x + .05 * s + w, y + .24 * s, x + .075 * s + w * .5, y + .12 * s); g.quadraticCurveTo(x + .12 * s, y - .04 * s, x - w * .4, y - .16 * s); g.fill(); }
+  }
+  function yetiHorn(g, s) {
+    const l = g.createLinearGradient(s * .3, 0, s * .8, -.5); l.addColorStop(0, '#8d7350'); l.addColorStop(.5, '#e2c48e'); l.addColorStop(1, '#fff3d6'); g.fillStyle = l;
+    g.beginPath(); g.moveTo(s * .24, -1.06); g.bezierCurveTo(s * .6, -1.02, s * .96, -1.2, s * .84, -1.72); g.bezierCurveTo(s * .74, -1.42, s * .5, -1.36, s * .22, -1.32); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(110,80,45,.55)'; g.lineWidth = .028; g.lineCap = 'round'; for (const [a, b, c, d] of [[.42, -1.07, .4, -1.31], [.57, -1.1, .54, -1.34], [.7, -1.18, .65, -1.38], [.8, -1.31, .74, -1.45]]) { g.beginPath(); g.moveTo(s * a, b); g.quadraticCurveTo(s * (a + .03), (b + d) / 2, s * c, d); g.stroke(); }
+  }
+  function yetiHand(g, x, y, a, s, curl) { // a 手指朝向，curl 抓紧的程度
+    g.save(); g.translate(x, y); g.rotate(a); g.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const u = i === 3 ? s * 1.25 : (i - 1) * .42, L = i === 3 ? .2 : .27, bx = Math.sin(u) * .13, by = -Math.cos(u) * .1, mx = bx + Math.sin(u) * L, my = by - Math.cos(u) * L * (1 - curl * .5), e = u * (1 - curl * 1.6), tx = mx + Math.sin(e) * .13, ty = my - Math.cos(e) * .13 * (1 - curl * 1.3);
+      g.strokeStyle = '#41619c'; g.lineWidth = .15; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(mx, my, tx, ty); g.stroke(); g.strokeStyle = '#7ea1d8'; g.lineWidth = .1; g.stroke();
+      const n = Math.atan2(ty - my, tx - mx); g.save(); g.translate(tx, ty); g.rotate(n); g.fillStyle = '#f6efe0'; g.beginPath(); g.moveTo(-.03, -.055); g.quadraticCurveTo(.12, -.06, .19, .03); g.quadraticCurveTo(.08, .05, -.03, .055); g.fill(); g.fillStyle = 'rgba(90,70,50,.45)'; g.beginPath(); g.moveTo(-.03, .055); g.quadraticCurveTo(.08, .05, .19, .03); g.quadraticCurveTo(.07, .02, -.03, .015); g.fill(); g.restore();
+    }
+    g.fillStyle = '#5c80bb'; g.beginPath(); g.ellipse(0, 0, .19, .17, 0, 0, 6.283); g.fill(); g.restore();
+  }
+  function yetiArm(g, s, hx, hy, a, curl) {
+    const sx = s * .66, sy = -.28, ex = (sx + hx) / 2 + s * .36, ey = (sy + hy) / 2 + .16, P = []; for (let i = 0; i <= 5; i++) { const k = i / 5, m = 1 - k; P.push([m * m * sx + 2 * m * k * ex + k * k * hx, m * m * sy + 2 * m * k * ey + k * k * hy, lerp(.34, .2, k)]); }
+    yetiHand(g, hx + Math.sin(a) * .13, hy - Math.cos(a) * .13, a, -s, curl);
+    P.forEach(([x, y, r], i) => tufts(g, x, y + .03, r * 1.03, r * 1.03, 11, .26, FUR[0], i * 9 + s)); P.forEach(([x, y, r], i) => tufts(g, x, y, r * .95, r * .95, 11, .22, FUR[1], i * 9 + s));
+    P.forEach(([x, y, r], i) => tufts(g, x - .03, y - .05, r * .7, r * .68, 9, .26, FUR[2], i * 5 + s)); locks(g, FUR[3], P.slice(0, 5).map(([x, y, r], i) => [x - .04, y - .1, r * 1.9, s * .03]));
+  }
+  function yetiFace(g, roar, t) {
+    for (const s of [-1, 1]) { g.fillStyle = '#41619c'; g.beginPath(); g.ellipse(s * .55, -.92, .15, .11, s * -.5, 0, 6.283); g.fill(); g.fillStyle = '#86a9de'; g.beginPath(); g.ellipse(s * .55, -.92, .09, .06, s * -.5, 0, 6.283); g.fill(); }
+    const l = g.createRadialGradient(0, -.92, .05, 0, -.78, .48); l.addColorStop(0, '#a9c8f2'); l.addColorStop(.6, '#7398d2'); l.addColorStop(1, '#4a6cab'); g.fillStyle = l;
+    g.beginPath(); g.moveTo(0, -1.12); g.bezierCurveTo(.26, -1.2, .42, -1.02, .38, -.82); g.bezierCurveTo(.4, -.56, .24, -.36, 0, -.36); g.bezierCurveTo(-.24, -.36, -.4, -.56, -.38, -.82); g.bezierCurveTo(-.42, -1.02, -.26, -1.2, 0, -1.12); g.fill();
+    // 嘴
+    const m = .07 + roar * .19, y = -.6; g.fillStyle = '#2c0d26'; g.beginPath(); g.moveTo(-.25, y - .05); g.quadraticCurveTo(0, y - .13 - roar * .02, .25, y - .05); g.bezierCurveTo(.27, y + m * .8, .12, y + m, 0, y + m); g.bezierCurveTo(-.12, y + m, -.27, y + m * .8, -.25, y - .05); g.fill();
+    g.save(); g.clip(); g.fillStyle = '#d6506d'; g.beginPath(); g.ellipse(0, y + m * 1.02, .14, m * .5, 0, 0, 6.283); g.fill(); g.restore();
+    g.fillStyle = '#fffaf0'; const tooth = (x, yy, w, h) => { g.beginPath(); g.moveTo(x - w, yy); g.quadraticCurveTo(x - w * .2, yy + h * .7, x, yy + h); g.quadraticCurveTo(x + w * .5, yy + h * .6, x + w, yy); g.fill(); };
+    for (const s of [-1, 1]) { tooth(s * .155, y - .09, .045, .14 + roar * .03); tooth(s * .065, y - .105, .03, .065); tooth(s * .19, y + m * .62, .04, -.13); tooth(s * .08, y + m * .95, .028, -.06); }
+    // 鼻子
+    g.fillStyle = '#27406f'; g.beginPath(); g.moveTo(-.075, -.79); g.quadraticCurveTo(0, -.84, .075, -.79); g.quadraticCurveTo(.05, -.71, 0, -.71); g.quadraticCurveTo(-.05, -.71, -.075, -.79); g.fill(); g.strokeStyle = 'rgba(39,64,111,.6)'; g.lineWidth = .02; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * .11, -.75); g.quadraticCurveTo(s * .24, -.72, s * .29, -.58); g.stroke(); }
+    // 眼睛和压低的眉毛
+    for (const s of [-1, 1]) {
+      g.fillStyle = 'rgba(30,48,92,.55)'; g.beginPath(); g.ellipse(s * .17, -.925, .125, .1, 0, 0, 6.283); g.fill(); g.fillStyle = '#ffd83a'; g.beginPath(); g.ellipse(s * .17, -.915, .095, .078, 0, 0, 6.283); g.fill(); g.fillStyle = '#fff6b8'; g.beginPath(); g.ellipse(s * .17, -.895, .06, .04, 0, 0, 6.283); g.fill();
+      g.fillStyle = '#1c1430'; g.beginPath(); g.ellipse(s * .155, -.91, .022, .058, 0, 0, 6.283); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(s * .155 + .025, -.94, .015, 0, 6.283); g.fill();
+      g.fillStyle = FUR[2]; g.beginPath(); g.moveTo(s * .03, -.88); g.quadraticCurveTo(s * .16, -.97, s * .31, -1.01 - roar * .02); g.lineTo(s * .38, -1.1); g.quadraticCurveTo(s * .2, -1.14, s * .02, -1.02); g.closePath(); g.fill(); g.fillStyle = FUR[3]; g.beginPath(); g.moveTo(s * .04, -.92); g.quadraticCurveTo(s * .18, -1.02, s * .35, -1.06); g.quadraticCurveTo(s * .2, -1.13, s * .03, -1.02); g.closePath(); g.fill();
+    }
+  }
+  // o: front 正面，step 跑步摆动 -1..1，roar 张嘴 0..1，legs 画不画脚，hands [[x, y, 朝向, 抓紧], ...]
+  function yeti(g, t, o) {
+    g.lineJoin = 'round'; const sway = o.step * .05;
+    if (o.legs) for (const s of [-1, 1]) {
+      for (const [dy, c, k] of [[.03, FUR[0], 1.04], [0, FUR[1], .95]]) tufts(g, s * .42, 1.1 + dy, .34 * k, .34 * k, 12, .22, c, s + 3);
+      g.fillStyle = '#41619c'; g.beginPath(); g.ellipse(s * .48, 1.38, .36, .14, 0, 0, 6.283); g.fill(); g.fillStyle = '#6f93cd'; g.beginPath(); g.ellipse(s * .48, 1.35, .33, .115, 0, 0, 6.283); g.fill();
+      g.fillStyle = '#f6efe0'; for (const k of [-.2, 0, .2]) { g.beginPath(); g.moveTo(s * .48 + k - .045, 1.39); g.lineTo(s * .48 + k + .045, 1.39); g.lineTo(s * .48 + k + s * .03, 1.51); g.fill(); }
+    }
+    if (o.front) { // 背上的冰刺从肩后露出来
+      for (const [x, y, h, a] of [[-.5, -.62, .5, -.5], [.5, -.62, .5, .5], [-.72, -.3, .4, -.9], [.72, -.3, .4, .9]]) shard(g, x, y, h, a);
+      yetiHorn(g, -1); yetiHorn(g, 1);
+    } else o.hands.forEach((h, i) => yetiArm(g, i ? 1 : -1, ...h));
+    // 身体：深色打底，往里一层比一层亮
+    tufts(g, 0, .36, .9, 1, 30, .13, FUR[0], 1); tufts(g, 0, .33, .85, .95, 28, .12, FUR[1], 2); tufts(g, -.05, .24, .66, .78, 24, .14, FUR[2], 3);
+    const rows = []; for (let r = 0; r < 6; r++) for (let i = -3; i <= 3; i++) { const x = (i + (r & 1 ? .5 : 0)) * .2, y = -.42 + r * .24; if (Math.abs(x) < .68 - Math.abs(r - 2.5) * .07) rows.push([x + sway, y, .72 + .3 * hash(r * 7 + i), .03 * Math.sign(x || 1) + sway * .4, (r + i + 9) % 3]); }
+    locks(g, '#a9c6e6', rows.filter(r => r[4] === 0).map(([x, y, s, w]) => [x + .02, y + .05, s, w])); locks(g, FUR[3], rows.filter(r => r[4] !== 0));
+    if (o.front) { // 肚皮
+      const l = g.createRadialGradient(0, .5, .1, 0, .55, .55); l.addColorStop(0, '#9fc0ec'); l.addColorStop(1, '#6d90c9'); g.fillStyle = l; g.beginPath(); g.ellipse(0, .58, .42, .5, 0, 0, 6.283); g.fill(); tufts(g, 0, .02, .5, .2, 16, .5, FUR[2], 8); locks(g, FUR[3], [[-.36, .06, 1], [-.18, .1, 1.15], [0, .12, 1.25], [.18, .1, 1.15], [.36, .06, 1]]);
+      g.strokeStyle = 'rgba(60,90,145,.5)'; g.lineWidth = .025; g.lineCap = 'round'; g.beginPath(); g.moveTo(-.03, .84); g.lineTo(.03, .9); g.moveTo(.03, .84); g.lineTo(-.03, .9); g.stroke();
+    } else for (const [x, y, h, a] of [[0, -.28, .5, 0], [-.2, .02, .42, -.35], [.2, .02, .42, .35], [0, .3, .46, 0], [-.18, .62, .34, -.3], [.18, .62, .34, .3]]) shard(g, x + sway, y, h, a);
+    // 头
+    g.save(); g.translate(sway * 1.4, Math.abs(o.step) * -.03); g.translate(0, -.5); g.rotate(sway * 1.2); g.translate(0, .5);
+    if (!o.front) { yetiHorn(g, -1); yetiHorn(g, 1); for (const s of [-1, 1]) { g.fillStyle = '#41619c'; g.beginPath(); g.ellipse(s * .55, -.88, .15, .1, s * -.5, 0, 6.283); g.fill(); g.fillStyle = '#6f93cd'; g.beginPath(); g.ellipse(s * .56, -.89, .1, .06, s * -.5, 0, 6.283); g.fill(); } }
+    tufts(g, 0, -.8, .55, .52, 20, .24, FUR[0], 11); tufts(g, 0, -.83, .52, .49, 20, .2, FUR[1], 12); tufts(g, -.03, -.88, .43, .4, 17, .2, FUR[2], 13);
+    if (o.front) yetiFace(g, o.roar, t);
+    else locks(g, FUR[3], [[-.32, -.98, .9, -.04], [-.12, -1.08, 1.05, -.02], [.1, -1.08, 1.05, .02], [.3, -.98, .9, .04], [-.24, -.76, 1, -.03], [0, -.82, 1.1], [.22, -.76, 1, .03], [-.12, -.54, .9], [.12, -.54, .9]]);
+    for (const [x, h, w, c] of [[.17, .16, .2, 2], [-.17, .24, .16, 2], [.07, .27, .24, 3], [-.08, .33, .2, 3], [0, .2, .1, 3]]) { g.fillStyle = FUR[c]; g.beginPath(); g.moveTo(x - .11, -1.12); g.bezierCurveTo(x - .12, -1.22 - h * .5, x + w * .3, -1.2 - h, x + w, -1.18 - h * .85); g.bezierCurveTo(x + w * .5, -1.2 - h * .6, x + .12, -1.2, x + .1, -1.1); g.quadraticCurveTo(x, -1.02, x - .11, -1.12); g.fill(); } // 头顶一撮甩向一边的毛
+    g.restore();
+    if (o.front) o.hands.forEach((h, i) => { yetiArm(g, i ? 1 : -1, ...h); if (i && o.hold) { caughtSanta(g, t, h[0] + .06, h[1] + .26); yetiHand(g, h[0] + .02, h[1] - .12, .35, -1, .95); } });
+  }
+  function shard(g, x, y, h, a) { // 冰刺
+    g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#4fa9dc'; g.beginPath(); g.moveTo(-h * .26, .04); g.lineTo(-h * .2, -h * .55); g.lineTo(0, -h); g.lineTo(0, .06); g.fill(); g.fillStyle = '#a9e6ff'; g.beginPath(); g.moveTo(h * .26, .04); g.lineTo(h * .2, -h * .5); g.lineTo(0, -h); g.lineTo(0, .06); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.moveTo(h * .05, 0); g.lineTo(h * .07, -h * .72); g.lineTo(h * .13, -h * .55); g.lineTo(h * .12, 0); g.fill(); g.restore();
+  }
+  function caughtSanta(g, t, x, y) { // 被拎着后领、手脚乱蹬的圣诞老人
+    const k = Math.sin(t * 16), w = Math.sin(t * 5) * .12; g.save(); g.translate(x, y); g.rotate(w); g.scale(.8, .8); g.lineCap = 'round';
+    const st = (c, lw, ...p) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); p.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke(); }, d = (a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(a, b, r, 0, 6.283); g.fill(); };
+    for (const s of [-1, 1]) { const lx = s * (.17 + .06 * k * s), ly = .98 + .05 * k * s; st('#a51525', .19, [s * .12, .66], [lx, ly]); st('#fff', .2, [lx, ly], [lx, ly + .02]); st('#22222b', .17, [lx, ly + .1], [lx + s * .08, ly + .13]); const ax = s * .48, ay = .2 - .16 * k * s; st('#c3202f', .16, [s * .24, .3], [ax, ay]); d(ax, ay, .1, '#fff'); d(ax + s * .06, ay - .04, .085, '#1e5b3a'); }
+    g.fillStyle = '#d3283a'; g.beginPath(); g.moveTo(-.2, .12); g.bezierCurveTo(-.4, .4, -.38, .76, 0, .78); g.bezierCurveTo(.38, .76, .4, .4, .2, .12); g.fill(); st('#fff', .1, [-.27, .74], [.27, .74]); st('#1d1d24', .09, [-.33, .54], [.33, .54]); g.strokeStyle = '#f2c53d'; g.lineWidth = .03; g.strokeRect(-.07, .49, .14, .1);
+    d(0, 0, .22, '#f5c3a2'); for (const [a, b, r] of [[-.17, .1, .11], [.17, .1, .11], [-.08, .19, .12], [.08, .19, .12], [0, .24, .11]]) d(a, b, r, '#fff'); d(0, .1, .045, '#7a2030'); d(0, .03, .045, '#f09a86'); for (const s of [-1, 1]) { d(s * .08, -.05, .042, '#fff'); d(s * .08, -.05, .022, '#22222b'); }
+    g.fillStyle = '#d3283a'; g.beginPath(); g.moveTo(-.22, -.12); g.quadraticCurveTo(-.12, -.44, .1, -.46); g.quadraticCurveTo(.32, -.42, .36, -.2 + .03 * k); g.quadraticCurveTo(.26, -.28, .2, -.12); g.fill(); st('#fff', .1, [-.21, -.13], [.21, -.13]); d(.36, -.16 + .03 * k, .075, '#fff'); g.restore();
+  }
+  // 醒来时正脸吼一声再转身；追的时候在屏幕下方，越近露出来越多；抓到人就转过来炫耀
   function drawYeti(t) {
     if (!G.awake) return;
-    const c = state === 'caught' || state === 'over', near = c ? 1 : clamp(1 - G.gap / 20, 0, 1); if (near <= 0) return;
-    const R = U * 1.9, jump = c ? clamp(G.endT / .5, 0, 1) : 0, x = lerp(px(G.yx, PZ - 2), px(G.x, PZ), jump), y = lerp(H + R * 1.6 - near * R * 1.75, py(0, PZ) + R * .55, jump), step = Math.sin(t * 13);
-    ctx.save(); ctx.translate(x, y + Math.abs(step) * R * .06); ctx.scale(R, R); ctx.rotate(step * .04);
-    ctx.lineCap = 'round'; ctx.strokeStyle = '#c3d8ee'; ctx.lineWidth = .38;
-    for (const s of [-1, 1]) { // 向前伸的手
-      const hx = s * (.72 - jump * .3 + .08 * step * s), hy = -1.05 - .16 * step * s - jump * .1;
-      ctx.beginPath(); ctx.moveTo(s * .62, -.1); ctx.quadraticCurveTo(s * 1.12, -.6, hx, hy); ctx.stroke();
-      ctx.fillStyle = '#5a7fae'; for (const f of [-.13, 0, .13]) { ctx.beginPath(); ctx.arc(hx + f, hy - .17 + Math.abs(f) * .5, .07, 0, 6.283); ctx.fill(); }
+    const c = state === 'caught' || state === 'over', near = clamp(1 - G.gap / 22, 0, 1) ** .7, step = Math.sin(t * 11), R = U * (H < 480 ? 1.4 : 1.75); // 横屏矮，画小一点，别挡住雪橇
+    let x = px(G.yx, PZ - 2), y, R2 = R, turn = 1, o;
+    if (c) {
+      const e = G.endT, k = clamp(e / .5, 0, 1), foot = py(0, PZ) + U * .5, r = Math.min(R, (foot - H * .1) / 3.2); R2 = lerp(R, r, k);
+      x = lerp(x, clamp(px(G.x, PZ), r * 1.45, W - r * 1.7), k); y = lerp(H + R * 1.25 - near * R * 1.1, foot - r * 1.45, k) - Math.sin(k * Math.PI) * U * 1.1;
+      turn = Math.cos(clamp((e - .55) / .28, 0, 1) * Math.PI); // 半圈转身
+      if (e < .69) o = { step: 0, legs: k > .3, hands: [[-.75, -1.25, .3, .1], [.75, -1.25, -.3, .1]] };
+      else { const l = Math.sin(t * 13); y += Math.abs(l) * R2 * .035; o = { front: true, step: l * .5, roar: .55 + .3 * Math.abs(l), legs: true, hold: true, hands: [[-1.02, .42, -2.5, .5], [1.2, -.95 + .05 * l, .2, .8]] }; }
+    } else if (G.wakeT > 0) { // 从屏幕下面冒出来吼
+      const k = 2 - G.wakeT, up = Math.min(clamp(k / .3, 0, 1), clamp((2 - k) / .45, 0, 1)), l = Math.sin(t * 40) * .02; turn = -Math.cos(clamp((k - 1.45) / .25, 0, 1) * Math.PI);
+      x = W / 2 + l * R; y = H + R * (1.9 - 1.75 * Math.sin(up * 1.571)); o = k < 1.575 ? { front: true, step: l * 8, roar: clamp((k - .2) / .2, .1, 1), hands: [[-1.12, -.95 + l, -.35, .2], [1.12, -.95 - l, .35, .2]] } : { step, hands: [[-.8, -1.1, .2, .3], [.8, -1.1, -.2, .3]] };
+    } else {
+      if (near <= 0) return;
+      y = H + R * 1.95 - near * R * 1.75 + Math.abs(step) * R * .05; o = { step, hands: [[-.82 + .06 * step, -1.12 + .16 * step, .25, .35 + .3 * step], [.82 + .06 * step, -1.12 - .16 * step, -.25, .35 - .3 * step]] };
     }
-    ctx.fillStyle = '#e8c88a'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * .28, -.82); ctx.quadraticCurveTo(s * .66, -.95, s * .56, -1.3); ctx.quadraticCurveTo(s * .4, -1.08, s * .14, -.98); ctx.fill(); }
-    const g = ctx.createRadialGradient(-.25, -.6, .1, 0, 0, 1.3); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#a9c5e3'); ctx.fillStyle = g;
-    ctx.beginPath(); // 毛茸茸的轮廓
-    for (let i = 0; i <= 44; i++) { const a = Math.PI + i / 44 * Math.PI, r = i & 1 ? 1 : 1.09, bx = Math.cos(a) * .82 * r, by = Math.sin(a) * r; ctx.lineTo(bx, by); }
-    ctx.lineTo(.95, 2.2); ctx.lineTo(-.95, 2.2); ctx.fill();
-    ctx.strokeStyle = 'rgba(110,145,190,.55)'; ctx.lineWidth = .04; for (const [a, b] of [[-.3, -.45], [.28, -.5], [0, -.2], [-.42, 0], [.42, -.05], [-.05, .25]]) { ctx.beginPath(); ctx.moveTo(a - .1, b); ctx.lineTo(a, b + .13); ctx.lineTo(a + .1, b); ctx.stroke(); }
-    ctx.restore();
+    if (c) { ctx.fillStyle = 'rgba(20,45,90,.25)'; ctx.beginPath(); ctx.ellipse(x, py(0, PZ) + U * .5, R2 * 1.05, R2 * .16, 0, 0, 6.283); ctx.fill(); }
+    ctx.save(); ctx.translate(x, y); ctx.scale(R2 * Math.max(.06, Math.abs(turn)), R2); yeti(ctx, t, o); ctx.restore();
   }
   function drawFx(t, dt) {
     ctx.fillStyle = '#fff'; const v = state === 'pause' || state === 'over' ? 2 : G.v;
@@ -1041,6 +1184,7 @@
   }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+  { const g = $('yetiIcon').getContext('2d'); g.translate(33, 74); g.scale(33, 33); yeti(g, 0, { front: true, step: 0, roar: .8, hands: [] }); }
   resize(); showMenu(); XM.on(syncAll); XM.open(6);
   requestAnimationFrame(loop);
 }
