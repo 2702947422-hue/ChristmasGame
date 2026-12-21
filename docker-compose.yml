@@ -4,4 +4,4 @@ services:
     container_name: christmas-game
     restart: unless-stopped
     ports:
-      - "10086:80"
+      - "127.0.0.1:10086:80"
