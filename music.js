@@ -1,0 +1,89 @@
+// 所有页面共用的背景音乐和声音开关。
+// 开关和选中的曲目存在 localStorage 里，在任何一页改了，其他页面都跟着变（同时开着的标签页也会马上跟上）。
+// 曲子全部是公有领域的旋律，用 Web Audio 实时合成，不需要音频文件。
+(() => {
+  'use strict';
+  if (window.XM) return;
+  const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const rep = (...parts) => [].concat(...parts), G = [67, 1.5, 69, .5, 67, 1, 64, 3], A2 = [69, 2, 69, 1, 72, 1.5, 71, .5, 69, 1].concat(G);
+  const OT = [60, .5, 65, .75, 65, .25, 65, 1.5, 67, .5, 69, .75, 69, .25, 69, 1.5, 69, .5, 67, .5, 69, .5, 70, 1, 64, 1, 67, 1, 65, 1.5];
+  const FA = [67, .5, 69, .5, 70, .5, 67, .5, 69, 1.5, 67, .5, 65, 1, 64, 1, 65, 2], DK = [72, 1.5, 70, .5, 69, 1, 67, 1, 65, 1, 67, 1, 69, 1, 65, 1];
+  const bars = (s, d) => [...s].reduce((o, c) => o.concat({ F: 53, C: 48, B: 46, G: 43 }[c], d), []);
+  // n 名称，b 速度，m 旋律，c 低音；都是「音高, 拍数」交替
+  const SONGS = [
+    { n: '铃儿响叮当', b: 128, m: [76,1,76,1,76,2,76,1,76,1,76,2,76,1,79,1,72,1.5,74,.5,76,4,77,1,77,1,77,1.5,77,.5,77,1,76,1,76,1,76,.5,76,.5,76,1,74,1,74,1,76,1,74,2,79,2,76,1,76,1,76,2,76,1,76,1,76,2,76,1,79,1,72,1.5,74,.5,76,4,77,1,77,1,77,1,77,1,77,1,76,1,76,1,76,.5,76,.5,79,1,79,1,77,1,74,1,72,4], c: bars('CCCCFCGGCCCCFCGC', 4) },
+    { n: '祝你圣诞快乐', b: 150, m: [67,1,72,1,72,.5,74,.5,72,.5,71,.5,69,1,69,1,69,1,74,1,74,.5,76,.5,74,.5,72,.5,71,1,67,1,67,1,76,1,76,.5,77,.5,76,.5,74,.5,72,1,69,1,67,.5,67,.5,69,1,74,1,71,1,72,2], c: [0,1,48,3,53,3,50,3,43,3,52,3,45,3,50,1.5,43,1.5,48,2] },
+    { n: '平安夜', b: 92, m: rep(G, G, [74,2,74,1,71,3,72,2,72,1,67,3], A2, A2, [74,2,74,1,77,1.5,74,.5,71,1,72,3,76,3,72,1,67,1,64,1,67,1.5,65,.5,62,1,60,3,0,3]), c: bars('CCCCGGCCFFCCFFCCGGCCCGCC', 3) },
+    { n: '友谊地久天长', b: 96, m: [60,1,65,1.5,65,.5,65,1,69,1,67,1.5,65,.5,67,1,69,1,65,1.5,65,.5,69,1,72,1,74,3,74,1,72,1.5,69,.5,69,1,65,1,67,1.5,65,.5,67,1,69,1,65,1.5,62,.5,62,1,60,1,65,3,74,1,72,1.5,69,.5,69,1,65,1,67,1.5,65,.5,67,1,74,1,72,1.5,69,.5,69,1,72,1,74,3,74,1,72,1.5,69,.5,69,1,65,1,67,1.5,65,.5,67,1,69,1,65,1.5,62,.5,62,1,60,1,65,3], c: [0,1,53,4,48,4,53,4,58,4,53,4,48,4,46,2,48,2,53,4,53,4,48,4,53,4,58,4,53,4,48,4,46,2,48,2,53,3] },
+    { n: '生日快乐', b: 104, m: [67,.75,67,.25,69,1,67,1,72,1,71,2,67,.75,67,.25,69,1,67,1,74,1,72,2,67,.75,67,.25,79,1,76,1,72,1,71,1,69,1,77,.75,77,.25,76,1,72,1,74,1,72,2], c: [0,1,48,3,43,3,43,3,48,3,48,3,53,3,43,3,48,2] },
+    { n: '圣诞树之歌', b: 100, m: rep(OT, OT, [72,.5,72,.5,69,.5,74,1.5,72,.5,72,.5,70,.5,70,1.5,70,.5,70,.5,67,.5,72,1.5,70,.5,70,.5,69,.5,69,1.5], OT), c: [0, .5].concat(bars('FFCFFFCFFCCFFFCF', 3)) },
+    { n: '装饰大厅', b: 156, m: rep(DK, FA, DK, FA, [67,1.5,69,.5,70,1,67,1,69,1.5,70,.5,72,1,67,1,69,.5,71,.5,72,1,74,.5,76,.5,77,1,76,1,74,1,72,2], DK, [74,.5,74,.5,74,.5,74,.5,72,1.5,70,.5,69,1,67,1,65,2]), c: bars('FFFFCFCFFFFFCFCFCCFCFFGCFFFFBFCF', 2) },
+  ];
+  const ROTATE = [0, 1, 5, 6, 2, 3]; // 自动换歌时的顺序（生日快乐只在生日场景出现）
+  const okTrack = v => v === 'auto' || v === 'own' || (Number.isInteger(v) && v >= 0 && v < SONGS.length) ? v : 'auto';
+
+  let music = get('xmas-music', true) !== false, sfx = get('xmas-sfx', true) !== false, track = okTrack(get('xmas-track', 'auto'));
+  let def = 0, loop = false, force = null, cur = 0, ownName = get('xmas-own-name', ''), el = null, touched = false;
+  let ac = null, out = null, rev = null, end = 0; const live = new Set(), subs = new Set(), VOL = .5;
+  const tell = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+
+  // ---- 自己的音乐文件：存在浏览器里，每一页都能播 ----
+  const db = () => new Promise((ok, no) => { const r = indexedDB.open('xmas-music', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  async function own(blob) { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('kv', blob ? 'readwrite' : 'readonly'), s = t.objectStore('kv'), r = blob ? s.put(blob, 'own') : s.get('own'); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }); }
+  const dropEl = () => { if (el) { el.pause(); URL.revokeObjectURL(el.src); el = null; } };
+  const useEl = blob => { dropEl(); el = new Audio(URL.createObjectURL(blob)); el.loop = true; el.volume = .8; };
+
+  // ---- 合成 ----
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  function ctx() {
+    try {
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = music ? VOL : 0; out.connect(ac.destination);
+        rev = ac.createDelay(1); rev.delayTime.value = .31; const fb = ac.createGain(), lp = ac.createBiquadFilter(), w = ac.createGain(); fb.gain.value = .38; lp.frequency.value = 2600; w.gain.value = .3; rev.connect(lp); lp.connect(fb); fb.connect(rev); lp.connect(w); w.connect(out);
+      }
+      if (ac.state === 'suspended' && !document.hidden) ac.resume();
+    } catch (e) { ac = null; }
+    return ac;
+  }
+  function note(f, t, dur, vol, type, wet) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0004, t + dur); o.connect(g); g.connect(out); if (wet) g.connect(rev); o.start(t); o.stop(t + dur + .02); live.add(o); o.onended = () => live.delete(o); }
+  function play(i, t0) {
+    const s = SONGS[i], b = 60 / s.b; let t = t0, u = t0;
+    for (let k = 0; k < s.m.length; k += 2) { const m = s.m[k], d = s.m[k + 1]; if (m) { const L = Math.max(1.1, d * b * 1.6); note(hz(m), t, L, .20, 'sine', 1); note(hz(m + 12), t, L * .6, .07, 'sine', 1); note(hz(m) * 4.02, t, .22, .025, 'sine', 0); } t += d * b; }
+    for (let k = 0; k < s.c.length; k += 2) { const m = s.c[k], d = s.c[k + 1]; if (m) { note(hz(m), u, d * b * 1.1, .13, 'triangle', 0); const A = [12, 19, 24, 19]; for (let q = 0; q * .5 < d; q++) note(hz(m + A[q % 4]), u + q * .5 * b, .8, .035, 'sine', 1); } u += d * b; }
+    end = Math.max(t, u) + b;
+  }
+  const cut = () => { live.forEach(o => { try { o.stop(); } catch (e) {} }); live.clear(); end = 0; };
+  const pickNow = () => force !== null ? force : typeof track === 'number' ? track : def;
+  let fresh = true; // 换了页面或曲目后，从头开始选
+  function tick() {
+    if (!touched || !music || document.hidden) return;
+    if (track === 'own' && force === null) { if (el && el.paused) el.play().catch(() => {}); if (el) return; }
+    if (!ac || ac.state !== 'running') return;
+    if (end < ac.currentTime + .05) end = ac.currentTime + .15; else if (end - ac.currentTime > .6) return;
+    if (fresh || loop || force !== null || typeof track === 'number') cur = pickNow(); else cur = ROTATE[(ROTATE.indexOf(cur) + 1) % ROTATE.length];
+    fresh = false; play(cur, end); tell();
+  }
+  setInterval(tick, 200);
+  function restart() { cut(); fresh = true; if (el) el.pause(); cur = pickNow(); if (track === 'own' && !el) own().then(b => { if (b && track === 'own') { useEl(b); tick(); } else if (!b && track === 'own') { XM.setTrack('auto'); } }).catch(() => {}); tick(); }
+
+  const XM = window.XM = {
+    SONGS,
+    get music() { return music; }, get sfx() { return sfx; }, get track() { return track; }, get cur() { return cur; }, get ownName() { return ownName; },
+    get label() { return track === 'auto' ? '自动换歌' : track === 'own' ? ownName || '我的音乐' : SONGS[track].n; },
+    // 每个页面报到：默认从第几首开始；loop 为真时只循环这一首
+    open(i, o = {}) { def = i; loop = !!o.loop; const f = o.force ? i : null, same = pickNow(); force = f; if (pickNow() !== cur || fresh || same !== pickNow() || track === 'auto') restart(); },
+    setMusic(v) { music = !!v; put('xmas-music', music); apply(); }, setSfx(v) { sfx = !!v; put('xmas-sfx', sfx); tell(); },
+    setTrack(v) { track = okTrack(v); force = null; put('xmas-track', track); if (track !== 'own') dropEl(); restart(); tell(); },
+    next() { const seq = ['auto', ...SONGS.keys(), ...(ownName ? ['own'] : [])]; XM.setTrack(seq[(seq.indexOf(track) + 1) % seq.length]); },
+    async setOwn(file) { await new Promise((ok, no) => { const a = new Audio(), u = URL.createObjectURL(file); a.onloadedmetadata = () => { URL.revokeObjectURL(u); ok(); }; a.onerror = () => { URL.revokeObjectURL(u); no(new Error('format')); }; a.src = u; }); let kept = true; try { await own(file); } catch (e) { kept = false; } ownName = file.name.replace(/\.[^.]+$/, '').slice(0, 40); put('xmas-own-name', kept ? ownName : ''); useEl(file); if (!music) XM.setMusic(true); track = 'own'; force = null; put('xmas-track', kept ? 'own' : 'auto'); cut(); tick(); tell(); return kept; },
+    on(f) { subs.add(f); f(); }, wake,
+  };
+  function apply() { if (out) { out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(music ? VOL : 0, ac.currentTime, .06); } if (el) music && touched && !document.hidden ? el.play().catch(() => {}) : el.pause(); if (music) tick(); tell(); }
+  function wake() { touched = true; ctx(); if (track === 'own' && !el) restart(); }
+  for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, wake, true); // 浏览器要求先点一下才能出声
+  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); if (el) document.hidden || !music || !touched ? el.pause() : el.play().catch(() => {}); });
+  addEventListener('pageshow', e => { if (e.persisted) sync(); });
+  addEventListener('storage', e => { if (!e.key || /^xmas-(music|sfx|track|own-name)$/.test(e.key)) sync(); });
+  function sync() { const m = get('xmas-music', true) !== false, t = okTrack(get('xmas-track', 'auto')); sfx = get('xmas-sfx', true) !== false; const n = get('xmas-own-name', ''), re = t !== track || (t === 'own' && n !== ownName); ownName = n; if (re) { track = t; dropEl(); restart(); } if (m !== music) { music = m; apply(); } tell(); }
+})();

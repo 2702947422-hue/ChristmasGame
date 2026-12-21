@@ -73,6 +73,7 @@
 </div>
 <div id="panel" class="overlay"></div>
 
+<script src="music.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -200,16 +201,17 @@
   const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif';
 
   // ---------- 声音：开关和其他游戏共用 ----------
-  let actx = null, sfxGain = null, musGain = null;
-  let sfxOn = store.get('xmas-sfx', true) !== false, musOn = store.get('xmas-music', true) !== false;
-  const MUS_VOL = .28;
+  // 背景音乐、开关和选曲都在 music.js 里，所有页面共用；万一没加载到，游戏照样能玩
+  const XM = window.XM || { music: false, sfx: true, label: '无', open() {}, on(f) { f(); }, setMusic() {}, setSfx(v) { this.sfx = v; }, next() {} };
+  let actx = null, sfxGain = null;
+  let sfxOn = XM.sfx, musOn = XM.music;
   function audio() {
     try {
       if (!actx) {
         actx = new (window.AudioContext || window.webkitAudioContext)();
-        sfxGain = actx.createGain(); musGain = actx.createGain();
-        sfxGain.gain.value = sfxOn ? 1 : 0; musGain.gain.value = musOn ? MUS_VOL : 0;
-        sfxGain.connect(actx.destination); musGain.connect(actx.destination);
+        sfxGain = actx.createGain();
+        sfxGain.gain.value = sfxOn ? 1 : 0;
+        sfxGain.connect(actx.destination);
       }
       if (actx.state === 'suspended' && !document.hidden) actx.resume();
     } catch (e) { actx = null; }
@@ -237,38 +239,10 @@
     win: () => seq([523, 659, 784, 1047, 784, 1047, 1319, 1568], .1),
   };
 
-  // 背景音乐：《圣诞树》（O Tannenbaum），传统民谣，公有领域
-  const MEL = (() => {
-    const a = [[60, .5], [65, .75], [65, .25], [65, 1.5], [67, .5], [69, .75], [69, .25], [69, 1.5], [69, .5], [67, .5], [69, .5], [70, 1], [64, 1], [67, 1], [65, 1.5]];
-    const b = [[72, .5], [72, .5], [69, .5], [74, 1.5], [72, .5], [72, .5], [70, .5], [70, 1.5], [70, .5], [70, .5], [67, .5], [72, 1.5], [70, .5], [70, .5], [69, .5], [69, 1.5]];
-    return [...a, ...a, ...b, ...a];
-  })();
-  const CHORDS = { F: [41, 57, 60], C: [48, 55, 58] };
-  const BARS = 'FFCFFFCFFCCFFFCF';
-  let musEnd = 0;
-  function scheduleSong(start) {
-    const b = 60 / 96; let t = start;
-    for (const [m, d] of MEL) {
-      note(hz(m), t, d * b * 1.1, 'triangle', .2, musGain);
-      note(hz(m + 12), t, Math.min(d * b, .6), 'sine', .05, musGain);
-      t += d * b;
-    }
-    [...BARS].forEach((ch, i) => CHORDS[ch].forEach((m, k) => note(hz(m), start + (i * 3 + k + .5) * b, b * 1.5, 'sine', k ? .07 : .16, musGain)));
-    musEnd = t + b * 2;
-  }
-  function musicTick() {
-    if (!actx || !musOn || actx.state !== 'running') return;
-    if (musEnd < actx.currentTime + .05) musEnd = actx.currentTime + .1;
-    if (musEnd - actx.currentTime < 1.5) { try { scheduleSong(musEnd); } catch (e) {} }
-  }
-  function setSfx(on) { sfxOn = on; store.set('xmas-sfx', on); if (sfxGain) sfxGain.gain.value = on ? 1 : 0; syncToggles(); }
-  function setMusic(on) {
-    musOn = on; store.set('xmas-music', on);
-    if (musGain) { musGain.gain.cancelScheduledValues(actx.currentTime); musGain.gain.setTargetAtTime(on ? MUS_VOL : 0, actx.currentTime, .05); }
-    if (on) audio();
-    syncToggles();
-  }
-  const toggleHtml = () => `<div class="toggles"><button class="tg${musOn ? ' on' : ''}" data-act="music">🎵 背景音乐：${musOn ? '开' : '关'}</button><button class="tg${sfxOn ? ' on' : ''}" data-act="sfx">🔊 音效：${sfxOn ? '开' : '关'}</button></div>`;
+  const setSfx = on => { XM.setSfx(on); syncAll(); }, setMusic = on => { XM.setMusic(on); syncAll(); };
+  function syncAll() { sfxOn = XM.sfx; musOn = XM.music; if (sfxGain) sfxGain.gain.value = sfxOn ? 1 : 0; syncToggles(); }
+  const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`); // 自己的音乐文件名可能带特殊字符
+  const toggleHtml = () => `<div class="toggles"><button class="tg${musOn ? ' on' : ''}" data-act="music">🎵 背景音乐：${musOn ? '开' : '关'}</button><button class="tg${sfxOn ? ' on' : ''}" data-act="sfx">🔊 音效：${sfxOn ? '开' : '关'}</button><button class="tg on" data-act="track">🎶 曲目：${esc(XM.label)}</button></div>`;
   function syncToggles() {
     $('musBtn').classList.toggle('off', !musOn); $('mute').classList.toggle('off', !sfxOn);
     $('mute').textContent = sfxOn ? '🔊' : '🔇';
@@ -433,6 +407,7 @@
     else if (a === 'resume') play();
     else if (a === 'music') setMusic(!musOn);
     else if (a === 'sfx') setSfx(!sfxOn);
+    else if (a === 'track') XM.next();
   });
   function syncHud() {
     $('name').textContent = G.mode === 'daily' ? '📅 每日一棵' : `第 ${G.i + 1} 关`;
@@ -596,7 +571,6 @@
   function loop(now) {
     const dt = clamp((now - last) / 1000, 0, .05); last = now; t += dt;
     if (G && state !== 'pause') update(dt);
-    musicTick();
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     drawBack(t, dt);
     if (G) drawGame(t, state === 'pause' ? 0 : dt);
@@ -604,7 +578,7 @@
   }
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', () => setTimeout(layout, 250));
-  layout(); showMenu(); syncToggles();
+  layout(); showMenu(); XM.on(syncAll); XM.open(5);
   requestAnimationFrame(loop);
 }
 </script>
