@@ -1,0 +1,7 @@
+services:
+  christmas-game:
+    build: .
+    container_name: christmas-game
+    restart: unless-stopped
+    ports:
+      - "10086:80"
