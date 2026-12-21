@@ -331,39 +331,19 @@ const P = {
     o=vec4(c*uDim,1.); }`),
   sky: prog(VFULL, NOISE + `in vec2 v; out vec4 o; uniform sampler2D uTex; uniform float uT,uAsp,uShift,uDim; uniform int uK; uniform vec2 uLook;
   void main(){ vec3 c=texture(uTex,v*.5+.5).rgb; if(uK!=4){ vec2 q=vec2((v.x-uShift)*uAsp,v.y)+uLook,g=q*22.,id=floor(g); float r=h1(id); vec2 f=fract(g)-.5-(vec2(h1(id+3.),h1(id+9.))-.5)*.7; if(r>.72) c+=vec3(.75,.85,1.)*exp(-dot(f,f)*420.)*(r-.7)*3.4*(.6+.4*sin(uT*(1.+r*2.)+r*90.))*uDim; } o=vec4(c,1.); }`),
-  leaf: prog(VM, `in vec3 vN,vW,vC,vD,vL; in float vPart; out vec4 o; uniform sampler2D uTex; uniform vec3 uL1,uL2,uRim,uGP,uGC,uEye; uniform float uDim; uniform vec4 uClip;
-  void main(){ vec2 q; if(vPart<.5) q=vec2(((vL.x+vL.z)/.72+.5)*.5,1.-(vL.y+.04)/1.16); else { float w=vL.y<.6?.80:.60; q=vec2(.5+(vL.x/w+.5)*.5,vL.z/w+.5); } q.x=clamp(q.x,vPart<.5?.002:.502,vPart<.5?.498:.998);
-    vec4 t=texture(uTex,q); if(t.a<.12) discard; if(uClip.w>0.){ vec3 z=uEye+(vW-uEye)*((uClip.x-uEye.y)/(vW.y-uEye.y)); if(length(z.xz)>uClip.w) discard; }
+  leaf: prog(VM, `in vec3 vN,vW,vC,vD,vL; in float vPart; out vec4 o; uniform sampler2D uTex; uniform vec3 uL1,uL2,uRim,uGP,uGC,uEye; uniform float uDim,uFog; uniform vec3 uFogC; uniform vec4 uClip;
+  void main(){ vec2 q; if(vPart<.5){ float w=vL.x+vL.z; if(vPart>.05){ float a=floor(vPart*10.+.5)*1.0472; w=vL.x*cos(a)+vL.z*sin(a); } q=vec2((w/.72+.5)*.5,1.-(vL.y+.04)/1.16); } else { float w=vL.y<.6?.80:.60; q=vec2(.5+(vL.x/w+.5)*.5,vL.z/w+.5); } q.x=clamp(q.x,vPart<.5?.002:.502,vPart<.5?.498:.998);
+    vec4 t=texture(uTex,q); if(t.a<.12||distance(uEye,vW)<3.2) discard; if(uClip.w>0.){ vec3 z=uEye+(vW-uEye)*((uClip.x-uEye.y)/(vW.y-uEye.y)); if(length(z.xz)>uClip.w) discard; }
     float cov=clamp((t.a-.34)/max(fwidth(t.a),.05)+.5,0.,1.), dp=smoothstep(-.1,.7,vL.y); vec3 n=normalize(vN), b=mix(vC*(.16+1.25*t.r/t.a)*mix(.22,1.,dp),vD,t.g/t.a*.55*dp); vec3 g=uGP-vW;
-    vec3 c=b*(vec3(.10,.12,.17)*(.7+.3*n.y)+vec3(1.02,.96,.88)*max(dot(n,uL1)*.75+.25,0.)*.78+uRim*max(dot(n,uL2),0.)*.55+uGC*max(dot(n,normalize(g))*.7+.3,0.)/(1.+dot(g,g)*.22)); o=vec4(c*uDim,cov); }`),
+    vec3 c=b*(vec3(.10,.12,.17)*(.7+.3*n.y)+vec3(1.02,.96,.88)*max(dot(n,uL1)*.75+.25,0.)*.78+uRim*max(dot(n,uL2),0.)*.55+uGC*max(dot(n,normalize(g))*.7+.3,0.)/(1.+dot(g,g)*.22)); c*=uDim; if(uFog>0.) c=mix(c,uFogC,smoothstep(45.,150.,length(uEye-vW))); o=vec4(c,cov); }`),
   mesh: prog(VM,
   NOISE + `in vec3 vN,vW,vC,vD,vL,vS; in float vPart,vE; out vec4 o; uniform int uM; uniform float uS,uT,uDis,uFog,uDec; uniform vec2 uLamp; uniform vec3 uFogC,uRt,uUp,uBk; uniform vec4 uClip; uniform vec4 uCarA,uCarB; uniform sampler2D uTex; uniform vec3 uEye,uL1,uL2,uRim,uGP,uGC; uniform float uDim;
-  vec3 env(vec3 r){ vec3 c=mix(vec3(.008,.01,.016),vec3(.05,.06,.10),smoothstep(-.1,.5,r.y)); c+=smoothstep(.60,.70,r.y)*smoothstep(1.,.88,r.y)*vec3(.95,.97,1.)*(uFog>0.?.28:.85);
-    float a=atan(r.x,r.z); if(uFog>0.){ float l=fract(a*2.2+vW.z*.05+uT*.0); c+=vec3(1.,.75,.45)*smoothstep(.12,.0,abs(l-.5)*abs(r.y-.35)*6.)*.35; } else c+=uRim*smoothstep(.02,.1,r.y)*smoothstep(.75,.4,r.y)*pow(.5+.5*sin(r.y*34.+a),8.)*1.5;
-    return c+exp(-abs(r.y-.02)*26.)*vec3(.16,.18,.24); }
   void main(){ vec3 n=normalize(vN), v=normalize(uEye-vW); if(uM==4) n=normalize(cross(dFdx(vW),dFdy(vW))); if(uM!=3&&dot(n,v)<0.) n=-n; float cov=1.;
     if(uClip.w>0.){ if(vW.y<uClip.x) discard; vec3 q=uEye+(vW-uEye)*((uClip.x-uEye.y)/(vW.y-uEye.y)); if(length(q.xz)>uClip.w) discard; }
-    if(uDis>0.&&uM>=10){ float q=ns(vL.xy*13.+vL.z*9.)*.75+.25*ns(vL.zy*31.); if(q>uS*1.12) discard; if(q>uS*1.12-.06){ o=vec4(uRim*5.,1.); return; } }
-    if(uM==10){ // 车身：车漆、玻璃、车灯、门缝
-      float x=vL.x+uCarA.x*.5, y=vL.y, az=abs(vL.z), hw=uCarB.w, side=smoothstep(.70,.80,az/hw); vec3 c=vC, em=vec3(0.); float metal=vD.x, cc=1.;
-      float ra=min(length(vec2(x-uCarA.y,y-.335)),length(vec2(x-uCarA.z,y-.335)));
-      if(uDec>0.&&vPart<0.){ vec4 t=texture(uTex,vec2(x/uCarA.x,clamp(1.-(y-.24)/.80,.002,.998))); float k=t.a*side*step(.6,abs(n.z)+.25); c=mix(c,pow(t.rgb/max(t.a,.01),vec3(2.2)),k); metal*=1.-k; }
-      float seam=0.; if(side>.5&&y>.30&&vPart<0.){ float d1=uCarA.y+.52,d2=mix(uCarA.y,uCarA.z,.56),d3=uCarA.z-.36; float w=.0065; seam=max(max(step(abs(x-d1),w),step(abs(x-d2),w)),step(abs(x-d3-max(0.,.62-y)*-.5),w)); float hy=uCarB.x-.02; seam=max(seam,step(abs(y-hy),.013)*max(step(abs(x-d2+.17),.10),step(abs(x-d3+.20),.10))*.8); }
-      c*=1.-.85*seam; if(y<.30||(x<.30&&y<uCarA.w-.30&&az<hw*.8)||(x>uCarA.x-.28&&y<.42)){ c=vec3(.012); metal=0.; cc=.3; }
-      if(ra<.405&&az>hw*.6){ c=vec3(.004); metal=0.; cc=0.; }
-      if(vPart>-.05){ c=vec3(.006,.007,.009); metal=0.; cc=1.6; }
-      float hy=uCarA.w, hl=0.; if(uCarB.y<.5) hl=step(abs(y-hy+.02-(x-.25)*.16),.062-.03*smoothstep(.3,.75,x))*step(.46,az/hw)*step(x,.72);
-      else if(uCarB.y<1.5) hl=step(abs(y-hy+.01-(x-.25)*.14),.030)*step(.40,az/hw)*step(x,.66); else hl=step(abs(y-hy+.0),.016)*step(x,.34);
-      if(x<.8&&hl>.5){ c=vec3(.02); em=vec3(1.,.98,.93)*(uCarB.y<.5?1.3:2.4)*uLamp.x; cc=.5; }
-      float ty=uCarB.x+uCarB.z*0., bx=uCarA.x-x; if(bx<.40){ float tl=uCarB.z>.5?step(abs(y-(ty-.03)),.020):step(abs(y-(ty-.05)-bx*.08),.055)*step(.42,az/hw)*(1.-step(abs(y-(ty-.05)-bx*.08),.022)*step(az/hw,.80)); if(tl>.5){ c=vec3(.10,.004,.004); em=vec3(1.5,.03,.02)*uLamp.y; } }
-      float nv=max(dot(n,v),0.), F=.045+.955*pow(1.-nv,5.); vec3 hv=normalize(uL1+v), rf=reflect(-v,n);
-      float d1=max(dot(n,uL1)*.7+.3,0.), d2=max(dot(n,uL2),0.); vec3 k=c*(vec3(.12,.14,.18)*(.75+.25*n.y)+vec3(1.,.97,.92)*d1*(uFog>0.?.42:.62)+uRim*d2*.4);
-      k+=c*pow(max(dot(n,hv),0.),14.)*metal*.9; vec3 e=env(rf); k+=e*(F*1.25+.05)*cc+e*c*metal*.75; k+=vec3(1.)*pow(max(dot(n,hv),0.),220.)*cc*1.4; if(vPart>0.) k+=e*.07;
-      vec3 g=uGP-vW; k+=c*uGC*max(dot(n,normalize(g))*.8+.2,0.)/(1.+dot(g,g)*.12); k=k*uDim+em*uDim; if(uFog>0.) k=mix(k,uFogC,smoothstep(50.,125.,length(uEye-vW))); o=vec4(k,1.); return; }
     if(uM==15){ float a=atan(vL.x,vL.z)/6.2832, y=vL.y; float l=min(min(abs(fract(a*12.+y*2.4)-.5),abs(fract(a*12.-y*2.4)-.5)),abs(fract(y*15.)-.5)*.9); if(l>.11) discard; vec3 h=.55+.45*cos(6.2832*(y*.9-uT*.06+vec3(0.,.33,.67))); vec3 k=h*h*1.5*uDim; o=vec4(mix(k,uFogC,smoothstep(60.,170.,length(uEye-vW))),1.); return; }
     if(uM==11||uM==12){ vec3 an=abs(n); vec2 q; if(uM==12) q=vec2((atan(vL.x,vL.z)/6.2832+vL.y*(vE>.5?.35:0.))*floor(vS.x*2.6),vL.y*vS.y/1.7); else q=vec2((an.x>an.z?vL.z*vS.z:vL.x*vS.x)/1.5,(vL.y+.5)*vS.y/1.9); vec2 id=floor(q), f=fract(q); float hh=h1(id*.37+vS.xz*3.1+vE*7.);
       float win=step(.16,f.x)*step(f.x,.84)*step(.22,f.y)*step(f.y,.78)*step(an.y,.6); float on=step(.50,hh); vec3 k=vC*(.7+.6*max(dot(n,uL1),0.))*1.4+vD*win*(on*(.25+.9*fract(hh*17.))+.02); if(an.y>.6) k=vC*1.6; o=vec4(mix(k*uDim,uFogC,smoothstep(45.,165.,length(uEye-vW))),1.); return; }
-    vec3 b=vC; float gloss=.25, sh=34.; if(uM==13){ b=vPart>1.5?vD:vPart>.5?vec3(.04):vC; gloss=vPart>1.5?1.:.12; }
+    vec3 b=vC; float gloss=.25, sh=34.;
     if(uM==1){ vec3 a=abs(vL); if(vPart>.5||min(a.x,a.z)<.1||(a.x>.49&&a.z<.1)) {b=vD; gloss=.7;} else { vec2 q=a.x>.495?vL.zy:a.z>.495?vL.xy:vL.xz; float ty=floor(fract(vC.x*7.+vC.y*13.+vC.z*5.+vS.x*31.)*5.), aa=fwidth(q.x)+fwidth(q.y); vec3 lt=mix(b,vec3(1.,.96,.88),.55);
         if(ty==0.) b=mix(b,lt,smoothstep(aa*3.,-aa*3.,length(fract(q*7.)-.5)-.2)); else if(ty==1.) b=mix(b,lt,smoothstep(aa*4.,-aa*4.,abs(fract((q.x+q.y)*4.5)-.5)-.16)); else if(ty==2.){ vec2 f=abs(fract(q*5.)-.5); b=mix(b,lt,smoothstep(aa*3.,-aa*3.,min(f.x,f.y)-.035)*.8); } else if(ty==3.){ vec2 f=fract(q*5.)-.5; float an=atan(f.y,f.x); b=mix(b,lt,smoothstep(aa*3.,-aa*3.,length(f)-.17-.11*cos(an*6.))); } b*=.94+.06*ns(q*60.); } }
     bool gls=uM==2; if(uM==2){ gloss=1.; sh=90.; if(vPart>.5) b=vD; }
@@ -407,6 +387,7 @@ const P = {
     else if(uM==1){ float d=length(c); o=vec4(uC*(exp(-d*d*6.)+.25*exp(-d*d*2.))*(1.-smoothstep(.8,1.,d))*uAl,0.); }
     else if(uM==2){ float w=fbm(vec2(c.x*42.,c.y*14.+uT*.5)); vec3 k=mix(vec3(.004,.008,.02),vec3(.02,.035,.08),v.y)+uC*pow(w,4.)*.7*v.y; o=vec4(k,1.); }
     else if(uM==4){ float d=length(c), fw=fwidth(d)*1.2; float ed=1.-smoothstep(1.-fw,1.,d); float ln=0.; for(int i=1;i<4;i++) ln+=smoothstep(fw+.0016,0.,abs(d-float(i)*.235-.04)); float a=atan(c.y,c.x); vec3 k=vec3(.010,.010,.013)+uC*(exp(-d*d*7.)*.55+ln*.30+smoothstep(.945,.985,d)*1.6); o=vec4(k,1.)*vec4(vec3(1.),1.)*(.50+.24*d+.5*smoothstep(.93,.97,d))*ed*uAl; }
+    else if(uM==5){ vec2 q=abs(c)*vec2(1.18,1.42)-vec2(.62,.42); float d=length(max(q,0.))+min(max(q.x,q.y),0.); float a=1.-smoothstep(-.18,.44,d); o=vec4(0.,0.,0.,a*a*uAl); }
     else { vec2 q=v; q.x+=sin(v.y*60.+uT*2.)*.0025+sin(v.y*23.-uT)*.002; vec4 t=texture(uTex,vec2(q.x,1.-q.y)); o=vec4(pow(t.rgb,vec3(2.2))*2.4,1.)*t.a*uAl*(1.-v.y); } }`),
   road: prog(`uniform mat4 uVP; out vec3 w; void main(){ w=vec3(gl_VertexID%2==0?-130.:130.,0.,gl_VertexID<2?26.:-160.); gl_Position=uVP*vec4(w,1.); }`,
   NOISE + `in vec3 w; out vec4 o; uniform float uScr,uX,uTX,uStop,uV,uT,uDim; uniform vec3 uC,uFogC,uEye;
@@ -746,18 +727,21 @@ const GL = new Dots(128);
 function glints(t) { let n = 0; const put = (p, c, s, k = 0) => { GL.p.set(p, n * 3); GL.c.set(c, n * 3); GL.s.set([s, .3, 0, k], n * 4); n++; };
   if (S.top && S.top.sc > .05) put(S.top.p, scl(S.pal.star, .42 * S.top.sc), 2.6 * S.top.sc, 1);
   if (S.sprites && uS > -1) for (const [p, c, z] of S.sprites) if (n < 120) put(p, c, z);
-  if (S.lights) { const f = smooth(uS * 1.4 - .4); if (f > .02) { for (const p of S.lights.head) put(p, scl([1.3, 1.25, 1.15], .42 * f * S.lamp[0]), .8, 1); for (const p of S.lights.tail) put(p, scl([1.5, .08, .06], .4 * f * S.lamp[1]), .7); } }
+  if (S.lights) { const f = smooth(uS * 1.4 - .4); if (f > .02) { for (const p of S.lights.head) put(p, scl([1.3, 1.25, 1.15], .16 * f * S.lamp[0]), .7, 1); if (S.lamp[1] > 1) for (const p of S.lights.tail) put(p, scl([1.5, .08, .06], (S.lamp[1] > 1 ? .16 : 0) * f * S.lamp[1]), .5); } }
   if (S.candles) { const f = S.fire * smooth(uS) * Math.min(1, Math.pow(5 / S.candles.length, .8)), z = Math.min(1, Math.pow(6 / S.candles.length, .3)); if (f > .02) S.candles.forEach((p, i) => { const w = 1 + .14 * Math.sin(t * 11 + i * 3) + .08 * Math.sin(t * 23 + i), x = p[0] + Math.sin(t * 7 + i * 2) * .012; put([x, p[1], p[2]], [2.4 * f, 1.1 * f, .3 * f], .5 * w * z); put([x, p[1] + .07 * w, p[2]], [2.2 * f, 1.3 * f, .5 * f], .3 * w * z); put([x, p[1] - .05, p[2]], [1.8 * f, 1.5 * f, 1 * f], .24); }); }
   if (intro && intro.kind === 'pen' && intro.t > 1.5 && intro.t < 5.1) { helixRomance(clamp((intro.t - 1.6) / 3.36), hp); put(hp.slice(), [1.3, 1.05, .65], 2, 1); } // 光笔
   GL.n = n; if (n) GL.up(0, 1, 2); }
 
-// ---------- 汽车：用曲线放样出车身，单位是米，车头朝 -x ----------
-const curve = pts => x => { // 过点的平滑曲线
-  if (x <= pts[0][0]) return pts[0][1]; const n = pts.length; if (x >= pts[n - 1][0]) return pts[n - 1][1]; let i = 0; while (pts[i + 1][0] < x) i++;
+// ---------- 汽车：单位是米，车头朝 -x。车身、座舱、车窗、车灯各自是一片曲面 ----------
+const curve = pts => x => { // 过点的平滑曲线，不会冲过头
+  const n = pts.length; if (x <= pts[0][0]) return pts[0][1]; if (x >= pts[n - 1][0]) return pts[n - 1][1]; let i = 0; while (pts[i + 1][0] < x) i++;
   const sl = k => k < 0 || k >= n - 1 ? 0 : (pts[k + 1][1] - pts[k][1]) / (pts[k + 1][0] - pts[k][0]), tan = k => { const a = sl(k - 1), b = sl(k); return k === 0 ? b : k === n - 1 ? a : a * b <= 0 ? 0 : 2 * a * b / (a + b); };
   const h = pts[i + 1][0] - pts[i][0], t = (x - pts[i][0]) / h, a = tan(i) * h, b = tan(i + 1) * h, d = pts[i + 1][1] - pts[i][1]; return pts[i][1] + t * (a + t * (3 * d - 2 * a - b + t * (a + b - 2 * d))); };
-const SEDAN = { L: 4.72, H: 1.443, top: [[0,.55],[.05,.66],[.28,.76],[.7,.86],[1.15,.95],[1.48,1.02],[1.95,1.25],[2.4,1.405],[2.85,1.443],[3.3,1.40],[3.8,1.255],[4.2,1.12],[4.5,1.06],[4.65,1.0],[4.72,.84]], belt: [[1.2,.93],[2.4,.945],[3.6,.99],[4.72,1.04]] };
-const SUV = { L: 4.79, H: 1.624, top: [[0,.64],[.05,.78],[.28,.90],[.7,1.0],[1.1,1.08],[1.4,1.16],[1.85,1.41],[2.3,1.575],[2.75,1.624],[3.3,1.595],[3.85,1.47],[4.3,1.30],[4.55,1.18],[4.72,1.08],[4.79,.88]], belt: [[1.1,1.05],[2.4,1.07],[3.6,1.13],[4.79,1.2]] };
+// ys 腰线高度，dk 车身中线高度（机盖、后备箱），rf 车顶中线；xc/xr 座舱前后根部，x1/x2 车顶前后沿；dlo 侧窗轮廓
+const SEDAN = { L: 4.72, W: 1.85, wr: .338, ys: [[0,.665],[.15,.70],[.5,.775],[.9,.842],[1.3,.895],[2.4,.935],[3.6,.985],[4.3,1.02],[4.72,1.0]], dk: [[0,.665],[.16,.725],[.5,.812],[.9,.885],[1.3,.945],[2.4,.99],[3.6,1.04],[4.15,1.078],[4.5,1.108],[4.63,1.104],[4.72,1.03]],
+  rf: [[1.9,1.345],[2.15,1.395],[2.45,1.43],[2.75,1.443],[3.1,1.428],[3.5,1.36],[3.7,1.31]], xc: 1.10, xr: 4.26, wb: .815, x1: 2.02, x2: 3.46, wt: .585, df: [1.62, 2.30], dr: [3.93, 3.42], b: 2.63, q: 3.50, belt: .93 };
+const SUV = { L: 4.79, W: 1.92, wr: .36, ys: [[0,.76],[.15,.80],[.5,.885],[.9,.96],[1.3,1.015],[2.4,1.055],[3.6,1.11],[4.3,1.155],[4.79,1.12]], dk: [[0,.76],[.16,.825],[.5,.925],[.9,1.005],[1.3,1.07],[2.4,1.11],[3.6,1.17],[4.2,1.228],[4.55,1.272],[4.68,1.270],[4.79,1.18]],
+  rf: [[1.85,1.50],[2.1,1.56],[2.45,1.608],[2.8,1.624],[3.2,1.613],[3.65,1.566],[3.95,1.512],[4.1,1.475]], xc: 1.02, xr: 4.69, wb: .850, x1: 1.98, x2: 4.04, wt: .615, df: [1.56, 2.26], dr: [4.34, 3.94], b: 2.62, q: 3.66, belt: 1.05 };
 // light：0 大灯偏大，1 细长大灯，2 贯穿灯带；tail：0 C 形，1 贯穿
 const CARS = {
   yj: { n: 'Model Y 焕新版', base: SUV, L: 4.80, W: 1.92, H: 1.624, wb: 2.89, fo: .87, light: 2, tail: 1 },
@@ -767,26 +751,128 @@ const CARS = {
   s:  { n: 'Model S', base: SEDAN, L: 5.02, W: 1.99, H: 1.445, wb: 2.96, fo: .93, light: 1, tail: 1 },
   x:  { n: 'Model X', base: SUV, L: 5.06, W: 2.0, H: 1.68, wb: 2.965, fo: .95, light: 1, tail: 1 },
 };
+const PT = { paint: 0, black: 1, side: 2, wind: 3, roof: 4, rear: 5, lens: 6, led: 7, tail: 8, matte: 9, chrome: 10 };
+function carGeo(key, lo) {
+  const id = 'car_' + key + (lo ? '_lo' : ''); if (G[id]) return G[id];
+  const c = CARS[key], B = c.base, kx = c.L / B.L, ky = c.H / (B === SUV ? 1.624 : 1.443), kz = c.W / B.W, L = c.L, W = c.W / 2, wr = B.wr * (c.L > 5 ? 1.05 : 1), Ra = wr + .052, wx = [c.fo, c.fo + c.wb];
+  const sc = f => { const g = curve(f); return x => g(x / kx) * ky; }, ys = sc(B.ys), dk = sc(B.dk), rf = sc(B.rf), up = B === SUV ? .045 : 0, bot = curve([[0, .235 + up], [.5, .20 + up], [1.3, .195 + up], [3.6, .205 + up], [4.3, .235 + up], [L, .33 + up]]);
+  // ---- 下车身：hf 从 0（底边）到 1（腰线） ----
+  const fdx = curve([[0,.17],[.07,.07],[.16,.035],[.28,.030],[.36,.002],[.50,0],[.66,.022],[.82,.068],[.92,.108],[1,.175]]), rdx = curve([[0,.22],[.10,.10],[.22,.050],[.32,.006],[.50,0],[.55,.012],[.60,.058],[.76,.075],[.90,.060],[.96,.050],[1,.078]]), sdz = curve([[0,.095],[.05,.045],[.11,.014],[.16,.012],[.24,.034],[.40,.036],[.56,.022],[.68,.004],[.73,0],[.78,.004],[.88,.019],[.95,.036],[1,.075]]);
+  const deck = (x, z) => dk(x) - (dk(x) - ys(x)) * Math.pow(Math.min(1.1, Math.abs(z) / (W * .94)), 2.6), Lf = 1.02, Lr = .80, nf = 3.05, nr = 3.3;
+  const flare = (x, y) => { let f = 0; for (const a of wx) { const r = Math.hypot(x - a, y - wr); f += .020 * Math.exp(-(((r - Ra - .012) / .055) ** 2)) + .010 * Math.exp(-(((r - Ra - .10) / .13) ** 2)); } return f; };
+  const fin = (x, z, hf) => { const b = bot(x), y = b + (deck(x, z) - b) * hf, z1 = z * (1 - .016 * ((x - L * .52) / (L / 2)) ** 2); return [x, y, z1 + (hf < .9 ? flare(x, y) * smooth((z / W - .7) / .2) * smooth((.9 - hf) / .12) : 0)]; };
+  const body = (t, hf) => { const xf = fdx(hf), xr = L - rdx(hf), w = W - sdz(hf); if (t < .32) { const a = t / .32 * Math.PI / 2; return fin(xf + Lf * (1 - Math.pow(Math.max(0, Math.cos(a)), 2 / nf)), w * Math.pow(Math.sin(a), 2 / nf), hf); } if (t > .76) { const a = (1 - t) / .24 * Math.PI / 2; return fin(xr - Lr * (1 - Math.pow(Math.max(0, Math.cos(a)), 2 / nr)), w * Math.pow(Math.max(0, Math.sin(a)), 2 / nr), hf); } return fin(lerp(xf + Lf, xr - Lr, (t - .32) / .44), w, hf); };
+  const bodyAt = (x, hf) => { const xf = fdx(hf), xr = L - rdx(hf), w = W - sdz(hf), s = x < xf + Lf ? [(x - xf) / Lf, nf] : x > xr - Lr ? [(xr - x) / Lr, nr] : [1, 2]; return fin(x, w * Math.pow(Math.max(0, 1 - Math.pow(1 - clamp(s[0]), s[1])), 1 / s[1]), hf); };
+  const zAt = (x, y) => { let z = W; for (let i = 0; i < 3; i++) { const b = bot(x); z = bodyAt(x, clamp((y - b) / (deck(x, z) - b)))[2]; } return z; };
+  // ---- 座舱：v 从 0（车身）到 1（车顶边） ----
+  const xc = B.xc * kx, xr0 = B.xr * kx, x1 = B.x1 * kx, x2 = B.x2 * kx, wb = B.wb * kz, wt = B.wt * kz, roofY = (x, z) => rf(x) - .062 * Math.pow(Math.abs(z) / wt, 2.3), bul = v => Math.sin(Math.PI * clamp(v));
+  const cx = v => ({ f: lerp(xc, x1, v) - .035 * bul(v), r: lerp(xr0, x2, v) + .075 * bul(v), w: lerp(wb, wt, v) + .036 * bul(v), lf: lerp(.72, .34, v), lr: lerp(1.05, .46, v), n: lerp(2.25, 2.7, v) });
+  const cabY = (x, z, v) => { const y0 = deck(x, z) - .006, y1 = roofY(clamp(x, x1, x2), z); return [x, y0 + (y1 - y0) * v, z]; };
+  const cab = (t, v) => { const k = cx(v); if (t < .3) { const a = t / .3 * Math.PI / 2; return cabY(k.f + k.lf * (1 - Math.pow(Math.max(0, Math.cos(a)), 2 / k.n)), k.w * Math.pow(Math.sin(a), 2 / k.n), v); } if (t > .7) { const a = (1 - t) / .3 * Math.PI / 2; return cabY(k.r - k.lr * (1 - Math.pow(Math.max(0, Math.cos(a)), 2 / k.n)), k.w * Math.pow(Math.max(0, Math.sin(a)), 2 / k.n), v); } return cabY(lerp(k.f + k.lf, k.r - k.lr, (t - .3) / .4), k.w, v); };
+  const cabAt = (x, v) => { const k = cx(v), s = x < k.f + k.lf ? (x - k.f) / k.lf : x > k.r - k.lr ? (k.r - x) / k.lr : 1; return cabY(x, k.w * Math.pow(Math.max(0, 1 - Math.pow(1 - clamp(s), k.n)), 1 / k.n), v); };
+  const cap = (t, q) => { const p = cab(t, 1), z = p[2] * (1 - q); return [p[0], roofY(clamp(p[0], x1, x2), z), z]; };
+
+  // ---- 把曲面切成网格，左右各一份 ----
+  const ge = new Geo(), pool = [], mid = [L * .5, .7, 0];
+  const patch = (f, na, nb, part, off = 0, flat) => {
+    { const q = lo ? .30 : small ? .55 : .74; na = Math.max(3, Math.round(na * q)); nb = Math.max(1, Math.round(nb * q)); } const e = 2e-3, P0 = [];
+    for (let i = 0; i <= na; i++) { P0.push([]); for (let j = 0; j <= nb; j++) { const a = i / na, b = j / nb, p = f(a, b), a0 = f(Math.max(0, a - e), b), a1 = f(Math.min(1, a + e), b), b0 = f(a, Math.max(0, b - e)), b1 = f(a, Math.min(1, b + e)); let n = cross(sub(a1, a0), sub(b1, b0)); if (Math.hypot(...n) < 1e-12) { const am = Math.min(1 - e, Math.max(e, a + (a < .5 ? .012 : -.012))), bm = b < .5 ? b + .012 : b - .012; n = cross(sub(f(am + e, bm), f(am - e, bm)), sub(f(am, bm + e), f(am, bm - e))); } n = norm(n); if (dot(n, sub(p, [clamp(p[0], 1.2, L - 1.2), mid[1], 0])) < 0) n = scl(n, -1); if (flat) n = flat; P0[i].push([add(p, n, off), n]); if (!part) pool.push(p); } }
+    for (const sg of [1, -1]) for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const [p, n] = P0[i + u][j + v]; ge.v([p[0] - L / 2, p[1], p[2] * sg], [n[0], n[1], n[2] * sg], part); } };
+  const band = (f, u0, u1, v0, v1) => (a, b) => { const u = lerp(u0, u1, a), g = v => typeof v === 'function' ? v(a) : v; return f(u, lerp(g(v0), g(v1), b)); }, ease = t => t - Math.sin(t * TAU) / TAU * .25;
+
+  patch(body, 110, 34, PT.paint); patch((t, q) => { const p = body(t, 1), z = p[2] * (1 - q); return [p[0], lerp(p[1], deck(p[0], z), smooth(q * 5) * .999 + .001), z]; }, 96, 14, PT.paint);
+  patch((t, q) => { const p = body(t, 0); return [p[0], p[1], p[2] * (1 - q)]; }, 30, 1, PT.matte, 0, [0, -1, 0]);
+  patch(cab, 130, 26, PT.paint); patch(cap, 100, 14, PT.paint);
+  // 侧窗：先铺黑色饰条，再放三块玻璃
+  const dF = v => lerp(B.df[0], B.df[1], v) * kx, dR = v => lerp(B.dr[0], B.dr[1], v) * kx, V = b => lerp(.045, .905, b), win = (xa, xb, m) => (a, b) => { const v = lerp(.045 + m, .905 - m, b); return cabAt(lerp(xa(v), xb(v), ease(a)), v); }, xb = B.b * kx, xq = B.q * kx;
+  patch((a, b) => { const v = V(b); return cabAt(lerp(dF(v) - .035, dR(v) + .03, a), v); }, 60, 20, PT.black, .004);
+  const gd = .024; patch(win(v => dF(v) + gd * 1.5, () => xb - .042, .028), 28, 18, PT.side, .008); patch(win(() => xb + .042, v => Math.min(xq - .014, dR(v) - .05), .028), 24, 18, PT.side, .008); patch(win(v => Math.min(xq + .014, dR(v) - .045), v => dR(v) - gd * 1.6, .028), 14, 18, PT.side, .008);
+  // 前挡、天幕、后挡
+  const zone = (t0, t1, v0, v1) => band(cab, t0, t1, v0, v1); patch(zone(0, .205, .03, 1), 48, 22, PT.black, .005); patch(zone(0, .192, .055, .965), 48, 22, PT.wind, .009);
+  patch(zone(1, .765, .02, .985), 52, 26, PT.black, .006); patch(zone(1, .784, .05, .945), 52, 26, PT.rear, .010);
+  patch((a, q) => { const x = lerp(x1 - .004, x2 + .004, a), w = cabAt(clamp(x, x1 + .02, x2 - .02), 1)[2] * .865, z = w * (1 - q); return [x, roofY(x, z), z]; }, 40, 14, PT.roof, .015);
+  // ---- 车灯 ----
+  const strip = (rear, y0, reach) => { const at = (t, dy) => { let h = .85; for (let i = 0; i < 4; i++) { const p = body(t, h), b = bot(p[0]); h = clamp((y0(t) + dy - b) / (deck(p[0], p[2]) - b), 0, .985); } return body(t, h); }, T = [], S0 = [0]; for (let i = 0; i <= 240; i++) { const a = i / 240 * 1.5705; T.push(rear ? 1 - a / 1.5708 * .24 : a / 1.5708 * .32); if (i) S0.push(S0[i - 1] + Math.hypot(...sub(at(T[i], 0), at(T[i - 1], 0)))); }
+    const len = Math.min(reach, S0[240]); return (dy0, dy1) => (a, b) => { const q = a * len; let i = 0; while (i < 239 && S0[i + 1] < q) i++; const f = (q - S0[i]) / Math.max(1e-6, S0[i + 1] - S0[i]); return at(lerp(T[i], T[i + 1], clamp(f)), lerp(dy0, dy1, b)); }; };
+  const th = a => a / (Math.PI / 2) * .32, tr = a => 1 - a / (Math.PI / 2) * .24, tip = (a, s = 1) => Math.pow(Math.sin(Math.PI * clamp(lerp(.04, .96, a))), .35) * s;
+  if (c.light === 2) { const yF = dk(.2) - .060, sF = strip(0, t => yF + .055 * smooth((t - .13) / .16), W + .06); patch(sF(-.021, .021), 80, 5, PT.black, .005); patch((a, b) => sF(-.0085, .0085)(a * .985, b), 80, 3, PT.led, .009); const m = .665; patch(band(body, th(.70), th(1.14), a => m - .052 * tip(a), a => m + .052 * tip(a)), 18, 6, PT.lens, .004); }
+  else { const big = c.light === 0, a0 = big ? .80 : .74, a1 = big ? 1.475 : 1.49, lo0 = a => lerp(big ? .70 : .80, big ? .845 : .885, a), hi0 = a => lerp(big ? .85 : .875, .965, a), m = a => (lo0(a) + hi0(a)) / 2, h = a => (hi0(a) - lo0(a)) / 2 * tip(a);
+    patch(band(body, th(a0), th(a1), a => m(a) - h(a), a => m(a) + h(a)), 26, 8, PT.lens, .004); patch(band(body, th(a0 + .05), th(a1 - .02), a => big ? m(a) - h(a) * .86 : m(a) + h(a) * .42, a => big ? m(a) - h(a) * .60 : m(a) + h(a) * .78), 26, 2, PT.led, .007); }
+  patch(band(body, 0, th(1.0), a => .13 + .02 * a * a, a => .285 - .05 * a * a), 26, 6, PT.matte, .003); patch(band(body, 0, th(.115), .36, .445), 8, 5, PT.black, .004); patch(band(body, 0, th(.108), .368, .437), 8, 5, PT.chrome, .008); // 下格栅、前牌照
+  if (c.tail === 1) { const yT = dk(L - .12) - (B === SUV ? .165 : .130), sR = strip(1, () => yT, W + .30); patch(sR(-.034, .034), 90, 8, PT.black, .007); patch((a, b) => sR(-.013, .013)(a * .985, b), 90, 4, PT.tail, .012); }
+  else { const a0 = .66, a1 = 1.46, m = a => lerp(.835, .885, a), h = a => .062 * tip(a, 1); patch(band(body, tr(a0), tr(a1), a => m(a) - h(a), a => m(a) + h(a)), 44, 14, PT.black, .006); patch(band(body, tr(a0 + .03), tr(a1 - .03), a => m(a) + h(a) * .48, a => m(a) + h(a) * .80), 44, 4, PT.tail, .011); patch(band(body, tr(a0 + .05), tr(a1 - .30), a => m(a) - h(a) * .80, a => m(a) - h(a) * .50), 40, 4, PT.tail, .011); patch(band(body, tr(a0 + .03), tr(a0 + .10), a => m(.04) - .045, a => m(.04) + .045), 4, 6, PT.tail, .011); }
+  patch(band(body, tr(0), tr(1.20), .02, a => .255 - .05 * a), 26, 6, PT.matte, .003); patch(band(body, tr(0), tr(.125), .625, .735), 10, 8, PT.black, .006); patch(band(body, tr(0), tr(.118), .633, .727), 10, 8, PT.chrome, .011); patch(band(body, tr(1.02), tr(1.20), .275, .295), 8, 2, PT.tail, .008); // 后扩散器、牌照位、反光条
+  // ---- 轮拱：翻边和内衬 ----
+  for (const x0 of wx) { const f0 = a => { const p = lerp(-.42, Math.PI + .42, a), x = x0 + Math.cos(p) * Ra, y = Math.max(bot(x), wr + Math.sin(p) * Ra); return [x, y, zAt(x, y), p]; };
+    patch((a, b) => { const q = f0(a), r = Ra - .016 * b; return [x0 + Math.cos(q[3]) * r, Math.max(bot(q[0]), wr + Math.sin(q[3]) * r), q[2] + .002 - .026 * b * b]; }, 34, 3, PT.paint); patch((a, b) => { const q = f0(a), r = Ra - .016; return [x0 + Math.cos(q[3]) * r, Math.max(bot(q[0]), wr + Math.sin(q[3]) * r), lerp(q[2] - .024, W * .52, b)]; }, 34, 3, PT.matte);
+    patch((a, b) => { const p = a * TAU; const x = x0 + Math.cos(p) * Ra * b; return [x, Math.max(bot(x) + .002, wr + Math.sin(p) * Ra * b), W * .52]; }, 24, 1, PT.matte, 0, [0, 0, 1]); }
+  // ---- 后视镜 ----
+  { const mx = dF(.1) + .10, my = cabAt(mx, .1)[1] + .085, mz = cabAt(mx, .1)[2] + .155, sup = (v, n) => Math.sign(v) * Math.pow(Math.abs(v), n), shell0 = (a, b) => { const p = a * TAU, q = (b - .5) * Math.PI; return [mx + sup(Math.cos(p) * Math.cos(q), .8) * .062 - .02 * Math.sin(p), my + sup(Math.sin(q), .8) * .066, mz + sup(Math.sin(p) * Math.cos(q), .75) * .115]; };
+    const put = (f, na, nb, part) => { const C = [mx, my, mz]; for (const sg of [1, -1]) for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const p = f((i + u) / na, (j + v) / nb), n = norm(sub(p, C)); ge.v([p[0] - L / 2, p[1], p[2] * sg], [n[0], n[1], n[2] * sg], part); } }, m = lo ? 8 : 20; put((a, b) => shell0(a, lerp(.40, 1, b)), m, lo ? 3 : 8, PT.paint); put((a, b) => shell0(a, lerp(0, .40, b)), m, lo ? 2 : 5, PT.black);
+    put((a, b) => { const p = a * TAU; return [mx - .012 + Math.cos(p) * .03, lerp(my - .035, my - .10, b), lerp(mz - .02, mz - .165, b) + Math.sin(p) * .012]; }, 8, 1, PT.black); }
+  const o = G[id] = ge.done(); o.car = c; c.wr = wr; o.Ra = Ra; o.door = [c.fo + Ra + .115, xb, wx[1] - Ra * .55]; o.belt = ys(2.4 * kx); o.hood = [xc, W]; const pf = body(th(c.light === 2 ? .9 : 1.15), c.light === 2 ? .62 : .87), pr = body(tr(1.1), .84); o.head = pf[1]; o.rear = pr[1]; o.lampF = [pf[0] - L / 2, pf[1], pf[2]]; o.lampR = [pr[0] - L / 2, pr[1], pr[2]]; { const a = body(tr(0), .633), b = body(tr(.118), .727), e = body(0, .368), f = body(th(.108), .437); o.plate = [(a[1] + b[1]) / 2, (b[1] - a[1]) / 2, b[2], 0]; o.plate2 = [(e[1] + f[1]) / 2, (f[1] - e[1]) / 2, f[2], 0]; }
+  o.sample = () => { const p = pool[Math.random() * pool.length | 0]; return [p[0] - L / 2, p[1], Math.random() < .5 ? p[2] : -p[2]]; }; return o;
+}
+{ // 车轮：半径 1，轮轴沿 y，朝外是 +y。0 轮胎，1 暗面，2 亮面，3 刹车盘，4 卡钳
+  const w = new Geo(); w.lathe([[.70, -.34], [.90, -.36], [.975, -.32], [1, -.24], [1, .22], [.985, .295], [.955, .335], [.90, .352], [.82, .356], [.752, .335], [.738, .315]], 44, 0);
+  w.lathe([[.742, .312], [.738, .338], [.722, .345], [.706, .335], [.694, .26], [.682, .10], [.676, -.25]], 44, 2).lathe([[.70, -.20], [.10, -.20]], 24, 1).lathe([[.50, -.02], [.50, .035], [.17, .035]], 32, 3);
+  for (let i = 0; i < 7; i++) { const a = 1.05 + i * .11, b = a + .11, P = (r, t, h) => [Math.cos(t) * r, h, Math.sin(t) * r]; w.quad(P(.36, a, .075), P(.36, b, .075), P(.57, b, .075), P(.57, a, .075), 4, [0, 1, 0]); w.quad(P(.57, a, .075), P(.57, b, .075), P(.57, b, -.06), P(.57, a, -.06), 4); }
+  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { // 五组双辐条，外端略带旋转
+    const a0 = i / 5 * TAU, n = 6, at = t => { const r = lerp(.12, .705, t), a = a0 + s * lerp(.17, .245, t) + .10 * t * t, w2 = lerp(.066, .050, t), h = .262 + .052 * Math.sin(t * Math.PI * .85) - .012 * t; return { r, a, w2, h }; }, P = (o, e, dh) => { const c = Math.cos(o.a), q = Math.sin(o.a); return [c * o.r - q * e, o.h + dh, q * o.r + c * e]; };
+    for (let j = 0; j < n; j++) { const p = at(j / n), q = at((j + 1) / n); for (const e of [-1, 1]) { w.quad(P(p, 0, .012), P(q, 0, .012), P(q, e * q.w2, 0), P(p, e * p.w2, 0), 2); w.quad(P(p, e * p.w2, 0), P(q, e * q.w2, 0), P(q, e * q.w2 * .8, -.13), P(p, e * p.w2 * .8, -.13), 1); } } }
+  w.lathe([[.165, .20], [.160, .285], [.135, .305], [.08, .312], [0, .314]], 24, 2); G.wheel = w.done();
+}
+
+const plateTex = (() => { const c = document.createElement('canvas'); c.width = 440; c.height = 120; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 120); g.addColorStop(0, '#f4fbf6'); g.addColorStop(1, '#49b97e'); x.fillStyle = g; x.fillRect(0, 0, 440, 120); x.strokeStyle = '#10241a'; x.lineWidth = 5; x.strokeRect(7, 7, 426, 106); x.fillStyle = '#10241a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 62px "PingFang SC","Microsoft YaHei",Arial,sans-serif'; x.fillText('圣诞 · 快乐', 220, 63); return texFrom(c); })(); // 节日牌照
+
+// ---------- 车漆、玻璃、车灯的材质 ----------
+P.car = prog(VM, NOISE + `in vec3 vN,vW,vC,vD,vL; in float vPart; out vec4 o; uniform int uM; uniform float uS,uT,uDis,uFog,uDec,uDim,uScr; uniform vec2 uLamp,uAx; uniform vec3 uEye,uEyeL,uL1,uRim,uGP,uGC,uFogC; uniform vec4 uClip,uCarA,uCarB,uCarC; uniform sampler2D uTex,uPlate; uniform vec4 uPl,uPl2;
+  // 影棚灯光：头顶两条长灯箱，侧面一圈柔光；车漆的质感全靠它们的倒影
+  vec3 env(vec3 r,float b){ vec3 c=mix(vec3(.010,.011,.015),vec3(.05,.055,.075),smoothstep(-.25,.4,r.y)); float up=max(r.y,.02);
+    if(uFog>0.){ vec2 p=r.xz/max(r.y,.07); c+=vec3(1.,.74,.44)*exp(-pow((abs(p.x)-1.5)*(2.2-b),2.))*pow(.5+.5*cos((p.y*3.+uScr)*.314),mix(7.,2.,b))*smoothstep(.03,.2,r.y)*1.5; c+=vec3(.30,.34,.46)*exp(-pow((r.y-.13)*7.,2.))*(.35+.5*ns(r.xz*8.+uScr*.05)); return c; }
+    vec2 d=vec2(r.x*uAx.x-r.z*uAx.y,r.x*uAx.y+r.z*uAx.x), p=d/up; float e=mix(.05,.75,b);
+    float s=smoothstep(.27+e,.27-e*.6,abs(abs(p.y)-1.05))*smoothstep(3.6+e*2.,3.6-e*2.,abs(p.x))*smoothstep(.02,.12,r.y); c+=vec3(1.,.985,.96)*s*mix(2.3,1.1,b);
+    c+=vec3(.62,.68,.82)*exp(-pow((r.y-.14)*mix(8.5,3.,b),2.))*(.42+.30*smoothstep(-.4,.9,d.y))*step(-.2,r.y);
+    c+=uRim*pow(.5+.5*sin(r.y*30.+atan(d.x,d.y)*2.),mix(10.,2.,b))*smoothstep(.25,.5,r.y)*smoothstep(.98,.8,r.y)*mix(.9,.35,b); return c; }
+  float ln(float d,float w){ float f=max(fwidth(d),1e-4); return 1.-smoothstep(w,w+f*1.3,abs(d)); }
+  float rbox(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
+  void main(){ vec3 n=normalize(vN), v=normalize(uEye-vW); if(dot(n,v)<0.) n=-n; int pt=int(vPart+.5); float cov=1.;
+    if(uClip.w>0.){ if(vW.y<uClip.x) discard; vec3 q=uEye+(vW-uEye)*((uClip.x-uEye.y)/(vW.y-uEye.y)); if(length(q.xz)>uClip.w) discard; }
+    if(uDis>0.){ float q=ns(vL.xy*13.+vL.z*9.)*.75+.25*ns(vL.zy*31.); if(q>uS*1.12) discard; if(q>uS*1.12-.06){ o=vec4(uRim*5.,1.); return; } }
+    vec3 hv=normalize(uL1+v), rf=reflect(-v,n), g=uGP-vW; float nv=max(dot(n,v),0.), F=pow(1.-nv,5.); vec3 k;
+    vec3 irr=vec3(.15,.16,.20)*(.55+.45*n.y)+vec3(1.,.985,.96)*(pow(n.y*.5+.5,2.)*.42+.24*max(dot(n,uL1),0.))*(uFog>0.?.42:1.)+uGC*max(dot(n,normalize(g))*.7+.3,0.)/(1.+dot(g,g)*.16);
+    if(uM==13){ // 车轮
+      if(pt==0){ float r=length(vL.xz); float tr=0.; if(vL.y<.26&&r>.97) tr=max(ln(abs(vL.y)-.11,.018),step(.86,fract(atan(vL.x,vL.z)*13.)))*.7; k=vec3(.022,.022,.024)*(1.-tr*.6)*(irr*1.5+.25)+env(rf,1.)*(.02+F*.10); k+=vec3(.02)*ln(r-.86,.003); }
+      else if(pt==1) k=vec3(.030,.031,.034)*irr*1.6+env(rf,.8)*.03; else if(pt==3) k=vec3(.20,.20,.21)*irr*(.7+.3*step(.5,fract(length(vL.xz)*26.)))+env(rf,.5)*.16; else if(pt==4) k=vec3(.55,.03,.03)*irr*1.3+env(rf,.3)*.05;
+      else k=vD*irr*.55+env(rf,.35)*vD*1.15+env(rf,.05)*(.05+F*.5); o=vec4(mix(k*uDim,uFogC,uFog>0.?smoothstep(50.,125.,length(uEye-vW)):0.),1.); return; }
+    float L=uCarA.x, x=vL.x+L*.5, y=vL.y, az=abs(vL.z), hw=uCarB.w, wr=uCarB.z; float ao=mix(.22,1.,smoothstep(.17,.66,y+max(n.y,0.)*.4)); vec3 rd=normalize(vL-uEyeL), nl=vec3(n.x*uAx.x-n.z*uAx.y,n.y,n.x*uAx.y+n.z*uAx.x); // nl：以车为准的朝向
+    if(pt==0){ vec3 c=vC; float metal=vD.x, side=smoothstep(.45,.7,abs(nl.z));
+      if(az>hw*.62&&y<wr+uCarA.w+.02){ float ra=min(length(vec2(x-uCarA.y,y-wr)),length(vec2(x-uCarA.z,y-wr)))-uCarA.w; if(ra<-.022||ra<0.&&ra>-.022&&false) discard; if(ra<.0){ cov=clamp(ra/max(fwidth(ra),1e-4)+.8,0.,1.); if(cov<.03&&ra<-.0165) discard; cov=ra<-.0165?0.:1.; } ao*=mix(.72,1.,smoothstep(0.,.05,ra)); }
+      if(uDec>0.&&side>.05&&y>.26){ vec4 t=texture(uTex,vec2(x/L,clamp(1.-(y-.24)/.80,.002,.998))); float a=t.a*side; c=mix(c,pow(t.rgb/max(t.a,.01),vec3(2.2)),a); metal*=1.-a; }
+      float s=0.; if(side>.3&&y>.27&&y<uCarC.w+.09){ float lean=(y-.62)*-.10; s=max(ln(x-uCarC.x-lean*.6-.035*pow(max(0.,.62-y)*2.4,2.),.0019),ln(x-uCarC.y-lean*.5,.0019)); float bk=uCarC.z+(y>.80?0.:-.62*pow(max(0.,.80-y),1.15)); s=max(s,ln(x-bk,.0021)); if(x>uCarC.x&&x<uCarC.z) s=max(s,ln(y-.298,.0018));
+        vec2 h1p=vec2(x-uCarC.y+.155,y-uCarC.w+.105), h2p=vec2(x-uCarC.z+.135,y-uCarC.w+.095); float hd=min(rbox(h1p,vec2(.105,.0125),.012),rbox(h2p,vec2(.105,.0125),.012)); s=max(s,ln(hd,.0014)*.55); if(hd<0.) n=normalize(n+vec3(0.,.30*sign(.0-min(abs(h1p.y),abs(h2p.y))+.004),0.)); }
+      if(n.y>.55){ if(x<uCarB.x+.10){ s=max(s,ln(az-(hw*.70+.10*smoothstep(.3,1.2,x)*hw-.02),.0019)*step(.255+az*az*.26,x)); s=max(s,ln(x-.255-az*az*.26,.0019)*step(az,hw*.71)); } }
+      if(x>L-.42&&nl.x>.25){ float by=uCarB.y-.30; s=max(s,ln(az-hw*.74-(y-by)*.05,.0020)*step(by,y)); s=max(s,ln(y-by,.0020)*step(az,hw*.74)); s=max(s,ln(y-.40,.0018)*.6); } c*=1.-.82*s; ao*=1.-.25*s;
+      rf=reflect(-v,n); float fl=ns(vL.xy*260.+vL.z*190.)*ns(vL.zy*310.); k=c*irr*ao+c*env(rf,.75)*metal*.85*ao+c*pow(max(dot(n,hv),0.),24.)*metal*(.7+.8*fl)+env(rf,.03)*(.042+.96*F)*mix(.45,1.15,ao)*(1.-.7*s)+pow(max(dot(n,hv),0.),420.)*vec3(1.4)*(1.-s); }
+    else if(pt==1) k=vec3(.007)*irr+env(rf,.06)*(.05+.9*F)*.8;
+    else if(pt==10){ bool fr=x<1.; vec4 q=fr?uPl2:uPl; vec3 t=texture(uPlate,vec2(.5+(fr?.5:-.5)*vL.z/q.z,.5-.5*(y-q.x)/q.y)).rgb; k=pow(t,vec3(2.2))*(irr*1.2+.10)+env(rf,.6)*.03; }
+    else if(pt==9){ k=vec3(.014,.014,.016)*irr*(.4+ao)+env(rf,.9)*.012; }
+    else if(pt==2||pt==3||pt==5){ // 玻璃：顺着视线往车里看一段，能看到座椅和方向盘的影子
+      vec3 inn=vec3(.010,.011,.013); vec3 seat=vec3(.23,.215,.20);
+      if(pt==2){ float t=.40/max(abs(rd.z),.12); vec3 p=vL+rd*t; float X=p.x+L*.5; for(int i=0;i<2;i++){ float sx=uCarC.y+(i==0?-.36:.62); float by=uCarC.w-.12; float hr=rbox(vec2(X-sx-.10,p.y-by-.30),vec2(.065,.085),.05), bk=rbox(vec2(X-sx-(p.y-by)*.24,p.y-by+.12),vec2(.085,.30),.07); float m=1.-smoothstep(-.012,.015,min(hr,bk)); inn=mix(inn,seat*(.30+.55*smoothstep(by-.1,by+.42,p.y)),m); } float w=abs(length(vec2(X-uCarC.y+1.02,(p.y-uCarC.w+.02)*1.25))-.155)-.012; inn=mix(inn,vec3(.05),1.-smoothstep(0.,.02,w)); }
+      else { float t=(pt==3?.95:.80)/max(abs(rd.x),.12); vec3 p=vL+rd*t; float by=uCarC.w-.05; for(int i=0;i<2;i++){ float sz=i==0?-.37:.37; float hr=rbox(vec2(p.z-sz,p.y-by-.24),vec2(.115,.07),.05), bk=rbox(vec2(p.z-sz,p.y-by+.16),vec2(.22,.30),.10); float m=1.-smoothstep(-.012,.015,min(hr,bk)); inn=mix(inn,seat*(.22+.50*smoothstep(by-.1,by+.36,p.y)),m); } if(pt==3){ vec3 q=vL+rd*(.42/max(abs(rd.x),.12)); inn=mix(inn,vec3(.018),smoothstep(by+.05,by+.02,q.y)); float sc=rbox(vec2(q.z,q.y-by-.02),vec2(.17,.095),.01); inn+=vec3(.10,.16,.24)*(1.-smoothstep(0.,.012,sc))*(.7+.3*step(0.,q.z)); float w=abs(length(vec2(q.z-.36,(q.y-by)*1.1))-.15)-.011; inn=mix(inn,vec3(.045),1.-smoothstep(0.,.015,w)); } }
+      k=inn*(uFog>0.?.45:.85)*(1.-F)+env(rf,.02)*(.055+.94*F)*1.05+pow(max(dot(n,hv),0.),500.)*vec3(1.2); if(pt==5) k+=vec3(.02,.004,.004)*ln(fract(y*26.)-.5,.03)*0.; }
+    else if(pt==4) k=vec3(.004,.004,.005)+env(rf,.02)*(.06+.94*F)*1.05;
+    else if(pt==6){ vec2 q=vec2(vL.z*30.,(y-uCarC.w)*40.); float hx=length(fract(vec2(az*11.,y*17.))-.5); k=vec3(.012,.013,.016)*irr+vec3(.30,.33,.38)*smoothstep(.40,.30,hx)*(.25+.35*max(n.y+.4,0.))*.5+vec3(1.,.98,.94)*smoothstep(.24,.12,hx)*1.5*uLamp.x+env(rf,.02)*(.06+.9*F); }
+    else if(pt==7) k=vec3(1.,.985,.95)*(.12+1.7*uLamp.x)+env(rf,.05)*.05;
+    else k=vec3(.16,.006,.006)*(irr+.3)+vec3(1.7,.035,.025)*uLamp.y*1.25+env(rf,.03)*(.05+.8*F);
+    if(cov<.03) discard; k*=uDim; if(uFog>0.) k=mix(k,uFogC,smoothstep(50.,125.,length(uEye-vW))); o=vec4(k,1.); }`);
+
 const PAINT = { white: ['珍珠白', 'e9ebec', 0], black: ['星钻黑', '0b0c0f', .3], grey: ['星空灰', '3c4148', .7], blue: ['冰河蓝', '6f93a8', .8], red: ['烈焰红', '9c0f16', .8], silver: ['快银', 'a3a7ab', 1] };
 const DECALS = { none: '原厂', snow: '雪花', candy: '糖果', tree: '圣诞树', gift: '礼物' };
 const CAR_KEYS = { model: CARS, paint: PAINT, decal: DECALS };
-function carGeo(key, lo) {
-  const id = 'car_' + key + (lo ? '_lo' : ''); if (G[id]) return G[id]; const c = CARS[key], B = c.base, kx = B.L / c.L, ky = c.H / B.H, top0 = curve(B.top), belt0 = curve(B.belt), L = c.L, W = c.W / 2;
-  const top = x => top0(x * kx) * ky, bb = x => belt0(x * kx) * ky, bot = curve([[0,.46],[.08,.29],[.4,.2],[L - .5,.22],[L - .12,.36],[L,.58]]), plan = curve([[0,.6],[.08,.75],[.3,.9],[.75,.98],[1.5,1],[L - 1.1,1],[L - .5,.955],[L - .2,.88],[L - .06,.78],[L,.66]]);
-  const sec = (x, u) => { // u：0 车底中线 → 6 腰线 → 8 车顶边梁 → 10 车顶中线
-    const t = top(x), w = plan(x) * W, b = Math.min(bot(x), t - .05), bl = Math.max(b + .03, Math.min(bb(x), t - .035)), g = smooth((t - bl - .04) / .25), m = (a, c, k) => a + (c - a) * k;
-    const P = [[0, b], [.62 * w, b], [.9 * w, b + .035], [.975 * w, m(b, bl, .3)], [w, m(b, bl, .56)], [.985 * w, m(b, bl, .84)], [.945 * w, bl], [m(.86, .84, g) * w, m(bl, t, .5)], [m(.7, .67, g) * w, m(bl, t, m(.78, .88, g))], [.4 * w, m(bl, t, .975)], [0, t]];
-    const i = Math.min(9, Math.floor(u)), f = u - i, p = k => P[Math.max(0, Math.min(10, k))], h = d => { const a = i === 0 ? [-P[1][0], P[1][1]] : p(i - 1), b0 = p(i), c0 = p(i + 1), e = i === 9 ? [-P[9][0], P[9][1]] : p(i + 2); return .5 * (2 * b0[d] + (c0[d] - a[d]) * f + (2 * a[d] - 5 * b0[d] + 4 * c0[d] - e[d]) * f * f + (3 * b0[d] - a[d] - 3 * c0[d] + e[d]) * f * f * f); };
-    const gl = Math.min(Math.max(Math.min(u - 6.18, 7.72 - u), u - 8.3), (t - bb(x) - .05) * 5, (L - .42 - x) * 4); return [x - L / 2, h(1), h(0), gl]; };
-  const NX = lo ? 30 : 84, NU = lo ? 20 : 50, xs = Array.from({ length: NX + 1 }, (_, i) => { const t = i / NX; return L * (t - Math.sin(t * TAU) / TAU * .55); }), e = 1e-3, ge = new Geo(), cache = xs.map(x => Array.from({ length: NU + 1 }, (_, j) => { const u = j / NU * 10, x1 = Math.min(L - e, Math.max(e, x)), p = sec(x, u), a = sec(x1 - e, u), b = sec(x1 + e, u), q = sec(x1, Math.max(0, u - .02)), r2 = sec(x1, Math.min(10, u + .02)); let n = norm(cross(sub(b, a), sub(r2, q))); const mid = [Math.max(-L / 2 + .9, Math.min(L / 2 - .9, p[0])), .62, 0]; if (dot(n, sub(p, mid)) < 0) n = scl(n, -1); if (x < .02) n = norm(add(n, [-1, 0, 0], .8)); if (x > L - .02) n = norm(add(n, [1, 0, 0], .8)); return [p, n]; }));
-  const put = (v, sg) => ge.v([v[0][0], v[0][1], v[0][2] * sg], [v[1][0], v[1][1], v[1][2] * sg], v[0][3]);
-  for (const sg of [1, -1]) { for (let i = 0; i < NX; i++) for (let j = 0; j < NU; j++) { const a = cache[i][j], b = cache[i + 1][j], c1 = cache[i + 1][j + 1], d = cache[i][j + 1]; for (const v of [a, b, c1, a, c1, d]) put(v, sg); }
-    for (const [row, s] of [[cache[0], -1], [cache[NX], 1]]) { const m = [[s * L / 2, .6, 0, -1], [s, 0, 0]]; for (let j = 0; j < NU; j++) { put(m, sg); put([row[j][0], [s, 0, 0]], sg); put([row[j + 1][0], [s, 0, 0]], sg); } } // 封住车头车尾
-    const mx = -L / 2 + (c.base === SUV ? 1.62 : 1.66) / kx, my = bb(1.7) + .07; if (!lo) { const E = (a, b) => { const x = Math.cos(a) * Math.cos(b), y = Math.sin(b), z = Math.sin(a) * Math.cos(b); return [[mx + x * .1, my + y * .07, W * .93 + .13 + z * .13, -1], [x, y, z]]; }; for (let i = 0; i < 10; i++) for (let j = 0; j < 6; j++) { const a = i / 10 * TAU, a2 = (i + 1) / 10 * TAU, b = (j / 6 - .5) * Math.PI, b2 = ((j + 1) / 6 - .5) * Math.PI; for (const v of [E(a, b), E(a2, b), E(a2, b2), E(a, b), E(a2, b2), E(a, b2)]) put(v, sg); } } }
-  const o = G[id] = ge.done(); o.car = c; o.head = top(.22) - .055; o.rear = top(L - .1) - .1; o.sample = () => { const x = Math.random() * L, p = sec(x, 1 + Math.random() * 9); return [p[0], p[1], Math.random() < .5 ? p[2] : -p[2]]; }; return o;
-}
-{ // 车轮、屋顶、广州塔这类收腰的塔
-  const w = new Geo().lathe([[.2, -.11], [.31, -.115], [.335, -.08], [.335, .08], [.31, .115], [.255, .118], [.25, .08], [0, .075]], 26, 0); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, c = Math.cos(a), s = Math.sin(a), p = (r, z, h) => [c * r - s * z, h, s * r + c * z]; w.quad(p(.03, -.028, .112), p(.03, .028, .112), p(.245, .02, .108), p(.245, -.02, .108), 2, [0, 1, 0]); } w.lathe([[.27, .1], [.258, .121], [.243, .1]], 26, 2).lathe([[.05, .1], [.045, .122], [0, .123]], 10, 2); G.wheel = w.done();
+{ // 屋顶、广州塔这类收腰的塔
+  G.card = new Geo(); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI, f = (s, y) => [Math.cos(a) * s, y, Math.sin(a) * s]; G.card.quad(f(-.36, -.04), f(.36, -.04), f(.36, 1.12), f(-.36, 1.12), i * .1, [0, 1, 0]); } G.card.done();
   G.roof = new Geo().lathe([[0, 0], [1, 0], [1.03, .04], [.68, .15], [.38, .32], [.16, .52], [0, .56]], 28).done();
   const h = new Geo(), A = (x, y, z) => [x, y, z]; h.quad(A(-.5, 0, .5), A(.5, 0, .5), A(.3, .5, .04), A(-.3, .5, .04)).quad(A(.5, 0, -.5), A(-.5, 0, -.5), A(-.3, .5, -.04), A(.3, .5, -.04)).tri(A(.5, 0, .5), A(.5, 0, -.5), A(.3, .5, 0)).tri(A(-.5, 0, -.5), A(-.5, 0, .5), A(-.3, .5, 0)); G.hip = h.done();
   G.waist = new Geo().lathe(arcPts(26, t => [.42 + .58 * Math.pow(Math.abs(t - .62) / .62, 1.8) * (t > .62 ? 1.25 : 1), t]), 40).done();
@@ -805,12 +891,18 @@ function decal(kind) { // 车侧贴花：全部自己画
   if (kind === 'tree') { for (let i = 0; i < 12; i++) at(90 + i * 124, 150 + (i % 2) * 22, 0, i % 2 ? .95 : 1.35, tree); for (let i = 0; i < 26; i++) at(r(W), r(12, 110), r(3), r(.14, .3), () => flake('#ffffff')); }
   if (kind === 'gift') { const C = [['#c8202f', '#ffd257'], ['#1f7a45', '#f6efe0'], ['#2a62c4', '#ffffff'], ['#8a3bb0', '#ffd257']]; for (let i = 0; i < 13; i++) at(80 + i * 116, 130 + (i % 3) * 34, r(-.25, .25), i % 3 ? .95 : 1.35, () => gift(...C[i % 4])); for (let i = 0; i < 20; i++) at(r(W), r(14, 70), r(3), r(.12, .24), () => flake('#ffe9b0')); }
   return decalTex[kind] = texFrom(c); }
+let treeT = null;
+function treeTex() { // 一整棵松树的针叶贴图，给远处和路边用
+  if (treeT) return treeT; const c = document.createElement('canvas'), H = small ? 512 : 1024; c.width = H * 2; c.height = H; const x = c.getContext('2d'), k = H / 1024; x.lineCap = 'round'; x.strokeStyle = 'rgb(48,0,0)'; x.lineWidth = 26 * k; x.beginPath(); x.moveTo(H / 2, H); x.lineTo(H / 2, H * .2); x.stroke();
+  for (let i = 0; i < 520; i++) { const h = i / 520, y0 = H * (.95 - h * .90), R = H * .45 * Math.pow(1 - h, .85) * (1.05 - .22 * ((h * 8) % 1)), s = rnd(-1, 1), dp = 1 - Math.abs(s), L = R * Math.abs(s) * rnd(.85, 1.05) + R * .12, sg = s < 0 ? -1 : 1, n = Math.max(5, Math.round(L / (9 * k)));
+    for (let q = 0; q <= n; q++) { const t = q / n, bx = H / 2 + sg * L * t, by = y0 + L * .16 * t * t - L * .05 * t + dp * 18 * k, lum = clamp((.30 + .55 * t + .25 * dp) * rnd(.65, 1.1)), fr = clamp((t - .6) * 1.7) * rnd(.2, .9); x.strokeStyle = `rgb(${lum * 255 | 0},${fr * 255 | 0},0)`; x.lineWidth = rnd(2, 3.6) * k; for (const a of [-1, 1]) { const l = rnd(13, 25) * k * (1 - t * .3); x.beginPath(); x.moveTo(bx, by); x.lineTo(bx + sg * l * .75, by + a * l * .55 + l * .25); x.stroke(); } } }
+  return treeT = texFrom(c); }
 const signTex = {};
 function sign(a, b) { if (signTex[a]) return signTex[a]; const c = document.createElement('canvas'); c.width = 768; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#0d5b3a'; x.fillRect(0, 0, 768, 256); x.strokeStyle = '#fff'; x.lineWidth = 8; x.strokeRect(12, 12, 744, 232); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '700 116px "PingFang SC","Microsoft YaHei",sans-serif'; x.fillText(a, 384, 138); x.font = '600 54px Arial,sans-serif'; x.fillText(b, 384, 212); return signTex[a] = texFrom(c); }
 
 const paintCol = o => { const p = PAINT[o.paint] || PAINT.white; return [hex(p[1]), [p[2], 0, 0]]; };
-function putCar(body, wheels, p, yaw, k, col, meta, spin, steer = 0) { const c = body.geo.car, q = qAxis([0, 1, 0], yaw), C = Math.cos(yaw), N = Math.sin(yaw); body.add(p, k, q, col, meta);
-  for (const x of [c.fo, c.fo + c.wb]) for (const s of [-1, 1]) { const lx = (x - c.L / 2) * k, lz = s * (c.W / 2 - .125) * k, st = x === c.fo ? steer : 0; wheels.add([p[0] + lx * C + lz * N, p[1] + .335 * k, p[2] - lx * N + lz * C], k, qMul(qMul(q, qAxis([0, 1, 0], st)), qMul(qAxis([0, 0, 1], spin), qAxis([1, 0, 0], s * Math.PI / 2))), [.02, .02, .022], [.5, .52, .55]); } }
+function putCar(body, wheels, p, yaw, k, col, meta, spin, steer = 0) { const c = body.geo.car, R = c.wr, q = qAxis([0, 1, 0], yaw), C = Math.cos(yaw), N = Math.sin(yaw); body.add(p, k, q, col, meta); body.yaw = yaw; body.at = p; body.k = k;
+  for (const x of [c.fo, c.fo + c.wb]) for (const s of [-1, 1]) { const lx = (x - c.L / 2) * k, lz = s * (c.W / 2 - .022 - .356 * R) * k, st = x === c.fo ? steer : 0; wheels.add([p[0] + lx * C + lz * N, p[1] + R * k, p[2] - lx * N + lz * C], k * R, qMul(qMul(q, qAxis([0, 1, 0], st)), qMul(qAxis([0, 0, 1], spin), qAxis([1, 0, 0], s * Math.PI / 2))), [.02, .02, .022], [.62, .64, .67]); } }
 
 function helixCar(u, o, i = 0) { const k = i % 3, a = -u * TAU * 5.5 + k * TAU / 3, r = 4.3 * Math.pow(1 - u, .86) + .1; o[0] = Math.cos(a) * r; o[1] = -.35 + u * 5.2 + Math.sin(a + k) * .16 * (1 - u); o[2] = Math.sin(a) * r; }
 const CITY = [['北京', 'BEIJING'], ['上海', 'SHANGHAI'], ['广州', 'GUANGZHOU']], ROAD = { len: 480, cross: 80, lanes: [1.8, 5.3] };
@@ -837,9 +929,10 @@ function buildDrive(id, opt) {
   D.up(1, 2); s.gain = road ? .8 : .52; const Q0 = [0, 0, 0, 1], st = (g, m, cap) => { const b = new Batch(g, m, cap); s.stat.push(b); return b; }; const [col, meta] = paintCol(opt);
 
   if (!road) {
-    s.floor = [F, 7]; s.mirror = F; stageRim(st, s, 8.6); s.glowP = [0, 1.2, 0]; s.glowC = scl(pal.ring, 1.5); const body = st(geo, 10, 1), wh = st(G.wheel, 13, 4); body.ego = wh.ego = true; putCar(body, wh, [0, F, 0], yaw, K, col, meta, .3, .28);
-    s.lights = (() => { const c = geo.car, C = Math.cos(yaw), N0 = Math.sin(yaw), P = (x, y, z) => [(x * C + z * N0) * K, F + y * K, (-x * N0 + z * C) * K]; return { head: [-1, 1].map(e => P(-c.L / 2 + .16, geo.head, e * c.W * .36)), tail: [-1, 1].map(e => P(c.L / 2 - .02, geo.rear, e * c.W * .34)) }; })();
-    const cone = st(G.cone, 4, 60), trunk = st(G.stick, 0, 12); for (const [x, z, k] of [[-6.4, -3.6, 1.25], [-4.6, -5.6, 1.6], [5.2, -5.2, 1.5], [6.9, -2.6, 1.15], [-7.6, 1.2, .8], [7.4, 1.6, .75]]) { trunk.add([x, F, z], [.1 * k, .6 * k, .1 * k], Q0, hex('4a2c18'), hex('4a2c18'), 0, .1); for (let i = 0; i < 4; i++) cone.add([x, F + (.85 + i * .58) * k, z], [(2.1 - i * .43) * k, 1.05 * k, (2.1 - i * .43) * k], qAxis([0, 1, 0], i), i % 2 ? hex('1f6a42') : hex('2a7d50'), [1, 1, 1], 0, .1 + i * .05); }
+    s.floor = [F, 7]; s.mirror = F; stageRim(st, s, 8.6); s.glowP = [0, 1.2, 0]; s.glowC = scl(pal.ring, 1.5); const body = st(geo, 10, 1), wh = st(G.wheel, 13, 4); body.ego = wh.ego = true; putCar(body, wh, [0, F, 0], yaw, K, col, meta, .3, .10); const twin = st(carGeo(opt.model, 1), 10, 1); twin.ego = twin.onlyMir = true; Object.assign(twin, { yaw, at: [0, F, 0], k: K }); twin.add([0, F, 0], K, qAxis([0, 1, 0], yaw), col, meta); body.noMir = true; // 倒影用精简版 s.shadow = [F, yaw, geo.car.L * K, geo.car.W * K];
+    s.lights = (() => { const c = geo.car, C = Math.cos(yaw), N0 = Math.sin(yaw), P = (x, y, z) => [(x * C + z * N0) * K, F + y * K, (-x * N0 + z * C) * K]; const [hf, hr] = [geo.lampF, geo.lampR]; return { head: [-1, 1].map(e => P(hf[0] - .02, hf[1], e * hf[2])), tail: [-1, 1].map(e => P(hr[0] + .02, hr[1], e * hr[2])) }; })();
+    const pines = [[-6.4, -3.6, 1.2], [-4.6, -5.6, 1.5], [5.2, -5.2, 1.45], [6.9, -2.6, 1.1], [-7.4, 1.0, .75], [7.3, 1.4, .72]], per = small ? 200 : 360, leaf = st(G.sprig, 3, pines.length * per), core = st(G.core, 0, 6), angs = []; core.noMir = true; // 小松树：和大树一样的针叶
+    for (const [x, z, k] of pines) { core.add([x, F + .25 * k, z], [.50 * k, 2.0 * k, .50 * k], Q0, hex('0a2416'), hex('0a2416'), 0, .1); for (let i = 0; i < per; i++) { const h = hPick(), a = rnd(TAU), R = 1.12 * Math.pow(1 - h, .85) * (1.08 - .22 * ((h * 5) % 1)) + .03, r0 = R * rnd(.3, .6), ln = Math.max(.2, R * 1.05 - r0 + .1), d = norm([Math.cos(a + rnd(-.2, .2)), h > .92 ? 1.5 : rnd(-.18, .3) + h * .35, Math.sin(a + rnd(-.2, .2))]); leaf.add([x + Math.cos(a) * r0 * k, F + (.28 + h * 2.75) * k, z + Math.sin(a) * r0 * k], ln * k, qMul(qFromY(d), qAxis([0, 1, 0], rnd(TAU))), scl(hex(i % 3 ? '2f8a50' : '1f6a42'), rnd(.75, 1.2)), [.80, .90, .95], 0, .1 + h * .3); angs.push(a); } } leaf.split(angs);
     const O = (g, z, i) => { const b = shell(5, 11); if (!s.dyn.gift) s.dyn.gift = new Batch(G.gift, 1, 40); s.orn.push({ kind: 'gift', g, b, h: [b[0] * 1.2, b[1], b[2] - 2], sz: z, col: pal.orn[i % 5], col2: i % 5 === 1 ? [.9, .9, .92] : hex('f2d080'), rot: qAxis([0, 1, 0], rnd(-.7, .7)), inG: 1, p: g.slice(), v: [0, 0, 0], ax: norm([gauss(), 1, gauss()]), an: 0, spin: rnd(.3, 1), k: rnd(5, 12), sc: 1 }); };
     [[-5.7, 2.7, 1.1], [-4.9, 3.7, .75], [-6.5, 1.5, .7], [4.3, 2.7, 1.0], [5.3, 1.9, .75], [3.5, 3.6, .65], [4.9, -2.8, 1.1], [5.9, -1.7, .8], [-5.2, -2.6, 1], [-6.1, -1.4, .7]].forEach(([x, z, k], i) => O([x, F + k * .48, z], k, i));
     s.dyn.star = new Batch(G.star, 5, 1); s.orn.push({ kind: 'star', g: [0, 5.25, 0], b: [0, 7.5, 0], h: [0, 7.5, 0], sz: 1, col: pal.star, col2: pal.star, rot: Q0, inG: 1, p: [0, 5.25, 0], v: [0, 0, 0], ax: [0, 1, 0], an: 0, spin: 1, k: 9, sc: 1 }); s.top = s.orn[s.orn.length - 1];
@@ -848,7 +941,7 @@ function buildDrive(id, opt) {
 
   // ---- 城市夜路：北京 → 上海 → 广州，首尾相接 ----
   Object.assign(s, { halfW: 3.1, halfH: 3.5, cy: 2.1, zy: 1.2, glowP: [0, 9, 0], glowC: [0, 0, 0] }); let sd = 97; const r = (a = 1, b) => { sd = (sd * 16807) % 2147483647; const v = sd / 2147483647; return b === undefined ? v * a : a + v * (b - a); }, SC = -2;
-  const box = st(G.cube, 11, 420), rnd12 = st(G.taper, 12, 8), cyl = st(G.cyl, 12, 24), vase = st(G.vase, 11, 2), waist = st(G.waist, 15, 2), plain = st(G.cube, 0, 120), roof = st(G.roof, 0, 12), hip = st(G.hip, 0, 60), sph = st(G.sph, 2, 80), pole = st(G.stick, 0, 120), bulb = st(G.sph, 5, 200), cone = st(G.cone, 4, 340);
+  const box = st(G.cube, 11, 420), rnd12 = st(G.taper, 12, 8), cyl = st(G.cyl, 12, 24), vase = st(G.vase, 11, 2), waist = st(G.waist, 15, 2), plain = st(G.cube, 0, 120), roof = st(G.roof, 0, 12), hip = st(G.hip, 0, 60), sph = st(G.sph, 2, 80), pole = st(G.stick, 0, 120), bulb = st(G.sph, 5, 200), tree = st(G.card, 3, 100); tree.tex = treeTex();
   const B = (x, z, w, h, d, c, lit, y = 0, rot = Q0) => box.add([x, y + h / 2, z], [w, h, d], rot, c, lit, r(), SC), PL = (x, y, z, w, h, d, c, rot = Q0, e = 0) => plain.add([x, y + h / 2, z], [w, h, d], rot, c, c, e, SC);
   const warm = hex('ffc98a'), cool = hex('a8d0ff'), pale = hex('ffeccb');
   const LM = [[[-1, 52, 20], [1, 96, 15], [1, 34, 16], [-1, 112, 8]], [[-1, 70, 12], [1, 54, 10], [1, 86, 9], [-1, 112, 9]], [[1, 70, 13], [-1, 56, 10], [-1, 84, 10]]]; // 每座城市的地标：[左右, 位置, 留空]
@@ -870,7 +963,7 @@ function buildDrive(id, opt) {
   s.stat.forEach((b, j) => { for (let i = before[j]; i < b.n; i++) { // 地标整体缩小一些，开近了也能看全
     const o = i * 18, a = b.a, e = Math.sign(a[o]), c = Math.min(2, Math.floor(-a[o + 2] / 160)), zc = -c * 160 - LM[c].filter(m => m[0] === e).map(m => m[1]).sort((p, q) => Math.abs(p + a[o + 2] + c * 160) - Math.abs(q + a[o + 2] + c * 160))[0], k = .62; a[o] = e * 27 + (a[o] - e * 31) * k; a[o + 1] *= k; a[o + 2] = zc + (a[o + 2] - zc) * k; for (let q = 3; q < 6; q++) a[o + q] *= k; } });
   for (let i = 0; i < 24; i++) for (const e of [-1, 1]) { const z = -i * 20 - 10; pole.add([e * 8.4, 0, z], [.07, 6.6, .07], Q0, [.1, .11, .13], [0, 0, 0], 0, SC); bulb.add([e * 7.9, 6.55, z], [.9, .16, .3], Q0, hex('ffd9a0'), [0, 0, 0], 1, SC); if (i < 8) for (const y of [4.6, 3.7]) sph.add([e * 8.75, y, z], [.62, .52, .62], Q0, hex('d81f1a'), hex('ffd257'), .42, SC); }
-  for (let i = 0; i < 48; i++) if (Math.abs(((i * 10 + 40) % 80) - 40) > 9) for (const e of [-1, 1]) for (let j = 0; j < 3; j++) cone.add([e * 9.7, 1.35 + j * .9, -i * 10], [2.6 - j * .7, 1.5, 2.6 - j * .7], qAxis([0, 1, 0], j + i), hex(j % 2 ? '1c5f3b' : '247048'), [1, 1, 1], 0, SC);
+  for (let i = 0; i < 48; i++) if (Math.abs(((i * 10 + 40) % 80) - 40) > 9) for (const e of [-1, 1]) tree.add([e * 9.7, .12, -i * 10], [4.5 * r(.88, 1.1), 3.75 * r(.9, 1.1), 4.5 * r(.88, 1.1)], qAxis([0, 1, 0], r(3)), scl(hex('2f8450'), r(.8, 1.1)), [.72, .82, .90], 0, SC);
   const live = (k, g, m, cap) => { const b = s.live[k] = new Batch(g, m, cap); return b; }; live('ego', geo, 10, 1).ego = true; live('a', carGeo('yj', 1), 10, 8); live('b', carGeo('m3', 1), 10, 8); live('wheel', G.wheel, 13, 56); live('lamp', G.sph, 5, 16); live('post', G.cube, 0, 16);
   const paints = Object.values(PAINT).map(p => hex(p[1])); s.drive = { scr: 0, v: 0, x: ROAD.lanes[0], tx: ROAD.lanes[0], cool: 3, spin: 0, red: null, seen: null, wait: 0, note: '', flash: 0, dist: 0, meta, col, cars: Array.from({ length: 9 }, (_, i) => ({ same: i < 5, x: (i < 5 ? 1 : -1) * ROAD.lanes[i % 2], z: i < 5 ? -26 - i * 19 : -12 - (i - 5) * 30, v: 6, f: i < 5 ? rnd(.5, .78) : rnd(.7, 1.1), g: i % 3 ? 'a' : 'b', col: paints[(i * 5 + 2) % paints.length] })) };
   s.cx = 1.5; s.tick = driveTick; return s;
@@ -892,8 +985,8 @@ function driveTick(dt, t) { // 自动驾驶：跟车、等红灯、超慢车
   for (const c of d.cars) { if (c.same) { let w = lim(c.z - 2.4, follow(max * c.f, c.z, ahead(c.x, c.z, c) || (0 < c.z && Math.abs(d.x - c.x) < 1.6 ? me : null))); c.v = go(c.v, w); c.z += adv - c.v * dt; if (c.z > 26) { c.z = -115 - rnd(20); c.v = max * c.f; } else if (c.z < -140) c.z = 24; } else { c.z += adv + max * c.f * dt; if (c.z > 26) c.z = -130 - rnd(40); } }
   const Lv = S.live, sp = S.sprites = []; for (const k in Lv) Lv[k].n = 0; const yaw = -Math.PI / 2 - clamp(dx * .07, -.16, .16) * Math.min(1, d.v / 6);
   putCar(Lv.ego, Lv.wheel, [d.x, 0, 0], yaw, 1, d.col, d.meta, d.spin, -clamp(dx * .1, -.2, .2)); const g0 = Lv.ego.geo, c0 = g0.car, brake = want < d.v - .4 || d.v < .3; S.lamp = [d.flash > 0 ? 3 : 1, brake ? 2.2 : .8];
-  for (const e of [-1, 1]) { sp.push([[d.x + e * c0.W * .34, g0.rear, c0.L / 2 + .03], scl([1.6, .06, .05], brake ? .9 : .3), brake ? .9 : .5]); if (d.note && Math.floor(t * 3) % 2 && (dx > 0) === (e > 0)) sp.push([[d.x + e * c0.W * .47, g0.rear + .02, c0.L / 2 - .1], [1.6, .7, .05], .8]); }
-  for (const c of d.cars) { const b = Lv[c.g], g = b.geo, L = g.car.L, W = g.car.W, f = c.same ? 1 : -1; if (c.z < -125) continue; putCar(b, Lv.wheel, [c.x, 0, c.z], -Math.PI / 2 * f, 1, c.col, [.6, 0, 0], d.spin); for (const e of [-1, 1]) { sp.push([[c.x + e * W * .34, g.rear, c.z + L / 2 * f], [1.3, .05, .04], .45]); if (!c.same) sp.push([[c.x + e * W * .36, g.head, c.z + L / 2 - .1], [1.1, 1.05, .95], .85]); } }
+  for (const e of [-1, 1]) { sp.push([[d.x + e * g0.lampR[2], g0.rear, g0.lampR[0] + .05], scl([1.6, .06, .05], brake ? .34 : .06), brake ? .7 : .4]); if (d.note && Math.floor(t * 3) % 2 && (dx > 0) === (e > 0)) sp.push([[d.x + e * c0.W * .47, g0.rear + .02, c0.L / 2 - .1], [1.6, .7, .05], .8]); }
+  for (const c of d.cars) { const b = Lv[c.g], g = b.geo, L = g.car.L, W = g.car.W, f = c.same ? 1 : -1; if (c.z < -125 || c.z > 13) continue; putCar(b, Lv.wheel, [c.x, 0, c.z], -Math.PI / 2 * f, 1, c.col, [.6, 0, 0], d.spin); for (const e of [-1, 1]) { sp.push([[c.x + e * g.lampR[2], g.rear, c.z + (g.lampR[0] + .04) * f], [1.3, .05, .04], .45]); if (!c.same) sp.push([[c.x + e * g.lampF[2], g.head, c.z - g.lampF[0] + .05], [1.1, 1.05, .95], .75]); } }
   for (let k = 0; k < 2; k++) { const z = iz - k * LN - 8, on = (k === 0 && red) ? 0 : 2; Lv.post.add([7.9, 3.3, z], [.16, 6.6, .16], [0, 0, 0, 1], [.12, .13, .15]); Lv.post.add([5.2, 6.5, z], [5.6, .13, .13], [0, 0, 0, 1], [.12, .13, .15]); for (const x of [1.8, 5.3]) { Lv.post.add([x + (x > 3 ? 0 : 1.2), 6.1, z], [1.75, .62, .26], [0, 0, 0, 1], [.02, .02, .022]); const cx = x + (x > 3 ? 0 : 1.2) + (on - 1) * .52; Lv.lamp.add([cx, 6.1, z + .15], .4, [0, 0, 0, 1], on ? [.08, 1.1, .4] : [1.3, .08, .05], [0, 0, 0], .9); sp.push([[cx, 6.1, z + .4], on ? [.1, 1.2, .45] : [1.5, .1, .06], 1.5]); } }
   S.cx = lerp(S.cx || 0, d.x * .82, 1 - Math.exp(-dt * 2.2)); d.stop = red ? stop : -999; d.iz = iz;
 }
@@ -974,10 +1067,14 @@ function meshes(V, E, t, k, main) {
     const l = (x, y, z) => norm(add(add(scl(right, x), upv, y), fwd, -z)), fire = S.candles ? S.fire * (.9 + .1 * Math.sin(t * 13)) : uS;
   const U0 = { uVP: V, uS, uT: t, uEye: E, uL1: l(-.45, .75, .62), uL2: l(.9, .15, -.45), uRim: scl(S.pal.ring, .55), uGP: S.glowP || [0, 9, 0], uGC: scl(S.glowC || [0, 0, 0], fire * (S.candles ? 1.5 : 1)), uDim: k * lerp(.45, 1, clamp((dim - .5) * 2)) }; P.mesh.use(U0);
   const rd = S.drive, U = { uScr: rd ? rd.scr : 0, uDis: S.lights ? 1 : 0, uFog: rd ? 1 : 0, uFogC: fogC, uDec: 0, uRt: main ? right : [right[0], -right[1], right[2]], uUp: main ? upv : [upv[0], -upv[1], upv[2]], uBk: main ? scl(fwd, -1) : [-fwd[0], fwd[1], -fwd[2]], uClip: main ? [0, 0, 0, 0] : [S.mirror, 0, 0, S.stageR], uLamp: S.lamp || [1, 1], uTex: 0 }; P.mesh.set(U);
-  const car = b => { const g = b.geo; if (g.car) P.mesh.set({ uCarA: [g.car.L, g.car.fo, g.car.fo + g.car.wb, g.head], uCarB: [g.rear, g.car.light, g.car.tail, g.car.W / 2], uDec: b.ego && S.decal ? 1 : 0, uLamp: b.ego ? S.lamp : [1, .7] }); };
+  let last = S.stat.concat(Object.values(S.live || {})).find(b => b.geo.car);
+  const auto = b => { // 汽车有自己的材质；车轮跟着它所属的车
+    const g = b.geo; if (g.car) last = b; const y = last.yaw || 0, C = Math.cos(y), N = Math.sin(y), k = last.k || 1, e = sub(E, last.at || [0, 0, 0]), q = last.geo, c = q.car; P.car.use(U0).set(U);
+    P.car.set({ uM: b.mat, uAx: [C, N], uEyeL: [(e[0] * C - e[2] * N) / k, e[1] / k, (e[0] * N + e[2] * C) / k], uCarA: [c.L, c.fo, c.fo + c.wb, q.Ra], uCarB: [q.hood[0], q.rear, c.wr, c.W / 2], uCarC: [...q.door, q.belt], uDec: b.ego && S.decal ? 1 : 0, uLamp: b.ego ? S.lamp : [1, .7], uPlate: 2, uPl: q.plate, uPl2: q.plate2 }); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, plateTex); gl.activeTexture(gl.TEXTURE0);
+    if (S.decal) gl.bindTexture(gl.TEXTURE_2D, S.decal); b.draw(); P.mesh.use(); };
   const a2c = m => m === 3 || m === 20 || m === 21 ? gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE) : gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-  if (uS > .001) for (const b of S.stat) { if (!main && b.noMir) continue; car(b); a2c(b.mat); if (b.mat === 3) { gl.bindTexture(gl.TEXTURE_2D, sprigTex); P.leaf.use(U0).set(U).set({ uM: 3 }); b.drawSec(Math.atan2(E[2], E[0]), (lite ? .6 : 1) * (main ? 1 : .55), uS < .97); P.mesh.use(); continue; } if (S.decal) gl.bindTexture(gl.TEXTURE_2D, S.decal); P.mesh.set({ uM: b.mat }); b.draw(); }
-  for (const d in S.live || {}) { const b = S.live[d]; car(b); b.dirty = true; P.mesh.set({ uM: b.mat }); b.draw(); }
+  if (uS > .001) for (const b of S.stat) { if (main ? b.onlyMir : b.noMir) continue; if (b.mat === 10 || b.mat === 13) { auto(b); continue; } a2c(b.mat); if (b.mat === 3) { gl.bindTexture(gl.TEXTURE_2D, b.tex || sprigTex); P.leaf.use(U0).set(U).set({ uM: 3 }); if (b.tex) b.draw(); else b.drawSec(Math.atan2(E[2], E[0]), (lite ? .6 : 1) * (main ? 1 : .55), uS < .97); P.mesh.use(); continue; } if (S.decal) gl.bindTexture(gl.TEXTURE_2D, S.decal); P.mesh.set({ uM: b.mat }); b.draw(); }
+  for (const d in S.live || {}) { const b = S.live[d]; b.dirty = true; if (b.mat === 10 || b.mat === 13) { auto(b); continue; } P.mesh.set({ uM: b.mat }); b.draw(); }
   for (const d in S.dyn) { a2c(S.dyn[d].mat); P.mesh.set({ uM: S.dyn[d].mat }); if (S.dyn[d].fresh !== t) { S.dyn[d].fresh = t; S.dyn[d].dirty = true; } S.dyn[d].draw(); }
   gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
 }
@@ -1005,7 +1102,7 @@ function render(w, h, t, bgKey) {
       if (S.mirror !== undefined && loose < .5) { // 镜面地板：把场景上下翻过来再画一遍，盖上一层半透明的地面
         const F = S.mirror, k = 1 - loose * 2, V2 = mul(VP, [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 2 * F, 0, 1]);
         if (!lite) { gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); meshes(V2, [eye[0], 2 * F - eye[1], eye[2]], t, .8 * k, false); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); }
-        P.pts.use(dotU).set({ uMir: F, uGain: S.gain * .5 * k, uWaveA: 0, uClip: [...eye, S.stageR] }); S.dots.draw(); quad({ uM: 4, uP: [0, F, 0], uR: [S.stageR, 0, 0], uU: [0, 0, S.stageR], uC: scl(pal.ring, .16), uAl: k * smooth(uS * 2) });
+        P.pts.use(dotU).set({ uMir: F, uGain: S.gain * .5 * k, uWaveA: 0, uClip: [...eye, S.stageR] }); S.dots.draw(); quad({ uM: 4, uP: [0, F, 0], uR: [S.stageR, 0, 0], uU: [0, 0, S.stageR], uC: scl(pal.ring, .16), uAl: k * smooth(uS * 2) }); if (S.shadow) { const [y, a, l, w0] = S.shadow, C = Math.cos(a), N = Math.sin(a); quad({ uM: 5, uP: [0, y + .004, 0], uR: [C * l * .74, 0, -N * l * .74], uU: [N * w0 * .92, 0, C * w0 * .92], uAl: .86 * smooth(uS * 1.5 - .3) * k }); }
       }
       quad({ uM: 1, uP: [0, S.floor[0] - .1, 0], uR: [S.floor[1], 0, 0], uU: [0, 0, S.floor[1]], uC: scl(pal.ring, .2), uAl: (S.mirror !== undefined ? .4 : 1) * (.35 + .65 * uS) });
     }
