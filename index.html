@@ -23,7 +23,7 @@
   .card:hover { transform: translateY(-4px); border-color: #ffd54a; }
   .card:active { transform: scale(.985); }
   .card:focus-visible { outline: 3px solid #ffd54a; outline-offset: 4px; }
-  .catch { background: #14305a; } .merge { background: #4a1a28; }
+  .catch { background: #14305a; } .merge { background: #4a1a28; } .tree { background: #123f33; } .ski { background: #4a3470; }
   .card svg { display: block; width: 100%; height: auto; }
   .info { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 18px; }
   h2 { font-size: 23px; line-height: 1.3; }
@@ -32,9 +32,13 @@
   .best { font-size: 13px; line-height: 1.5; opacity: .8; }
   .go { flex: none; font-size: 17px; font-weight: 700; padding: 9px 24px; border-radius: 999px; background: #d62828; box-shadow: 0 4px 0 #8f1515; }
   @media (max-width: 620px) {
-    main { grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 420px; }
-    .card svg { height: clamp(96px, 17vh, 170px); }
-    .info { padding: 10px 16px 14px; gap: 3px; }
+    main { grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 460px; }
+    .card { flex-direction: row; }
+    .card svg { flex: none; width: 34%; height: auto; min-height: 100%; }
+    .info { padding: 10px 12px 12px 14px; gap: 3px; min-width: 0; }
+    h2 { font-size: 20px; }
+    .info p { font-size: 14px; line-height: 1.5; }
+    .go { font-size: 15px; padding: 7px 16px; }
   }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
 </style>
@@ -89,6 +93,41 @@
       <div class="foot"><span class="best" id="bestMerge"></span><span class="go">开始玩</span></div>
     </div>
   </a>
+  <a class="card tree" href="tree.html">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="tn" x2="0" y2="1"><stop stop-color="#071425"/><stop offset="1" stop-color="#2d5c7f"/></linearGradient><radialGradient id="tg"><stop stop-color="#ffd166" stop-opacity=".55"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient></defs>
+      <rect width="360" height="190" fill="url(#tn)"/>
+      <circle cx="180" cy="96" r="120" fill="url(#tg)"/>
+      <path d="M0 172q90-12 180-3t180-3v24H0z" fill="#dbe8f6"/>
+      <path d="M170 160h20v18h-20z" fill="#5b3a22"/>
+      <path d="M180 84l72 78H108z" fill="#174a34"/><path d="M180 50l56 64H124z" fill="#1f6043"/><path d="M180 22l40 50h-80z" fill="#2c7a52"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M180 28v32h-18M180 60v42h30M180 102h-32M180 102v42h44M180 144h-46" stroke="#ffc24a" stroke-opacity=".35" stroke-width="12"/><path d="M180 28v32h-18M180 60v42h30M180 102h-32M180 102v42h44M180 144h-46" stroke="#ffe08a" stroke-width="5"/></g>
+      <g stroke="#fff" stroke-opacity=".7"><circle cx="162" cy="60" r="7" fill="#ff5a5f"/><circle cx="210" cy="102" r="8" fill="#4cc9f0"/><circle cx="148" cy="102" r="8" fill="#80ed99"/><circle cx="224" cy="144" r="9" fill="#ff9f1c"/><circle cx="134" cy="144" r="9" fill="#c77dff"/></g>
+      <path d="M180 6l5.300 11.700 12.700 1.500-9.400 8.700 2.500 12.600L180 34.200l-11.100 6.300 2.500-12.600-9.400-8.700 12.700-1.500z" fill="#ffd54a"/>
+    </svg>
+    <div class="info">
+      <h2>点亮圣诞树</h2>
+      <p>转动灯串，把电从星星送到每个灯泡。24 关解谜，每天还有一棵新的树。</p>
+      <div class="foot"><span class="best" id="bestTree"></span><span class="go">开始玩</span></div>
+    </div>
+  </a>
+  <a class="card ski" href="ski.html">
+    <svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="ks" x2="0" y2="1"><stop stop-color="#5a4796"/><stop offset="1" stop-color="#ff9d6c"/></linearGradient></defs>
+      <rect width="360" height="190" fill="url(#ks)"/>
+      <path d="M0 84l52-46 44 34 58-52 62 56 46-38 98 52v20H0z" fill="#8f5f98"/><path d="M154 20l-17 16 12-3 8 8 14-5z" fill="#ffeee6"/>
+      <path d="M0 82h360v108H0z" fill="#efc9c6"/><path d="M168 82h24l150 108H18z" fill="#ffeee6"/>
+      <g fill="#1f5a3c"><path d="M52 60l30 62H22zM300 54l32 66h-64zM118 68l12 26h-24zM238 70l11 24h-22z"/></g>
+      <path d="M150 190q22-24 26-44M210 190q-10-24-10-44" fill="none" stroke="#dfb2b4" stroke-width="5" stroke-linecap="round"/>
+      <g transform="rotate(-10 188 128)"><ellipse cx="188" cy="154" rx="36" ry="6" fill="#7a3a6a" opacity=".3"/><path d="M168 132q-2-38 20-38t20 38z" fill="#d62839"/><circle cx="188" cy="90" r="12" fill="#f6f8fb"/><path d="M175 86q4-26 20-24 6 10 6 24z" fill="#d62839"/><path d="M173 82h30v7h-30z" fill="#fff"/><circle cx="196" cy="61" r="5" fill="#fff"/><path d="M156 122q32 9 64 0l-6 26q-26 5-52 0z" fill="#2f8f57" stroke="#ffd54a" stroke-width="3"/><path d="M160 154h14M202 154h14" stroke="#d9a521" stroke-width="4" stroke-linecap="round"/></g>
+      <g font-size="24" text-anchor="middle" font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',serif"><text x="250" y="140">🎁</text><text x="122" y="128" font-size="20">⭐</text></g>
+    </svg>
+    <div class="info">
+      <h2>雪橇滑雪</h2>
+      <p>从雪山顶冲下去，躲树、跳跃、做空翻。雪怪在后面追，别被抓住！</p>
+      <div class="foot"><span class="best" id="bestSki"></span><span class="go">开始玩</span></div>
+    </div>
+  </a>
 </main>
 <script>
 {
@@ -96,9 +135,12 @@
   const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   // 从游戏返回时页面可能来自缓存，所以每次显示都重新读最高分
   function bests() {
-    const s = get('xmas-best-story', 0), e = get('xmas-best-endless', 0), m = get('xmas-merge-best', 0);
+    const s = get('xmas-best-story', 0), e = get('xmas-best-endless', 0), m = get('xmas-merge-best', 0), k = get('xmas-ski-best', 0);
+    const t = [].concat(get('xmas-tree-stars', []));
     $('bestCatch').textContent = s || e ? `最高分 闯关 ${s} · 无尽 ${e}` : '';
     $('bestMerge').textContent = m ? `最高分 ${m}` : '';
+    $('bestTree').textContent = t.length ? `已点亮\u00a0${t.length}/24 · ⭐\u00a0${t.reduce((a, b) => a + (b || 0), 0)}` : '';
+    $('bestSki').textContent = k ? `最高分\u00a0${k} · 最远\u00a0${get('xmas-ski-dist', 0)}\u00a0米` : '';
   }
   window.addEventListener('pageshow', bests); bests();
 
