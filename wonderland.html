@@ -569,7 +569,7 @@ function heartPt(cx, cy, k) { // 心形体积，越靠边越密
   return [cx + x * r * k, cy + (y * r + 2) * k, (Math.random() - .5) * 9 * k * Math.sqrt(Math.max(0, 1.05 - r * r))]; }
 function textPts(str, n, width, cy, depth = .35) {
   const c = document.createElement('canvas'), W = c.width = 640, H = c.height = 260, x = c.getContext('2d', { willReadFrequently: true });
-  x.font = '700 200px "Times New Roman", "Noto Serif", Times, serif'; const m = x.measureText(str).width; x.font = `700 ${Math.floor(200 * Math.min(1, 600 / m))}px "Times New Roman", "Noto Serif", Times, serif`;
+  x.font = '200px "ZCOOL KuaiLe", "Times New Roman", serif'; const m = x.measureText(str).width; x.font = `${Math.floor(200 * Math.min(1, 600 / m))}px "ZCOOL KuaiLe", "Times New Roman", serif`;
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(str, W / 2, H / 2);
   const d = x.getImageData(0, 0, W, H).data, hit = [], edge = [], A = (i, j) => d[(j * W + i) * 4 + 3] > 120;
   for (let j = 2; j < H - 2; j += 2) for (let i = 2; i < W - 2; i += 2) if (A(i, j)) { hit.push(i, j); if (!A(i - 3 < 0 ? 0 : i - 3, j) || !A(i + 3, j) || !A(i, Math.max(0, j - 3)) || !A(i, Math.min(H - 1, j + 3))) edge.push(i, j); }
@@ -615,7 +615,7 @@ function bridgePt() { // 挂满灯串的大桥：主缆、吊索、桥面、桥�
 // 天上的倒计时：每颗光点固定属于某一位数字，只有变了的那一位会重新排
 const GLYPH = {};
 function glyph(ch) {
-  if (GLYPH[ch]) return GLYPH[ch]; const c = document.createElement('canvas'), W = c.width = 140, H = c.height = 200, x = c.getContext('2d', { willReadFrequently: true }); x.font = '700 172px "Times New Roman", "Noto Serif", Times, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(ch, W / 2, H / 2, 128);
+  if (GLYPH[ch]) return GLYPH[ch]; const c = document.createElement('canvas'), W = c.width = 140, H = c.height = 200, x = c.getContext('2d', { willReadFrequently: true }); x.font = '172px "ZCOOL KuaiLe", "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(ch, W / 2, H / 2, 128);
   const d = x.getImageData(0, 0, W, H).data, o = []; for (let j = 0; j < H; j += 2) for (let i = 0; i < W; i += 2) if (d[(j * W + i) * 4 + 3] > 120) o.push([(i - W / 2) / H, (H / 2 - j) / H]); return GLYPH[ch] = o; }
 const leftSec = () => Math.max(0, Math.ceil((yearAt() - Date.now()) / 1000)), pad2 = n => String(n).padStart(2, '0');
 const clockStr = () => { const s = leftSec(); return `${pad2(Math.floor(s / 3600) % 24)}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}`; };
@@ -920,7 +920,8 @@ function carGeo(key, lo = 0) { // lo：0 主车，1 近处的其他车，2 远�
 }
 
 // 招牌、牌照上的字是先画进贴图的：艺术字体还没下载完就会画成系统字体，等它到了再画一遍
-const fontLater = (draw, tex) => { const f = document.fonts && [...document.fonts].find(f => /KuaiLe/.test(f.family) && !/4E00/i.test(f.unicodeRange)); if (f && f.status !== 'loaded') f.load().then(() => { draw(); texFrom(draw.c, tex); }, () => {}); }; // 只等裁过的小字库；document.fonts.load 会把完整版也一起拉下来
+const kuaiLe = () => document.fonts && [...document.fonts].find(f => /KuaiLe/.test(f.family) && !/4E00/i.test(f.unicodeRange)); // 只认裁过的小字库；document.fonts.load 会把完整版也一起拉下来
+const fontLater = (draw, tex) => { const f = kuaiLe(); if (f && f.status !== 'loaded') f.load().then(() => { draw(); texFrom(draw.c, tex); }, () => {}); };
 const plateTex = (() => { const c = document.createElement('canvas'); c.width = 440; c.height = 120; const x = c.getContext('2d'), draw = () => { const g = x.createLinearGradient(0, 0, 0, 120); g.addColorStop(0, '#f4fbf6'); g.addColorStop(1, '#49b97e'); x.fillStyle = g; x.fillRect(0, 0, 440, 120); x.strokeStyle = '#10241a'; x.lineWidth = 5; x.strokeRect(7, 7, 426, 106); x.fillStyle = '#10241a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '62px "ZCOOL KuaiLe","PingFang SC","Microsoft YaHei",Arial,sans-serif'; x.fillText('圣诞 · 快乐', 220, 63); }; draw(); draw.c = c; const t = texFrom(c); fontLater(draw, t); return t; })(); // 节日牌照
 
 // ---------- 车漆、玻璃、车灯的材质 ----------
@@ -1673,6 +1674,7 @@ function thumb(id) {
 (async () => {
   if (quality !== 'auto') setQuality(quality); const q0 = [Q, lite]; Q = 1; lite = false;
   cv.style.opacity = 0; // 预览图画好之前先藏起画布
+  const kf = kuaiLe(); if (kf && kf.status !== 'loaded') { await Promise.race([kf.load().catch(() => {}), new Promise(r => setTimeout(r, 2500))]); kf.loaded.then(() => { for (const k in GLYPH) delete GLYPH[k]; }, () => {}); } // 光点拼的数字也用快乐体：等它下载完再画预览图，最多等 2.5 秒；更晚才到的话，之后的数字换成新字体
   for (const id in SCENES) { thumb(id); await new Promise(r => setTimeout(r, 0)); }
   [Q, lite] = q0; cam.zoom = 1; started = 1; last = performance.now(); requestAnimationFrame(tick); cv.style.opacity = ''; if (wanted) { $('toast').classList.remove('on'); enter(wanted); } else readGift();
   const b = await DB.get('photos'); if (Array.isArray(b)) for (const x of b) try { await addPhoto(x); } catch (e) {} if (!photos.length) demoPhotos();
