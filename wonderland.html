@@ -361,7 +361,7 @@ const P = {
     if(uM==6){ b=mix(vC,vD,step(.5,fract(vL.y*2.6+atan(vL.x,vL.z)/6.2832))); }
     if(uM==7&&vPart>.5) b=vD; if(uM==8){ b=pow(vC,vec3(1.25))*mix(.16,1.08,vPart*vPart); gloss=.1; }
     float d1=max(dot(n,uL1)*.75+.25,0.), d2=max(dot(n,uL2),0.); vec3 hv=normalize(uL1+v);
-    float sp=pow(max(dot(n,hv),0.),sh)*gloss, fr=pow(1.-max(dot(n,v),0.),3.);
+    float sp=pow(max(dot(n,hv),0.),sh)*gloss, fr=pow(1.-clamp(dot(n,v),0.,1.),3.);
     vec3 c=b*(vec3(.10,.12,.17)*(.7+.3*n.y)+vec3(1.02,.96,.88)*d1*.78)+(b*.6+.12)*uRim*d2*.9+vec3(1.,.95,.88)*sp*1.3+(uRim*.8+.08)*fr*(uM==22?0.:.4);
     if(gls){ vec3 r=reflect(-v,n); float w=smoothstep(.72,.8,r.y+.12*r.x)*.55+smoothstep(.93,.97,dot(r,normalize(uL2+uL1*.2)))*1.1; c+=w*(b*.5+.35)+b*.35*smoothstep(-.6,.9,r.y); }
     vec3 g=uGP-vW; float gd=dot(g,g); c+=b*uGC*(max(dot(n,normalize(g))*.7+.3,0.))/(1.+gd*.22);
@@ -867,17 +867,17 @@ const plateTex = (() => { const c = document.createElement('canvas'); c.width = 
 P.car = prog(VM, NOISE + `in vec3 vN,vW,vC,vD,vL; in float vPart; out vec4 o; uniform int uM; uniform float uS,uT,uDis,uFog,uDec,uDim,uScr; uniform vec2 uLamp,uAx; uniform vec3 uEye,uEyeL,uL1,uRim,uGP,uGC,uFogC; uniform vec4 uClip,uCarA,uCarB,uCarC; uniform sampler2D uTex,uPlate; uniform vec4 uPl,uPl2;
   // 影棚灯光：头顶两条长灯箱，侧面一圈柔光；车漆的质感全靠它们的倒影
   vec3 env(vec3 r,float b){ vec3 c=mix(vec3(.010,.011,.015),vec3(.05,.055,.075),smoothstep(-.25,.4,r.y)); float up=max(r.y,.02);
-    if(uFog>0.){ vec2 p=r.xz/max(r.y,.07); c+=vec3(1.,.74,.44)*exp(-pow((abs(p.x)-1.5)*(2.2-b),2.))*pow(.5+.5*cos((p.y*3.+uScr)*.314),mix(7.,2.,b))*smoothstep(.03,.2,r.y)*1.9; c+=vec3(.52,.50,.52)*exp(-pow((r.y-.15)*5.5,2.))*(.40+.55*ns(r.xz*8.+uScr*.05)); c+=vec3(.10,.12,.18)*smoothstep(.2,.9,r.y); return c; }
+    if(uFog>0.){ vec2 p=r.xz/max(r.y,.07); c+=vec3(1.,.74,.44)*exp(-pow((abs(p.x)-1.5)*(2.2-b),2.))*pow(max(.5+.5*cos((p.y*3.+uScr)*.314),0.),mix(7.,2.,b))*smoothstep(.03,.2,r.y)*1.9; c+=vec3(.52,.50,.52)*exp(-pow((r.y-.15)*5.5,2.))*(.40+.55*ns(r.xz*8.+uScr*.05)); c+=vec3(.10,.12,.18)*smoothstep(.2,.9,r.y); return c; }
     vec2 d=vec2(r.x*uAx.x-r.z*uAx.y,r.x*uAx.y+r.z*uAx.x), p=d/up; float e=mix(.13,.75,b);
     float s=smoothstep(.27+e,.27-e*.6,abs(abs(p.y)-1.05))*smoothstep(3.6+e*2.,3.6-e*2.,abs(p.x))*smoothstep(.02,.12,r.y); c+=vec3(1.,.985,.96)*s*mix(1.75,1.0,b);
     c+=vec3(.62,.68,.82)*exp(-pow((r.y-.14)*mix(6.,3.,b),2.))*(.42+.30*smoothstep(-.4,.9,d.y))*step(-.2,r.y);
-    c+=uRim*pow(.5+.5*sin(r.y*30.+atan(d.x,d.y)*2.),mix(10.,2.,b))*smoothstep(.25,.5,r.y)*smoothstep(.98,.8,r.y)*mix(.9,.35,b); return c; }
+    c+=uRim*pow(max(.5+.5*sin(r.y*30.+atan(d.x,d.y)*2.),0.),mix(10.,2.,b))*smoothstep(.25,.5,r.y)*smoothstep(.98,.8,r.y)*mix(.9,.35,b); return c; }
   float ln(float d,float w){ float f=max(fwidth(d),1e-4); return clamp((w-abs(d))/f+.5,0.,1.)*min(1.,2.2*w/f); }
   float rbox(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
   void main(){ vec3 n=normalize(vN), v=normalize(uEye-vW); if(dot(n,v)<0.) n=-n; int pt=int(vPart+.5); float cov=1.;
     if(uClip.w>0.){ if(vW.y<uClip.x) discard; vec3 q=uEye+(vW-uEye)*((uClip.x-uEye.y)/(vW.y-uEye.y)); if(length(q.xz)>uClip.w) discard; }
     if(uDis>0.){ float q=ns(vL.xy*13.+vL.z*9.)*.75+.25*ns(vL.zy*31.); if(q>uS*1.12) discard; if(q>uS*1.12-.06){ o=vec4(uRim*5.,1.); return; } }
-    vec3 hv=normalize(uL1+v), rf=reflect(-v,n), g=uGP-vW; float nv=max(dot(n,v),0.), F=pow(1.-nv,5.); vec3 k;
+    vec3 hv=normalize(uL1+v), rf=reflect(-v,n), g=uGP-vW; float nv=clamp(dot(n,v),0.,1.), F=pow(1.-nv,5.); /* 先夹到 0~1：正对镜头时点积会略大于 1，对负数取 pow 在苹果设备上得到 NaN，泛光把它放大成一闪一闪的白点 */ vec3 k;
     vec3 irr=vec3(.19,.20,.235)*(.60+.40*n.y)+vec3(1.,.985,.96)*(pow(n.y*.5+.5,2.)*.42+.24*max(dot(n,uL1),0.))*(uFog>0.?.66:1.)+uGC*max(dot(n,normalize(g))*.7+.3,0.)/(1.+dot(g,g)*.16);
     if(uM==13){ // 车轮
       if(pt==0){ float r=length(vL.xz); float tr=0.; if(vL.y<.26&&r>.97) tr=max(ln(abs(vL.y)-.11,.018),step(.86,fract(atan(vL.x,vL.z)*13.)))*.7; k=vec3(.022,.022,.024)*(1.-tr*.6)*(irr*1.5+.25)+env(rf,1.)*(.02+F*.10); k+=vec3(.02)*ln(r-.86,.003); }
