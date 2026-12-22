@@ -24,7 +24,7 @@
   const okTrack = v => v === 'auto' || v === 'own' || (Number.isInteger(v) && v >= 0 && v < SONGS.length) ? v : 'auto';
 
   let music = get('xmas-music', true) !== false, sfx = get('xmas-sfx', true) !== false, track = okTrack(get('xmas-track', 'auto'));
-  let def = 0, loop = false, force = null, cur = 0, ownName = get('xmas-own-name', ''), el = null, touched = false;
+  let def = 0, loop = false, force = null, cur = 0, ownName = get('xmas-own-name', ''), el = null, touched = false, blocked = false, want = false;
   let ac = null, out = null, rev = null, end = 0; const live = new Set(), subs = new Set(), VOL = .5;
   const tell = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
 
@@ -72,7 +72,9 @@
     get music() { return music; }, get sfx() { return sfx; }, get track() { return track; }, get cur() { return cur; }, get ownName() { return ownName; },
     get label() { return track === 'auto' ? '自动换歌' : track === 'own' ? ownName || '我的音乐' : SONGS[track].n; },
     // 每个页面报到：默认从第几首开始；loop 为真时只循环这一首
-    open(i, o = {}) { def = i; loop = !!o.loop; const f = o.force ? i : null, same = pickNow(); force = f; if (pickNow() !== cur || fresh || same !== pickNow() || track === 'auto') restart(); },
+    // auto 为真时一打开就试着播放；浏览器不允许时 blocked 变真，等用户点一下
+    open(i, o = {}) { def = i; loop = !!o.loop; const f = o.force ? i : null, same = pickNow(); force = f; if (pickNow() !== cur || fresh || same !== pickNow() || track === 'auto') restart(); if (o.auto) { want = true; auto(); } },
+    get blocked() { return blocked && music && !touched; },
     setMusic(v) { music = !!v; put('xmas-music', music); apply(); }, setSfx(v) { sfx = !!v; put('xmas-sfx', sfx); tell(); },
     setTrack(v) { track = okTrack(v); force = null; put('xmas-track', track); if (track !== 'own') dropEl(); restart(); tell(); },
     next() { const seq = ['auto', ...SONGS.keys(), ...(ownName ? ['own'] : [])]; XM.setTrack(seq[(seq.indexOf(track) + 1) % seq.length]); },
@@ -80,9 +82,16 @@
     on(f) { subs.add(f); f(); }, wake,
   };
   function apply() { if (out) { out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(music ? VOL : 0, ac.currentTime, .06); } if (el) music && touched && !document.hidden ? el.play().catch(() => {}) : el.pause(); if (music) tick(); tell(); }
-  function wake() { touched = true; ctx(); if (track === 'own' && !el) restart(); }
+  function wake() { const b = blocked; touched = true; blocked = false; ctx(); if (track === 'own' && !el) restart(); if (b) tell(); }
+  // 不等点击直接试：从别的游戏页回来、或浏览器认为这个网站常用时，可以直接出声
+  function auto() {
+    if (touched || !music || document.hidden) return; const a = ctx(); if (!a) return;
+    const ok = () => { if (touched || a.state !== 'running') return; touched = true; blocked = false; tick(); tell(); };
+    if (a.state === 'running') return ok(); a.resume().then(ok, () => {});
+    setTimeout(() => { if (!touched && !blocked) { blocked = true; tell(); } }, 500);
+  }
   for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, wake, true); // 浏览器要求先点一下才能出声
-  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); if (el) document.hidden || !music || !touched ? el.pause() : el.play().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (want && !touched && !document.hidden) auto(); if (ac) document.hidden ? ac.suspend() : ac.resume(); if (el) document.hidden || !music || !touched ? el.pause() : el.play().catch(() => {}); });
   addEventListener('pageshow', e => { if (e.persisted) sync(); });
   addEventListener('storage', e => { if (!e.key || /^xmas-(music|sfx|track|own-name)$/.test(e.key)) sync(); });
   function sync() { const m = get('xmas-music', true) !== false, t = okTrack(get('xmas-track', 'auto')); sfx = get('xmas-sfx', true) !== false; const n = get('xmas-own-name', ''), re = t !== track || (t === 'own' && n !== ownName); ownName = n; if (re) { track = t; dropEl(); restart(); } if (m !== music) { music = m; apply(); } tell(); }

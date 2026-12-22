@@ -1,3 +1,3 @@
 FROM nginx:alpine
-COPY music.js index.html catch.html merge.html tree.html ski.html wonderland.html /usr/share/nginx/html/
+COPY music.js home.js index.html catch.html merge.html tree.html ski.html wonderland.html /usr/share/nginx/html/
 COPY vendor /usr/share/nginx/html/vendor
