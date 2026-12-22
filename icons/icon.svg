@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1730"/>
+      <stop offset="1" stop-color="#25508c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="256" cy="230" r="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/>
+      <stop offset=".55" stop-color="#ffb347" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3fc06f"/>
+      <stop offset="1" stop-color="#11633a"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffbe2"/>
+      <stop offset=".45" stop-color="#ffdf7a"/>
+      <stop offset="1" stop-color="#f0a22e"/>
+    </linearGradient>
+    <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c3d6f5"/>
+    </linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ef3b3b"/>
+      <stop offset="1" stop-color="#a81616"/>
+    </linearGradient>
+    <filter id="bloom" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <radialGradient id="halo">
+      <stop offset="0" stop-color="#fff0b0" stop-opacity=".75"/>
+      <stop offset=".4" stop-color="#ffd54a" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#ffd54a" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="frame"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <rect width="512" height="512" fill="url(#glow)"/>
+
+    <!-- 夜空里的星星和雪花 -->
+    <g fill="#fff">
+      <circle cx="78" cy="92" r="5" opacity=".9"/>
+      <circle cx="132" cy="168" r="3.5" opacity=".7"/>
+      <circle cx="430" cy="110" r="5" opacity=".9"/>
+      <circle cx="392" cy="196" r="3.5" opacity=".7"/>
+      <circle cx="70" cy="268" r="4" opacity=".75"/>
+      <circle cx="450" cy="290" r="4" opacity=".75"/>
+      <path d="M118 60l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" opacity=".95"/>
+      <path d="M396 44l3.5 10 10 3.5-10 3.5-3.5 10-3.5-10-10-3.5 10-3.5z" opacity=".85"/>
+    </g>
+
+    <!-- 雪地 -->
+    <path d="M-10 412C110 378 210 384 300 398S440 410 522 386V522H-10Z" fill="#8fb0e0" opacity=".55"/>
+    <path d="M-10 436C120 398 300 400 522 430V522H-10Z" fill="url(#snow)"/>
+
+    <!-- 树干 -->
+    <rect x="236" y="372" width="40" height="44" rx="6" fill="#7a4524"/>
+
+    <!-- 三层树冠 -->
+    <g fill="url(#leaf)" stroke-linejoin="round" stroke-width="26">
+      <polygon points="256,240 382,380 130,380" stroke="#167a44"/>
+      <polygon points="256,180 348,298 164,298" stroke="#1f8c4f"/>
+      <polygon points="256,128 318,220 194,220" stroke="#27a05a"/>
+    </g>
+    <!-- 树冠边缘的积雪 -->
+    <g fill="#fff" opacity=".93">
+      <path d="M124 386c13.2 10 30.8 10 44.0 0c13.2 10 30.8 10 44.0 0c13.2 10 30.8 10 44.0 0c13.2 10 30.8 10 44.0 0c13.2 10 30.8 10 44.0 0c13.2 10 30.8 10 44.0 0V374H124z"/>
+      <path d="M158 304c11.8 9 27.4 9 39.2 0c11.8 9 27.4 9 39.2 0c11.8 9 27.4 9 39.2 0c11.8 9 27.4 9 39.2 0c11.8 9 27.4 9 39.2 0V293H158z"/>
+      <path d="M188 226c10.2 8 23.8 8 34.0 0c10.2 8 23.8 8 34.0 0c10.2 8 23.8 8 34.0 0c10.2 8 23.8 8 34.0 0V216H188z"/>
+    </g>
+
+    <!-- 灯串 -->
+    <g fill="none" stroke="#ffe7a3" stroke-width="4" stroke-linecap="round" opacity=".9">
+      <path d="M210 196Q258 218 304 186"/>
+      <path d="M182 270Q258 300 334 256"/>
+      <path d="M152 352Q258 388 362 334"/>
+    </g>
+    <g filter="url(#bloom)">
+      <circle cx="228" cy="204" r="10" fill="#ff5252"/>
+      <circle cx="268" cy="206" r="10" fill="#6ec6ff"/>
+      <circle cx="296" cy="192" r="9" fill="#ffd54a"/>
+      <circle cx="198" cy="278" r="10" fill="#ffd54a"/>
+      <circle cx="240" cy="288" r="10" fill="#ff5252"/>
+      <circle cx="284" cy="285" r="10" fill="#6ec6ff"/>
+      <circle cx="322" cy="265" r="10" fill="#ffd54a"/>
+      <circle cx="170" cy="360" r="11" fill="#6ec6ff"/>
+      <circle cx="216" cy="372" r="11" fill="#ffd54a"/>
+      <circle cx="262" cy="374" r="11" fill="#ff5252"/>
+      <circle cx="308" cy="364" r="11" fill="#6ec6ff"/>
+      <circle cx="348" cy="344" r="11" fill="#ffd54a"/>
+    </g>
+
+    <!-- 树顶的星星 -->
+    <circle cx="256" cy="102" r="80" fill="url(#halo)"/>
+    <polygon filter="url(#soft)" fill="url(#gold)" stroke="#ffcf5a" stroke-width="10" stroke-linejoin="round"
+      points="256,52 268.6,86.6 305.4,87.9 276.4,110.6 286.6,146 256,125.4 225.4,146 235.6,110.6 206.6,87.9 243.4,86.6"/>
+
+    <!-- 礼物 -->
+    <g transform="translate(18 6)">
+      <rect x="338" y="376" width="84" height="68" rx="8" fill="url(#box)"/>
+      <rect x="330" y="362" width="100" height="24" rx="7" fill="#ff4a4a"/>
+      <rect x="372" y="362" width="16" height="82" fill="url(#gold)"/>
+      <path d="M380 362c-14-30-46-22-34-4 6 8 22 6 34 4zM380 362c14-30 46-22 34-4-6 8-22 6-34 4z" fill="#ffd54a" stroke="#e0951f" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="380" cy="362" r="8" fill="#f0a22e"/>
+    </g>
+  </g>
+</svg>
