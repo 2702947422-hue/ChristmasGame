@@ -73,6 +73,7 @@
   const lerp = (a, b, k) => a + (b - a) * k;
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = a => a[Math.floor(Math.random() * a.length)];
+  const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const store = {
     get(k, d = 0) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -182,6 +183,118 @@
     g.fillStyle = '#b98412'; g.beginPath(); g.arc(.84, 1.35, .065, 0, 6.283); g.fill(); g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(.83, 1.34, .048, 0, 6.283); g.fill();
     antler(0, '#b59468');
   }
+  // 各种针叶树共用一个画法：层数、宽窄、颜色、积雪多少都能调；snow 0 到 1
+  function conifer(g, w, h, n, dark, light, snow, seed, white = '#f9fcff') {
+    const cx = w / 2, gap = (h - .75) / n; g.fillStyle = '#5a3b26'; g.fillRect(cx - w * .055, h - .6, w * .11, .6);
+    for (let i = n - 1; i >= 0; i--) {
+      const y = .06 + i * gap, b = Math.min(h - .32, y + gap * 1.75), r = w * (.13 + .35 * Math.pow((i + 1) / n, .85)), m = 6, dy = gap * .3;
+      const l = g.createLinearGradient(cx - r, 0, cx + r, 0); l.addColorStop(0, light); l.addColorStop(1, dark); g.fillStyle = l;
+      g.beginPath(); g.moveTo(cx, y); g.quadraticCurveTo(cx + r * .4, lerp(y, b, .62), cx + r, b);
+      for (let j = 1; j <= m; j++) { const x = cx + r - 2 * r * j / m, k = hash(seed + i * 9 + j); g.quadraticCurveTo(x + r / m, b + dy * (.9 + .5 * k), x, b - dy * (j === m ? 0 : .35 * k)); }
+      g.quadraticCurveTo(cx - r * .4, lerp(y, b, .62), cx, y); g.fill();
+      if (snow <= 0) continue; // 积雪从尖上往两边铺，下沿有起伏
+      const q = .35 + snow * .6, sx = r * q, sy = lerp(y, b, .28 + q * .6); g.fillStyle = 'rgba(150,185,220,.55)';
+      for (const [off, c] of [[.045, 'rgba(140,175,212,.6)'], [0, white]]) {
+        g.fillStyle = c; g.beginPath(); g.moveTo(cx, y - .04 + off); g.quadraticCurveTo(cx + sx * .42, lerp(y, sy, .62) + off, cx + sx, sy + off);
+        for (let j = 1; j <= 5; j++) { const x = cx + sx - 2 * sx * j / 5, k = hash(seed * 3 + i * 7 + j), yy = j === 5 ? sy : lerp(y, sy, .62 + .3 * k * snow); g.quadraticCurveTo(x + sx / 5, yy + gap * .22 * (1 - Math.abs(j - 3) * .2) + off, x, yy + off); }
+        g.quadraticCurveTo(cx - sx * .42, lerp(y, sy, .62) + off, cx, y - .04 + off); g.fill();
+      }
+    }
+  }
+  const blob = (g, c, list) => { g.fillStyle = c; for (const [x, y, r, q = 1] of list) { g.beginPath(); g.ellipse(x, y, r, r * q, 0, 0, 6.283); g.fill(); } };
+  function birch(g) { // 白桦，2.4 × 4
+    g.lineCap = 'round'; const tw = (w, c, d) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(new Path2D(d)); };
+    tw(.07, '#6b5a50', 'M1.2 2.3Q.8 1.9 .45 1.3M1.22 1.9Q1.6 1.5 1.95 .95M1.2 1.5Q.95 1.1 .8 .5M1.24 1.2Q1.45 .8 1.5 .3M1.2 2.6Q1.7 2.2 2.1 1.75'); tw(.035, '#6b5a50', 'M.62 1.55Q.4 1.6 .22 1.95M.8 1.85Q.6 1.95 .5 2.3M1.75 1.25Q2 1.35 2.15 1.6M1.6 1.5Q1.75 1.7 1.75 2M.9 .85Q.7 .85 .55 1.05M1.4 .75Q1.65 .75 1.8 .9M1.85 2.05Q2.05 2.2 2.1 2.5');
+    const l = g.createLinearGradient(1.05, 0, 1.36, 0); l.addColorStop(0, '#ffffff'); l.addColorStop(.6, '#ece8e2'); l.addColorStop(1, '#b9b3ad'); g.fillStyle = l; g.fill(new Path2D('M1.14 .3C1.16 1.5 1.1 2.8 1.02 4H1.4C1.32 2.8 1.28 1.4 1.24 .3Z'));
+    g.fillStyle = '#4a4040'; for (const [x, y, w] of [[1.08, 3.55, .16], [1.24, 3.2, .1], [1.08, 2.85, .13], [1.2, 2.45, .11], [1.1, 2.05, .1], [1.17, 1.65, .09], [1.13, 1.25, .07], [1.24, 3.75, .1]]) { g.beginPath(); g.ellipse(x + w / 2, y, w / 2, .03, 0, 0, 6.283); g.fill(); }
+    for (let i = 0; i < 60; i++) { const a = hash(i) * 6.283, r = Math.sqrt(hash(i + 70)), x = 1.2 + Math.cos(a) * r * 1.05, y = 1.35 + Math.sin(a) * r * 1.15; g.fillStyle = ['#f0c04a', '#d99a2b', '#f6d77c', '#c77f22'][i & 3]; g.beginPath(); g.ellipse(x, y, .075, .045, a, 0, 6.283); g.fill(); }
+    blob(g, '#fbfdff', [[.45, 1.28, .16, .5], [1.95, .92, .17, .5], [.8, .48, .14, .5], [1.5, .28, .14, .5], [2.08, 1.72, .15, .5], [.62, 1.52, .1, .5], [1.2, 3.97, .34, .16]]);
+  }
+  function rowan(g, berries) { // 圆冠的阔叶树，每簇树冠上压着雪；berries 时结满红果。2.8 × 3.2
+    g.lineCap = 'round'; g.strokeStyle = '#5f4433'; for (const [w, d] of [[.24, 'M1.4 3.2V2.1'], [.13, 'M1.4 2.35Q1 1.95 .7 1.6M1.4 2.25Q1.8 1.85 2.1 1.55M1.4 2.1Q1.38 1.6 1.42 1.05M1.15 1.95Q.95 1.5 .95 1.05M1.65 1.9Q1.9 1.5 1.9 1.1']]) { g.lineWidth = w; g.stroke(new Path2D(d)); }
+    const C = [[.62, 1.55, .42], [2.18, 1.52, .42], [1.4, 1.62, .46], [.95, 1.08, .46], [1.85, 1.06, .46], [1.38, .66, .5], [1.4, 1.2, .42]], leaf = berries ? ['#6b3a2b', '#8a4a36'] : ['#476b85', '#5f85a0'];
+    for (const [x, y, r] of C) { blob(g, leaf[0], [[x, y, r]]); blob(g, leaf[1], [[x - r * .25, y - r * .2, r * .62]]); }
+    if (berries) for (let i = 0; i < 40; i++) { const a = hash(i + 5) * 6.283, r = Math.sqrt(hash(i + 90)), x = 1.4 + Math.cos(a) * r * 1.05, y = 1.25 + Math.sin(a) * r * .62; blob(g, '#a81220', [[x, y + .02, .08]]); blob(g, '#ee3a40', [[x, y, .066]]); blob(g, 'rgba(255,255,255,.7)', [[x - .02, y - .025, .02]]); }
+    for (const [x, y, r] of C) { blob(g, '#c3d8ee', [[x, y - r * .5, r * .86, .42]]); blob(g, '#fbfdff', [[x - r * .06, y - r * .6, r * .8, .38]]); }
+    blob(g, '#fbfdff', [[1.4, 3.17, .42, .16]]);
+  }
+  function litTree(g) { // 挂彩灯的圣诞树，2.6 × 3.8
+    g.save(); g.translate(0, .3); conifer(g, 2.6, 3.5, 5, '#123f2a', '#2f8a56', .25, 4); g.restore(); const C = ['#ff5a5f', '#ffd166', '#4cc9f0', '#ff9f1c', '#c77dff'];
+    for (const [y, r] of [[1.35, .42], [1.95, .66], [2.55, .88], [3.1, 1.02]]) { g.strokeStyle = 'rgba(255,224,140,.75)'; g.lineWidth = .04; g.beginPath(); g.moveTo(1.3 - r, y - .12); g.quadraticCurveTo(1.3, y + .28, 1.3 + r, y - .12); g.stroke(); const n = Math.round(r * 6); for (let i = 0; i <= n; i++) { const k = i / n, x = 1.3 - r + 2 * r * k, yy = y - .12 + .8 * k * (1 - k), c = C[(i + Math.round(y * 3)) % 5]; g.globalAlpha = .4; blob(g, c, [[x, yy, .13]]); g.globalAlpha = 1; blob(g, c, [[x, yy, .07]]); blob(g, '#fff', [[x - .02, yy - .02, .022]]); } }
+    g.fillStyle = '#ffd54a'; g.strokeStyle = '#fff3bf'; g.lineWidth = .03; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i & 1 ? .14 : .32; g.lineTo(1.3 + Math.cos(a) * r, .34 + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();
+  }
+
+  // ---------- 房子 ----------
+  const rect = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, area = (g, c, d) => { g.fillStyle = c; g.fill(new Path2D(d)); };
+  function pane(g, x, y, w, h, frame = '#fff', round) { // 亮着灯的窗
+    const l = g.createLinearGradient(0, y, 0, y + h); l.addColorStop(0, '#fff0b0'); l.addColorStop(1, '#ffc24d'); g.fillStyle = l; g.strokeStyle = frame; g.lineWidth = .07; g.beginPath(); if (round) { g.moveTo(x, y + h); g.lineTo(x, y + w / 2); g.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); g.lineTo(x + w, y + h); g.closePath(); } else g.rect(x, y, w, h); g.fill(); g.stroke();
+    g.lineWidth = .04; g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h); g.moveTo(x, y + h * .52); g.lineTo(x + w, y + h * .52); g.stroke(); rect(g, '#fbfdff', x - .06, y + h, w + .12, .07);
+  }
+  const wreath = (g, x, y, r) => { g.strokeStyle = '#2f8f57'; g.lineWidth = r * .55; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.stroke(); blob(g, '#e02f3c', [[x, y + r, r * .4], [x - r * .7, y - r * .6, r * .25], [x + r * .8, y - r * .3, r * .25]]); };
+  const HOME_ART = {
+    homeA: [4.2, 4.3, g => { // 尖顶小屋
+      area(g, '#8a5530', 'M2.1 .5L3.8 4.3H.4Z'); g.strokeStyle = 'rgba(70,38,16,.45)'; g.lineWidth = .035; for (let x = .7; x < 3.6; x += .28) { g.beginPath(); g.moveTo(x, 4.3); g.lineTo(x, 4.3 - 3.8 * (1 - Math.abs(x - 2.1) / 1.7)); g.stroke(); }
+      area(g, '#ffd878', 'M2.1 1.25L2.72 2.6H1.48Z'); g.strokeStyle = '#fff'; g.lineWidth = .07; g.stroke(new Path2D('M2.1 1.25L2.72 2.6H1.48ZM2.1 1.25V2.6M1.75 2H2.45'));
+      rect(g, '#5d3519', .95, 2.78, 2.3, .1); for (let x = 1; x < 3.25; x += .22) rect(g, '#6f4323', x, 2.52, .05, .3); rect(g, '#fbfdff', .95, 2.46, 2.3, .08); rect(g, '#b3202e', 1.78, 3.2, .64, 1.1); wreath(g, 2.1, 3.55, .13); pane(g, 1.05, 3.2, .48, .5); pane(g, 2.68, 3.2, .48, .5);
+      area(g, '#c4d8ec', 'M2.1 .12L4.2 4.3H3.72L2.1 .85L.48 4.3H0Z'); area(g, '#fbfdff', 'M2.1 0L4.14 4.1Q3.95 4.22 3.78 4.02L2.1 .62L.42 4.02Q.25 4.22 .06 4.1Z');
+    }],
+    homeRed: [4.8, 3.5, g => { // 北欧红房子
+      rect(g, '#8d3b2f', 3.4, .3, .42, 1); rect(g, '#fbfdff', 3.32, .22, .58, .16); rect(g, '#b5352c', .5, 1.6, 3.8, 1.9); g.strokeStyle = 'rgba(100,15,10,.4)'; g.lineWidth = .03; for (let y = 1.75; y < 3.5; y += .17) { g.beginPath(); g.moveTo(.5, y); g.lineTo(4.3, y); g.stroke(); }
+      for (const x of [.5, 4.18]) rect(g, '#fff', x, 1.6, .12, 1.9); rect(g, '#fff', 2.08, 2.38, .74, 1.12); rect(g, '#2d6a8a', 2.16, 2.46, .58, 1.04); wreath(g, 2.45, 2.78, .12); pane(g, .88, 2.15, .72, .68); pane(g, 3.25, 2.15, .72, .68);
+      area(g, '#5b2a22', 'M.3 1.72L.95 .62H3.85L4.5 1.72Z'); area(g, '#c4d8ec', 'M.1 1.84L.86 .56H3.94L4.7 1.84Q4.4 2 4.1 1.86Q3.6 2.02 3.1 1.86Q2.5 2.02 1.9 1.86Q1.3 2.02 .8 1.86Q.4 2 .1 1.84Z'); area(g, '#fbfdff', 'M.1 1.74L.84 .46H3.96L4.7 1.74Q4.4 1.9 4.1 1.74Q3.6 1.9 3.1 1.74Q2.5 1.9 1.9 1.74Q1.3 1.9 .8 1.74Q.4 1.9 .1 1.74Z');
+      area(g, '#b5352c', 'M1.95 1.5V1L2.45 .58L2.95 1V1.5Z'); pane(g, 2.27, 1, .36, .4); area(g, '#fbfdff', 'M1.72 1.14L2.45 .4L3.18 1.14L3 1.22L2.45 .7L1.9 1.22Z');
+    }],
+    homeStone: [4.2, 3.3, g => { // 石头小屋
+      rect(g, '#8b8d95', 2.95, .2, .5, 1.2); rect(g, '#fbfdff', 2.87, .12, .66, .15); rect(g, '#a9a59c', .55, 1.5, 3.1, 1.8);
+      for (let r = 0; r < 6; r++) for (let i = 0; i < 8; i++) { const x = .58 + i * .4 + (r & 1 ? -.18 : 0), y = 1.55 + r * .3, w = Math.min(.36, 3.62 - x); if (x > .5 && w > .12) { g.fillStyle = ['#bdb7ab', '#98948d', '#c9c2b3', '#8d8b88'][Math.floor(hash(r * 8 + i) * 4)]; g.beginPath(); g.ellipse(x + w / 2, y + .13, w / 2, .125, 0, 0, 6.283); g.fill(); } }
+      area(g, '#5a4126', 'M1.72 3.3V2.5A.4 .4 0 0 1 2.52 2.5V3.3Z'); area(g, '#2f7d4f', 'M1.8 3.3V2.5A.32 .32 0 0 1 2.44 2.5V3.3Z'); blob(g, '#ffd54a', [[2.34, 2.85, .04]]);
+      for (const x of [1.12, 3.1]) { blob(g, '#6b5134', [[x, 2.42, .33]]); blob(g, '#ffd36a', [[x, 2.42, .26]]); g.strokeStyle = '#6b5134'; g.lineWidth = .045; g.beginPath(); g.moveTo(x - .26, 2.42); g.lineTo(x + .26, 2.42); g.moveTo(x, 2.16); g.lineTo(x, 2.68); g.stroke(); }
+      area(g, '#9a7440', 'M.1 1.9Q.8 .5 2.1 .45Q3.4 .5 4.1 1.9Q3.6 2.05 3.2 1.85Q2.1 1.5 1 1.85Q.6 2.05 .1 1.9Z'); area(g, '#c4d8ec', 'M.06 1.78Q.8 .36 2.1 .32Q3.4 .36 4.14 1.78Q3.75 1.92 3.45 1.66Q3 1.7 2.7 1.44Q2.1 1.62 1.5 1.44Q1.2 1.72 .8 1.66Q.5 1.94 .06 1.78Z'); area(g, '#fbfdff', 'M.08 1.7Q.8 .28 2.1 .24Q3.4 .28 4.12 1.7Q3.75 1.84 3.45 1.56Q3 1.6 2.7 1.34Q2.1 1.52 1.5 1.34Q1.2 1.62 .8 1.56Q.5 1.86 .08 1.7Z');
+    }],
+    homeTimber: [4, 5, g => { // 两层木筋房
+      rect(g, '#8a5a48', 2.75, .5, .4, 1.2); rect(g, '#fbfdff', 2.68, .42, .54, .15); rect(g, '#f1e3c4', .55, 3.3, 2.9, 1.7); rect(g, '#f6ead0', .4, 1.9, 3.2, 1.5); area(g, '#f6ead0', 'M.4 1.95L2 .4L3.6 1.95Z');
+      g.strokeStyle = '#6a3f20'; g.lineWidth = .12; g.stroke(new Path2D('M.46 1.95V3.35H3.54V1.95M.4 1.98H3.6M.6 3.4V5M3.4 3.4V5M1.5 1.98V3.35M2.5 1.98V3.35M2 .5V1.95')); g.lineWidth = .08; g.stroke(new Path2D('M.5 3.3L.95 2.05M3.5 3.3L3.05 2.05M1.2 1.95L2 1.15L2.8 1.95M.65 4.9L1.1 3.5M3.35 4.9L2.9 3.5'));
+      pane(g, .75, 2.3, .52, .68, '#6a3f20'); pane(g, 1.74, 2.3, .52, .68, '#6a3f20'); pane(g, 2.74, 2.3, .52, .68, '#6a3f20'); for (const x of [.7, 1.7, 2.7]) { rect(g, '#7d4a26', x, 3.04, .62, .13); blob(g, '#e02f3c', [[x + .12, 3.02, .06], [x + .32, 3, .06], [x + .5, 3.02, .06]]); }
+      area(g, '#7c2430', 'M1.62 5V3.95A.38 .38 0 0 1 2.38 3.95V5Z'); wreath(g, 2, 4.1, .13); pane(g, .85, 3.85, .5, .6, '#6a3f20'); pane(g, 2.65, 3.85, .5, .6, '#6a3f20');
+      area(g, '#c4d8ec', 'M2 .1L4 2.1L3.75 2.34L2 .66L.25 2.34L0 2.1Z'); area(g, '#fbfdff', 'M2 0L3.96 1.98Q3.86 2.2 3.66 2.12L2 .52L.34 2.12Q.14 2.2 .04 1.98Z');
+    }],
+    homeGinger: [4, 4, g => { // 姜饼屋
+      area(g, '#a5622c', 'M.6 4V1.95L2 .7L3.4 1.95V4Z'); area(g, 'rgba(255,205,140,.18)', 'M.6 4V1.95L2 .7V4Z'); g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = .08; g.stroke(new Path2D('M.68 3.95V2M3.32 3.95V2M.7 3.92Q.95 3.75 1.2 3.92T1.45 3.92M2.55 3.92Q2.8 3.75 3.05 3.92T3.3 3.92'));
+      area(g, '#7a4018', 'M1.6 4V3.05A.4 .4 0 0 1 2.4 3.05V4Z'); g.strokeStyle = '#fff'; g.lineWidth = .13; g.stroke(new Path2D('M1.55 4V3.05A.45 .45 0 0 1 2.45 3.05V4')); g.strokeStyle = '#e02f3c'; g.setLineDash([.12, .14]); g.lineCap = 'butt'; g.stroke(new Path2D('M1.55 4V3.05A.45 .45 0 0 1 2.45 3.05V4')); g.setLineDash([]); blob(g, '#ffd54a', [[2.24, 3.5, .06]]);
+      pane(g, .88, 2.75, .46, .5); pane(g, 2.66, 2.75, .46, .5); blob(g, '#ffd36a', [[2, 1.95, .26]]); g.strokeStyle = '#fff'; g.lineWidth = .08; g.beginPath(); g.arc(2, 1.95, .26, 0, 6.283); g.stroke();
+      area(g, '#fbfdff', 'M2 .2L3.95 1.98Q4 2.3 3.75 2.32Q3.6 2.5 3.42 2.28Q3.28 2.38 3.14 2.05Q2.96 2.1 2.86 1.8Q2.66 1.86 2.56 1.54Q2.36 1.56 2.28 1.28Q2.1 1.34 2 1.06Q1.9 1.34 1.72 1.28Q1.64 1.56 1.44 1.54Q1.34 1.86 1.14 1.8Q1.04 2.1 .86 2.05Q.72 2.38 .58 2.28Q.4 2.5 .25 2.32Q0 2.3 .05 1.98Z');
+      for (const [x, y, c] of [[2, .62, '#e02f3c'], [1.45, 1.1, '#4cc9f0'], [2.55, 1.1, '#80ed99'], [.95, 1.55, '#ffd166'], [3.05, 1.55, '#ff7fb0'], [.45, 2, '#80ed99'], [3.55, 2, '#4cc9f0']]) { blob(g, c, [[x, y, .13]]); blob(g, 'rgba(255,255,255,.65)', [[x - .04, y - .05, .04]]); }
+      g.strokeStyle = '#fff'; g.lineWidth = .1; g.lineCap = 'round'; g.stroke(new Path2D('M2 .25V.02')); blob(g, '#e02f3c', [[2, .06, .11]]);
+    }],
+    homeChapel: [3.8, 6, g => { // 带钟楼的小教堂
+      rect(g, '#e9eef5', 1, 3.6, 2.6, 2.4); area(g, '#e9eef5', 'M1 3.65L2.3 2.6L3.6 3.65Z'); for (const x of [2.15, 2.8]) pane(g, x, 4.35, .36, .85, '#7b8aa5', true);
+      area(g, '#c4d8ec', 'M2.3 2.35L3.8 3.72L3.6 3.92L2.3 2.8Z'); area(g, '#fbfdff', 'M1.6 2.9L2.3 2.24L3.78 3.6Q3.72 3.8 3.52 3.72L2.3 2.68L1.6 3.3Z');
+      rect(g, '#f7f9fc', .4, 2.2, 1.4, 3.8); rect(g, '#d3dbe7', 1.55, 2.2, .25, 3.8); rect(g, '#b9c4d6', .32, 3.35, 1.56, .1); area(g, '#39465f', 'M.72 3.2V2.65A.38 .38 0 0 1 1.48 2.65V3.2Z'); area(g, '#e2b53c', 'M.9 3.05Q.94 2.98 .95 2.78A.15 .15 0 0 1 1.25 2.78Q1.26 2.98 1.3 3.05Z'); blob(g, '#a87a18', [[1.1, 3.08, .05]]);
+      pane(g, .9, 3.75, .4, .7, '#7b8aa5', true); area(g, '#7a4a28', 'M.75 6V5.15A.35 .35 0 0 1 1.45 5.15V6Z'); wreath(g, 1.1, 5.25, .12);
+      area(g, '#31508a', 'M.22 2.28L1.1 .55L1.98 2.28Z'); area(g, '#fbfdff', 'M1.1 .5L1.62 1.55Q1.45 1.5 1.36 1.72Q1.2 1.5 1.08 1.8Q.95 1.52 .82 1.7Q.72 1.5 .58 1.55ZM.18 2.3Q.4 2.05 .62 2.26Q.86 2.04 1.1 2.26Q1.34 2.04 1.58 2.26Q1.8 2.05 2.02 2.3L1.96 2.4H.24Z');
+      g.fillStyle = '#ffd54a'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i & 1 ? .11 : .26; g.lineTo(1.1 + Math.cos(a) * r, .36 + Math.sin(a) * r); } g.fill();
+    }],
+    homeStall: [3.8, 3.1, g => { // 圣诞集市摊位
+      rect(g, '#7a4a28', .3, .9, .14, 2.2); rect(g, '#7a4a28', 3.36, .9, .14, 2.2); rect(g, '#4d2d18', .44, 1.1, 2.92, 1.1); rect(g, '#ffcf70', .5, 1.15, 2.8, 1); rect(g, '#6b3f20', .5, 1.62, 2.8, .06);
+      for (const [x, c] of [[.7, '#e02f3c'], [1.05, '#3aa763'], [1.4, '#3b82d6'], [2.05, '#c77dff'], [2.5, '#e02f3c'], [2.9, '#ff9f1c']]) { rect(g, c, x, 1.4, .24, .22); rect(g, 'rgba(255,255,255,.8)', x + .1, 1.4, .05, .22); } blob(g, '#a5622c', [[.8, 1.98, .13], [1.15, 1.98, .13], [1.5, 1.98, .13]]); blob(g, '#e02f3c', [[2.2, 2, .11], [2.45, 2, .11], [2.7, 2, .11], [2.95, 2, .11]]);
+      rect(g, '#8d5a30', .2, 2.15, 3.4, .95); for (let x = .3; x < 3.5; x += .36) rect(g, 'rgba(70,38,16,.35)', x, 2.2, .04, .9); rect(g, '#b37a45', .12, 2.1, 3.56, .13); wreath(g, 1.9, 2.66, .19);
+      for (let i = 0; i < 8; i++) { const x = .08 + i * .455; g.fillStyle = i & 1 ? '#fff' : '#d62839'; g.beginPath(); g.moveTo(x + .06 * (3.5 - i) * .3, .45); g.lineTo(x + .455 + .06 * (2.5 - i) * .3, .45); g.lineTo(x + .455, 1.05); g.arc(x + .2275, 1.05, .2275, 0, Math.PI); g.fill(); }
+      area(g, '#fbfdff', 'M.12 .62Q.1 .3 .6 .26Q1.2 .08 1.9 .16Q2.7 .06 3.2 .26Q3.7 .3 3.68 .62Q3.4 .78 3.1 .6Q2.7 .8 2.3 .6Q1.9 .8 1.5 .6Q1.1 .8 .7 .6Q.4 .78 .12 .62Z');
+    }],
+    homeMill: [4.4, 5.6, g => { // 风车
+      area(g, '#d9cdb8', 'M1.55 2.1H2.85L3.2 5.6H1.2Z'); area(g, 'rgba(90,70,60,.22)', 'M2.4 2.1H2.85L3.2 5.6H2.55Z'); g.strokeStyle = 'rgba(120,100,80,.4)'; g.lineWidth = .035; g.stroke(new Path2D('M1.5 2.8H2.92M1.42 3.5H2.98M1.36 4.2H3.05M1.28 4.9H3.12')); area(g, '#6a3f20', 'M1.85 5.6V4.75A.35 .35 0 0 1 2.55 4.75V5.6Z'); pane(g, 1.98, 3.4, .42, .5, '#6a3f20');
+      area(g, '#8f3b34', 'M1.35 2.2Q1.5 1.2 2.2 1.15Q2.9 1.2 3.05 2.2Z'); area(g, '#fbfdff', 'M1.3 2.12Q1.5 1.06 2.2 1Q2.9 1.06 3.1 2.12Q2.9 2.26 2.7 2Q2.45 2.16 2.2 1.94Q1.95 2.16 1.7 2Q1.5 2.26 1.3 2.12Z');
+      g.save(); g.translate(2.2, 2.05); g.rotate(.5); for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); rect(g, '#6a3f20', -.05, -2, .1, 2); rect(g, 'rgba(250,244,230,.92)', .05, -1.95, .48, 1.5); g.strokeStyle = '#8a5a30'; g.lineWidth = .035; g.strokeRect(.05, -1.95, .48, 1.5); g.beginPath(); for (let y = -1.65; y < -.5; y += .3) { g.moveTo(.05, y); g.lineTo(.53, y); } g.moveTo(.29, -1.95); g.lineTo(.29, -.45); g.stroke(); } blob(g, '#4d2d18', [[0, 0, .16]]); g.restore(); blob(g, '#fbfdff', [[2.2, 5.57, 1.05, .07]]);
+    }],
+  };
+  const TREE_ART = {
+    treeSpruce: [1.8, 4.6, g => conifer(g, 1.8, 4.6, 8, '#123c33', '#2f7a5e', .35, 1)],
+    treeFir: [3.4, 3.7, g => conifer(g, 3.4, 3.7, 5, '#1d4a2a', '#4d8f45', .4, 2)],
+    treeSnow: [2.3, 3.9, g => conifer(g, 2.3, 3.9, 6, '#3c6a72', '#6fa3a0', 1, 3)],
+    treeLarch: [2.3, 4, g => conifer(g, 2.3, 4, 7, '#9a5418', '#e8a838', .22, 5)],
+    treeFrost: [2.2, 4, g => conifer(g, 2.2, 4, 6, '#27648c', '#86cdea', .7, 6, '#e4f7ff')],
+    treeBirch: [2.4, 4, birch], treeRowan: [2.8, 3.2, g => rowan(g, true)], treePuff: [2.8, 3.2, g => rowan(g, false)], treeLit: [2.6, 3.8, litTree],
+  };
   const BASE = {
     tree0: sprite(2.4, 3.4, 80, g => pine(g, '#14492f', '#2c7d50', 0)),
     tree1: sprite(2.4, 3.4, 80, g => pine(g, '#1a5148', '#358472', 1)),
@@ -265,21 +378,22 @@
     }),
     snowman: emoji('⛄', 1.5), xtree: emoji('🎄', 3.4), deer: sprite(2.8, 2.6, 80, g => reindeer(g)), penguin: emoji('🐧', 1.15),
   };
+  for (const [k, [w, h, f]] of Object.entries({ ...TREE_ART, ...HOME_ART })) BASE[k] = sprite(w, h, k.startsWith('home') ? 56 : 76, f);
   const GALLOP = 10; for (let i = 0; i < GALLOP; i++) BASE['deer' + i] = sprite(2.8, 2.6, 80, g => reindeer(g, i / GALLOP)); // 奔跑的一圈动作
   const GLOWING = { cabin: .35, lamp: 0, igloo: .5, crystal: .35, xtree: .4, deer: .5, penguin: .45, snowman: .5, sign: .5, cane: .4 }; // 夜里不要染得太暗的东西
   const PICKS = { gift: emoji('🎁', .95), star: emoji('⭐', .95), candy: emoji('🍬', .95) };
   const halo = c => sprite(2, 2, 48, g => { const l = g.createRadialGradient(1, 1, 0, 1, 1, 1); l.addColorStop(0, c + 'cc'); l.addColorStop(1, c + '00'); g.fillStyle = l; g.fillRect(0, 0, 2, 2); });
   const HALO = { gold: halo('#ffd65a'), pink: halo('#ff78b4'), ice: halo('#6fe0ff') };
   const glow = (h, x, y, r) => ctx.drawImage(HALO[h].c, x - r, y - r, r * 2, r * 2);
-  const SP = {};
-  function tintSprites() {
-    for (const k in BASE) {
-      const b = BASE[k], s = SP[k] || (SP[k] = { c: document.createElement('canvas'), w: b.w, h: b.h });
-      s.c.width = b.c.width; s.c.height = b.c.height; const g = s.c.getContext('2d');
-      g.drawImage(b.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = theme.a * (k.startsWith('deer') ? GLOWING.deer : k in GLOWING ? GLOWING[k] : 1); g.fillStyle = theme.tint; g.fillRect(0, 0, s.c.width, s.c.height);
-      // 远处的东西很小，用三分之一大的小图画，省力气也不闪
-      const m = s.m || (s.m = document.createElement('canvas')); m.width = Math.ceil(s.c.width / 3); m.height = Math.ceil(s.c.height / 3); m.getContext('2d').drawImage(s.c, 0, 0, m.width, m.height);
-    }
+  const SP = {}; let tintKey = '';
+  function tintSprites() { tintKey = themeKey; } // 换景时只记下来，贴图第一次用到时再染色，免得一下子卡住
+  function spr(k) {
+    const b = BASE[k]; if (!b) return null;
+    const s = SP[k] || (SP[k] = { c: document.createElement('canvas'), m: document.createElement('canvas'), w: b.w, h: b.h }); if (s.key === tintKey) return s; s.key = tintKey;
+    s.c.width = b.c.width; s.c.height = b.c.height; const g = s.c.getContext('2d'), a = k.startsWith('deer') ? GLOWING.deer : k.startsWith('home') ? .35 : k === 'treeLit' ? .3 : k in GLOWING ? GLOWING[k] : 1;
+    g.drawImage(b.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = theme.a * a; g.fillStyle = theme.tint; g.fillRect(0, 0, s.c.width, s.c.height);
+    s.m.width = Math.ceil(s.c.width / 3); s.m.height = Math.ceil(s.c.height / 3); s.m.getContext('2d').drawImage(s.c, 0, 0, s.m.width, s.m.height); // 远处用三分之一大的小图
+    return s;
   }
 
   // ---------- 声音：开关和其他游戏共用 ----------
@@ -346,7 +460,7 @@
   const keys = {};
   function fresh(demo) {
     G = { d: 0, v: 8, x: 0, tx: 0, vx: 0, h: 0, vh: 0, air: 0, big: false, flip: 0, flips: 0, queue: 0, spin: 0, tumble: 0, safeT: 0,
-      gap: GAP_MAX, awake: false, dash: 0, dashT: 0, boostT: 0, bonus: 0, gifts: 0, allFlips: 0, chain: 0, chainT: 0, town: false, warned: false, wakeT: 0, zone: 0, endT: 0,
+      gap: GAP_MAX, awake: false, dash: 0, dashT: 0, boostT: 0, bonus: 0, gifts: 0, allFlips: 0, chain: 0, chainT: 0, town: false, warned: false, lastHome: '', wakeT: 0, zone: 0, endT: 0,
       ter: Array(OFF).fill(0), slp: Array(OFF).fill(0), cur: 0, want: 0, secEnd: 0, secs: [], crests: [], hill: 0, up: false, cues: { steep: 0, climb: 0 },
       objs: [], trail: [], nextZ: 34, sideZ: -4, lane: 2, last: '', demo, yx: 0, best: store.get('xmas-ski-best'), bestD: store.get('xmas-ski-dist') };
     pops = []; sparks = []; banner = null; shake = 0; themeKey = ''; setTheme(0); extend(300); pitch = 0;
@@ -421,8 +535,21 @@
   const SMIX = { lake: ['hole', 'hole', 'crystal'], tunnel: ['crystal', 'crystal', 'rock'], canyon: ['rock', 'rock', 'dead', 'crystal'], village: ['snowman', 'cane', 'crate'], bridge: ['crate'] };
   const BLOCKS = [['log', 'crack'], ['log', 'log', 'fence'], ['crack', 'log'], ['fence', 'log'], ['crack', 'crack', 'fence']];
   const SPECIAL = [['fence', 'penguin'], ['deer', 'deer', 'fence'], ['ball', 'ball', 'fence'], ['deer', 'fence', 'penguin'], ['penguin', 'penguin', 'ball']];
-  const zoneOf = z => Math.floor(z / ZONE) % 5;
-  const put = (k, x, z, o) => { const it = { k, x, z, ...KIND[k], ...o }; if (k === 'tree') it.s = 'tree' + Math.floor(Math.random() * 3); G.objs.push(it); return it; };
+  const zoneOf = z => Math.max(0, Math.floor(z / ZONE)) % 5;
+  // 每段雪景的树和房子品种；雪道上的树只用窄的，宽的冷杉、阔叶树只种在路边
+  const WOODS = [['tree0', 'tree1', 'treeSpruce', 'treeSpruce', 'treeSnow', 'treeBirch', 'treeFir'], ['tree0', 'tree1', 'tree2', 'treeFir', 'treeFir', 'treeSpruce', 'treeBirch'], ['treeLarch', 'treeLarch', 'treeBirch', 'treeRowan', 'tree2', 'treeSpruce'], ['treeSnow', 'treePuff', 'treeSpruce', 'tree0', 'treeLit', 'treeRowan'], ['treeFrost', 'treeFrost', 'treeSnow', 'treeSpruce', 'treePuff', 'tree1']];
+  const VILLAGE_WOODS = ['treeLit', 'treePuff', 'treeSnow', 'treeRowan', 'treeSpruce'], WIDE_TREE = { treeFir: 1, treeRowan: 1, treePuff: 1 };
+  const HOMES = [['cabin', 'homeA', 'homeRed', 'homeA'], ['cabin', 'homeStone', 'homeA', 'cabin'], ['homeMill', 'homeStone', 'cabin'], ['homeTimber', 'homeRed', 'cabin', 'homeStone', 'homeGinger'], ['homeA', 'homeRed', 'homeStone']];
+  const VILLAGE = ['homeTimber', 'homeTimber', 'homeGinger', 'homeChapel', 'homeStall', 'homeRed', 'homeStone', 'cabin', 'homeA'];
+  function species(k, z, side) {
+    if (k === 'tree') { const v = styleAt(z) === 'village', list = v ? VILLAGE_WOODS : WOODS[zoneOf(z)]; let s; do s = pick(list); while (!side && WIDE_TREE[s]); return s; }
+    let s; do s = pick(styleAt(z) === 'village' ? VILLAGE : HOMES[zoneOf(z)]); while (s === G.lastHome); return G.lastHome = s;
+  }
+  const put = (k, x, z, o) => {
+    const it = { k, x, z, ...KIND[k], ...o };
+    if (k === 'tree' || k === 'home') { it.s = species(k, z, it.side); if (it.side) { it.flip = Math.random() < .5; if (k === 'tree' && !it.size) it.size = rand(.82, 1.3); } }
+    G.objs.push(it); return it;
+  };
   const pickup = (k, x, z, y = .7) => put(k, x, z, { pick: true, y });
   const trio = (x, z, v) => [-.12, 0, .12].forEach(t => pickup('gift', x, z + v * t));
   const obstacle = (lane, z, st) => put(pick(SMIX[st] || MIX[zoneOf(z)]), LANE[lane] + (st === 'bridge' ? 0 : rand(-.3, .3)), z + rand(-1.2, 1.2));
@@ -500,7 +627,7 @@
     if (st === 'village') {
       if (n % 4 === 0) put('garland', 0, z, { side: true });
       for (const s of [-1, 1]) {
-        const m = (n + (s > 0)) % 3; if (m === 0) side('cabin', s, 9, 10.5); else if (m === 1) side(pick(['lamp', 'lamp', 'xtree', 'snowman']), s, 6.5, 7);
+        const m = (n + (s > 0)) % 3; if (m === 0) side('home', s, 9.4, 10.6); else if (m === 1) side(pick(['lamp', 'lamp', 'xtree', 'snowman']), s, 6.5, 7);
         if (Math.random() < .5) side('tree', s, 13, 19);
       }
       return;
@@ -509,11 +636,11 @@
       const r = Math.random();
       if (st === 'tunnel') { if (r < .5) side('crystal', s, 6, 6.5, { size: rand(.7, 1.3) }); }
       else if (st === 'lake') { if (r < .1) side('igloo', s, 8.5, 12); else if (r < .2) side('penguin', s, 6.8, 9); else if (r < .55) side('tree', s, 11, 19); else if (r < .7) side('crystal', s, 7, 11); }
-      else if (zi === 0) { if (r < .36) { side('tree', s, 7, 17); side('tree', s, 9, 19); } else if (r < .46) side('rock', s, 7, 13, { size: rand(1.4, 2.6) }); else if (r < .52) side('cabin', s, 11, 15); else if (r < .57) side('sign', s, 6.7, 7.2); }
-      else if (zi === 1) { side('tree', s, 6.6, 10); side('tree', s, 9, 18); if (r < .06) side('cabin', s, 9, 11); else if (r < .13) side('tent', s, 7.6, 9); else if (r < .2) side('stump', s, 6.5, 8, { size: 1.4 }); else if (r < .24) side('deer', s, 6.8, 8.5); }
-      else if (zi === 2) { if (r < .3) side('dead', s, 6.8, 14, { size: rand(1, 1.5) }); else if (r < .55) side('rock', s, 7, 15, { size: rand(1.6, 3.4) }); else if (r < .7) side('tree', s, 8, 17); else if (r < .74) side('sign', s, 6.7, 7.2); }
-      else if (zi === 3) { if (r < .42) { side('tree', s, 7.5, 13); side('tree', s, 10, 18); } else if (r < .52) side('cabin', s, 9.5, 14); else if (r < .6) side('igloo', s, 8, 12); else if (r < .74) side('lamp', s, 6.4, 6.7); else if (r < .8) side('xtree', s, 7.5, 10); }
-      else { if (r < .36) side('crystal', s, 6.8, 13, { size: rand(1, 2.4) }); else if (r < .56) side('tree', s, 8, 17); else if (r < .63) side('igloo', s, 8.5, 12); else if (r < .7) side('penguin', s, 6.7, 9); }
+      else if (zi === 0) { if (r < .36) { side('tree', s, 7, 17); side('tree', s, 9, 19); } else if (r < .46) side('rock', s, 7, 13, { size: rand(1.4, 2.6) }); else if (r < .53) side('home', s, 11, 15); else if (r < .57) side('sign', s, 6.7, 7.2); }
+      else if (zi === 1) { side('tree', s, 6.6, 10); side('tree', s, 9, 18); if (r < .06) side('home', s, 9.5, 11.5); else if (r < .13) side('tent', s, 7.6, 9); else if (r < .2) side('stump', s, 6.5, 8, { size: 1.4 }); else if (r < .24) side('deer', s, 6.8, 8.5); }
+      else if (zi === 2) { if (r < .3) side('dead', s, 6.8, 14, { size: rand(1, 1.5) }); else if (r < .55) side('rock', s, 7, 15, { size: rand(1.6, 3.4) }); else if (r < .7) side('tree', s, 8, 17); else if (r < .74) side('sign', s, 6.7, 7.2); else if (r < .78) side('home', s, 10, 15); }
+      else if (zi === 3) { if (r < .42) { side('tree', s, 7.5, 13); side('tree', s, 10, 18); } else if (r < .52) side('home', s, 9.5, 14); else if (r < .6) side('igloo', s, 8, 12); else if (r < .74) side('lamp', s, 6.4, 6.7); else if (r < .8) side('xtree', s, 7.5, 10); }
+      else { if (r < .36) side('crystal', s, 6.8, 13, { size: rand(1, 2.4) }); else if (r < .56) side('tree', s, 8, 17); else if (r < .63) side('igloo', s, 8.5, 12); else if (r < .7) side('penguin', s, 6.7, 9); else if (r < .73) side('home', s, 10.5, 15); }
     }
   }
   const LIFT = 34; // 缆车塔的间距，只在第一段雪景里有
@@ -740,7 +867,6 @@
   // ---------- 绘制 ----------
   const stars = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 1.2, t: Math.random() * 6 }));
   const flakes = Array.from({ length: 60 }, () => ({ x: rand(-9, 9), y: rand(0, 11), z: rand(2, 40) }));
-  const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
   const poly = (pts, color) => { ctx.fillStyle = color; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); };
 
   function drawSky(t) {
@@ -888,10 +1014,10 @@
       ctx.strokeStyle = 'rgba(95,130,175,.55)'; ctx.lineWidth = Math.max(1, s * .05); for (let i = 0; i < 3; i++) { const v = ((w + i / 3) % 1) * 2 - 1, k = Math.sqrt(1 - v * v); ctx.beginPath(); ctx.ellipse(x, c - v * r, r * k * .7, r * .14 * k, 0, .3, 2.8); ctx.stroke(); }
       ctx.fillStyle = 'rgba(255,255,255,.8)'; for (const e of [-1, 1]) { ctx.beginPath(); ctx.arc(x + e * r * (.9 + .1 * Math.sin(t * 20)), y - r * .1, r * .16, 0, 6.283); ctx.fill(); }
     } else if (o.k === 'deer') { // 路边的站着看，横穿雪道的在飞奔
-      const c = o.on ? (t * 2.1 + Math.abs(o.x) * .13) % 1 : 0, p = SP[o.on ? 'deer' + Math.floor(c * GALLOP) : 'deer'], lift = o.on ? Math.max(0, Math.sin(c * 6.283 - 2.6)) * .34 : 0; shadow(o.x, z, .95, .2 - lift * .2);
+      const c = o.on ? (t * 2.1 + Math.abs(o.x) * .13) % 1 : 0, p = spr(o.on ? 'deer' + Math.floor(c * GALLOP) : 'deer'), lift = o.on ? Math.max(0, Math.sin(c * 6.283 - 2.6)) * .34 : 0; shadow(o.x, z, .95, .2 - lift * .2);
       ctx.save(); ctx.translate(x, y - s * lift); if ((o.vx || -o.x) > 0) ctx.scale(-1, 1); if (o.on) ctx.rotate(Math.sin(c * 6.283 - 1.2) * .07); ctx.drawImage(p.w * s * DPR < p.m.width ? p.m : p.c, -p.w * s * .48, -p.h * s * .985, p.w * s, p.h * s); ctx.restore();
     } else if (o.k === 'penguin') {
-      const p = SP.penguin, run = o.on ? Math.abs(Math.sin(t * 9 + o.x)) : 0; shadow(o.x, z, p.w * .36);
+      const p = spr('penguin'), run = o.on ? Math.abs(Math.sin(t * 9 + o.x)) : 0; shadow(o.x, z, p.w * .36);
       ctx.save(); ctx.translate(x, y - s * run * .05); if (o.on) ctx.rotate(Math.sin(t * 7 + o.x) * .14); ctx.drawImage(p.c, -p.w * s / 2, -p.h * s * .93, p.w * s, p.h * s); ctx.restore();
     } else if (o.k === 'ramp') { // 坡面从近处的地面升到远处的边缘
       const z0 = Math.max(1.7, z - 2.6), w = 1.5, top = .95, A = [px(o.x - w, z0), py(0, z0)], B = [px(o.x + w, z0), py(0, z0)], C = [px(o.x + w, z), py(top, z)], D = [px(o.x - w, z), py(top, z)];
@@ -919,7 +1045,7 @@
         ctx.globalAlpha = fade; ctx.fillStyle = ['#ff5a5f', '#ffd166', '#4cc9f0', '#80ed99'][i & 3]; ctx.beginPath(); ctx.arc(a, b + s * .12, Math.max(1, s * .13), 0, 6.283); ctx.fill();
       }
     } else if (o.k === 'pylon') { // 缆车塔和钢索
-      const p = SP.pylon, z2 = z + LIFT; if (o.more) { ctx.strokeStyle = 'rgba(50,62,80,.75)'; ctx.lineWidth = Math.max(1, Math.min(s, 40) * .04); for (const e of [-.9, .9]) { ctx.beginPath(); ctx.moveTo(px(o.x + e, z), py(6.5, z)); ctx.lineTo(px(o.x + e, z2), py(6.5, z2)); ctx.stroke(); } }
+      const p = spr('pylon'), z2 = z + LIFT; if (o.more) { ctx.strokeStyle = 'rgba(50,62,80,.75)'; ctx.lineWidth = Math.max(1, Math.min(s, 40) * .04); for (const e of [-.9, .9]) { ctx.beginPath(); ctx.moveTo(px(o.x + e, z), py(6.5, z)); ctx.lineTo(px(o.x + e, z2), py(6.5, z2)); ctx.stroke(); } }
       ctx.drawImage(p.c, x - p.w * s / 2, y - p.h * s, p.w * s, p.h * s);
     } else if (o.k === 'gondola') {
       const h = lerp(ht(o.tower * LIFT), ht((o.tower + 1) * LIFT), o.f) + 6.5 - ht(o.z), e = px(o.x + (o.f < .5 ? -.9 : .9), z), T = py(h, z), c = e + Math.sin(t * 1.6 + o.z) * s * .06;
@@ -930,14 +1056,16 @@
       ctx.fillStyle = '#c8323c'; for (const e of [L, R]) ctx.fillRect(e - s * .25, T, s * .5, y - T); ctx.fillStyle = '#fff'; for (const e of [L, R]) for (let i = 0; i < 5; i++) ctx.fillRect(e - s * .25, lerp(T, y, (i + .5) / 5.5), s * .5, s * .35);
       ctx.fillStyle = '#1f6b43'; ctx.fillRect(L - s * .5, T - h, R - L + s, h); ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = s * .1; ctx.strokeRect(L - s * .5, T - h, R - L + s, h);
       ctx.fillStyle = '#ffd54a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `bold ${Math.max(4, s * .95)}px "PingFang SC","Microsoft YaHei",sans-serif`; ctx.fillText('🎄 圣诞小镇 🎄', (L + R) / 2, T - h / 2);
-    } else if (SP[o.s || o.k]) {
-      const p = SP[o.s || o.k], n = o.size || 1, q = s * n; shadow(o.x, z, p.w * .4 * n);
-      if (theme.star > .3 && z < 75 && (o.k === 'lamp' || o.k === 'crystal' || o.k === 'cabin')) { // 夜里会发光
+    } else if (BASE[o.s || o.k]) {
+      const p = spr(o.s || o.k), n = o.size || 1, q = s * n; shadow(o.x, z, p.w * .4 * n);
+      if (theme.star > .3 && z < 75 && (o.k === 'lamp' || o.k === 'crystal' || o.k === 'home')) { // 夜里会发光
         ctx.globalAlpha = fade * theme.star * (o.k === 'lamp' ? .9 : .5);
         if (o.k === 'lamp') glow('gold', x, y - q * 2.7, q * 1.6); else if (o.k === 'crystal') glow('ice', x, y - q * .9, q * 1.6); else glow('gold', x, y - q * 1.1, q * 2.6);
         ctx.globalAlpha = fade;
       }
+      if (o.flip) { ctx.save(); ctx.translate(x * 2, 0); ctx.scale(-1, 1); } // 左右翻一下，同一种看着不重样
       ctx.drawImage(p.w * q * DPR < p.m.width ? p.m : p.c, x - p.w * q / 2, y - p.h * q * (o.k === 'snowman' || o.k === 'xtree' ? .93 : .985), p.w * q, p.h * q);
+      if (o.flip) ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
