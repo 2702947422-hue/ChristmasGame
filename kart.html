@@ -71,10 +71,11 @@
   .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.5); }
   .tg { color: #fff; border: 2px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); border-radius: 999px; padding: 8px 18px; min-height: 44px; font-size: 15px; cursor: pointer; }
   .tg.on { border-color: #5ef0d8; background: rgba(94,240,216,.16); }
-  .cars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: min(100%, 600px); }
-  .car { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 10px; border-radius: 18px; border: 3px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); color: #fff; cursor: pointer; }
-  .car canvas { width: 100%; max-width: 150px; height: auto; aspect-ratio: 4 / 3; }
-  .car b { font-size: 17px; } .car small { font-size: 13px; line-height: 1.4; opacity: .85; }
+  .cars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; width: min(100%, 660px); }
+  .cdesc { font-size: 15px !important; min-height: 1.4em; }
+  .car { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 4px 8px; border-radius: 16px; border: 3px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); color: #fff; cursor: pointer; }
+  .car canvas { width: 100%; max-width: 110px; height: auto; aspect-ratio: 4 / 3; }
+  .car b { font-size: 15px; white-space: nowrap; }
   .car.on { border-color: #ffd54a; background: rgba(255,213,74,.18); }
   .stats { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; align-items: center; width: min(100%, 300px); font-size: 14px; text-align: right; }
   .stats i { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #5ef0d8 var(--v), rgba(255,255,255,.15) var(--v)); }
@@ -84,11 +85,11 @@
   .res li:nth-child(odd) { background: rgba(255,255,255,.06); }
   .res li.me { background: rgba(255,213,74,.25); font-weight: 800; }
   .hint { font-size: 13px !important; opacity: .7 !important; }
-  @media (max-width: 520px) { .cars { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 340px; } .car canvas { max-width: 110px; } }
+  @media (max-width: 520px) { .cars { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .car { padding: 2px 2px 6px; border-radius: 12px; } .car b { font-size: 13px; } }
   @media (orientation: landscape) and (max-height: 500px) {
     #dm { top: calc(env(safe-area-inset-top, 0px) + 70px); height: 120px; }
     #pos { font-size: 34px; } #speed b { font-size: 28px; } #boostBtn { min-height: 48px; }
-    .cars { max-width: 560px; } .car canvas { max-width: 92px; } .car small { display: none; }
+    .cars { max-width: 560px; } .car canvas { max-width: 64px; } .car b { font-size: 13px; }
   }
 </style>
 </head>
@@ -175,8 +176,16 @@
   const CARS = [
     { id: 'tub', n: '浴缸', d: '稳，泡泡多', acc: .5, top: 1, steer: 1, gift: 1, bt: 1 },
     { id: 'cart', n: '购物车', d: '起步快、转得灵，跑不太快', acc: .78, top: .94, steer: 1.28, gift: 1, bt: 1 },
-    { id: 'sofa', n: '沙发', d: '最快，转弯像搬家', acc: .42, top: 1.07, steer: .8, gift: 1, bt: 1 },
+    { id: 'sofa', n: '沙发', d: '很快，转弯像搬家', acc: .42, top: 1.07, steer: .8, gift: 1, bt: 1 },
     { id: 'tree', n: '圣诞树', d: '礼物攒得快，加速更久', acc: .5, top: .97, steer: 1, gift: 1.5, bt: 1.4 },
+    { id: 'toilet', n: '马桶', d: '加速就是冲水，一冲冲很久', acc: .55, top: .99, steer: 1.02, gift: 1.05, bt: 1.35 },
+    { id: 'fish', n: '咸鱼', d: '横着开，翻身全靠捡礼物', acc: .6, top: .95, steer: 1.12, gift: 1.4, bt: 1.1 },
+    { id: 'chair', n: '电竞椅', d: '转得最灵，带滚轮', acc: .66, top: .96, steer: 1.32, gift: 1, bt: 1 },
+    { id: 'melon', n: '半个西瓜', d: '滚起来很快，就是不好拐', acc: .46, top: 1.05, steer: .84, gift: 1, bt: 1.05 },
+    { id: 'cooker', n: '电饭煲', d: '起步要先煮一会儿，熟了最快', acc: .34, top: 1.08, steer: .9, gift: 1, bt: 1 },
+    { id: 'case', n: '行李箱', d: '起步快，说走就走', acc: .76, top: .95, steer: 1.15, gift: 1.1, bt: 1 },
+    { id: 'bed', n: '床', d: '躺着开，加速也躺着', acc: .48, top: 1, steer: .95, gift: 1.2, bt: 1.3 },
+    { id: 'goose', n: '大白鹅', d: '各项都不错，就是爱叫', acc: .62, top: 1.01, steer: 1.08, gift: .95, bt: 1 },
   ];
   const RIVALS = [
     { n: '雪人', who: 'snowman', car: 'fridge', col: '#dff3ff', f: .8 },
@@ -280,8 +289,10 @@
   let W = 0, H = 0, DPR = 1, Y0 = 0, K = 1, camH = 1000, pZ = 800; const depth = 1 / Math.tan(50 * Math.PI / 180);
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-    const port = H > W * 1.05; Y0 = H * (port ? .47 : .5); K = H * (port ? .82 : .87) - Y0;
-    camH = clamp(2 * RW * K / (W * (port ? 1.55 : 1.05)), 450, 3200); pZ = camH * depth; DRAW = W * H > 1.6e6 ? 240 : 200;
+    // 地平线放高些，路面多占点画面；路宽（也就是车的大小）同时受屏幕宽和高限制，宽屏上车不会大到挡住路
+    const port = H > W * 1.05; Y0 = H * (port ? .45 : .4); K = H * (port ? .84 : .9) - Y0;
+    const half = Math.min(W * (port ? .775 : .525), H * .36);
+    camH = clamp(RW * K / half, 450, 3600); pZ = camH * depth; DRAW = W * H > 1.6e6 ? 240 : 200;
   }
   function proj(p, cx, cy, cz) { const c = p.camera, s = p.screen; c.y = p.world.y - cy; c.z = p.world.z - cz; s.scale = depth / c.z; s.x = W / 2 + s.scale * -cx * K; s.y = Y0 - s.scale * c.y * K; s.w = s.scale * RW * K; }
 
@@ -475,6 +486,7 @@
   const circ = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
   const poly = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); };
   const fill = c => { g.fillStyle = c; g.fill(); };
+  const tx = (t, x, y, sz, c, al = 'center') => { g.save(); g.scale(.01, .01); g.fillStyle = c; g.font = `900 ${sz * 100}px "PingFang SC","Microsoft YaHei",sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(t, x * 100, y * 100); g.restore(); };
   function cubeGuy(x, y, w, c) { // 「万物皆方块」时，所有东西都长这样
     g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x - w * .45, y - w * .06, w * .9, w * .1);
     g.fillStyle = c; g.fillRect(x - w * .4, y - w * .82, w * .8, w * .8); g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(x + w * .2, y - w * .82, w * .2, w * .8);
@@ -540,6 +552,89 @@
       for (const [x, y, c] of orn) { circ(x, y, .045); fill(c); }
       const sp = .12, sx = 0, sy = -1.4; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? sp * .45 : sp; g.lineTo(sx + Math.cos(a) * rad, sy + Math.sin(a) * rad); } g.closePath(); fill('#ffd23f');
       hy = -.6; hr = .18; hd();
+      return;
+    }
+    if (kind === 'toilet') {
+      wheels(-.14, .14); hy = -.92;
+      rr(-.4, -1.32, .8, .5, .08); fill('#ffffff'); g.strokeStyle = '#c4cbe8'; g.lineWidth = .025; g.stroke(); rr(-.44, -1.38, .88, .1, .05); fill('#eef1fb'); g.stroke();
+      rr(.2, -1.24, .14, .05, .025); fill('#b8c0d8');
+      hd();
+      g.beginPath(); g.ellipse(0, -.58, .5, .16, 0, 0, TAU); fill('#ffffff'); g.stroke(); g.beginPath(); g.ellipse(0, -.58, .34, .09, 0, 0, TAU); fill('#bfe6ff');
+      poly(-.46, -.54, .46, -.54, .3, -.14, -.3, -.14); fill('#ffffff'); g.stroke(); rr(-.34, -.2, .68, .08, .04); fill('#eef1fb');
+      circ(.6, -.72, .11); fill('#ffffff'); g.stroke(); circ(.6, -.72, .035); fill('#c4cbe8'); g.fillStyle = '#ffffff'; g.fillRect(.6, -.61, .12, .22 + Math.sin(now * 4) * .03);
+      if (flame) { g.fillStyle = 'rgba(120,200,255,.8)'; for (let i = 0; i < 4; i++) { circ(-.3 + i * .2, -.66 - Math.abs(Math.sin(now * 12 + i)) * .12, .05); g.fill(); } }
+      return;
+    }
+    if (kind === 'fish') {
+      for (const s of [-1, 1]) { circ(s * .36, -.08, .08); fill('#1d1b2c'); } rr(-.5, -.2, 1, .07, .035); fill('#9b5b2f');
+      const wag = Math.sin(now * 5) * .04; hy = -.86; hd();
+      poly(.38, -.46, .66, -.72 + wag, .6, -.46, .66, -.2 - wag); fill('#8aa2b8');
+      g.beginPath(); g.ellipse(-.06, -.46, .5, .24, 0, 0, TAU); fill('#a9bfd2'); g.beginPath(); g.ellipse(-.06, -.4, .44, .12, 0, 0, Math.PI); fill('#dbe6ee');
+      poly(-.1, -.68, .18, -.82, .22, -.66); fill('#8aa2b8');
+      g.strokeStyle = '#1b1530'; g.lineWidth = .035; g.beginPath(); g.moveTo(-.44, -.56); g.lineTo(-.34, -.46); g.moveTo(-.44, -.46); g.lineTo(-.34, -.56); g.stroke();
+      g.beginPath(); g.moveTo(-.56, -.38); g.lineTo(-.46, -.36); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.75)'; for (const [x, y] of [[.05, -.55], [.2, -.48], [-.1, -.5], [.12, -.6]]) { circ(x, y, .022); g.fill(); }
+      return;
+    }
+    if (kind === 'chair') {
+      g.strokeStyle = '#2a2838'; g.lineWidth = .06; g.beginPath(); for (const a of [-.5, -.22, .22, .5]) { g.moveTo(0, -.2); g.lineTo(a, -.08); } g.stroke();
+      for (const a of [-.5, -.22, .22, .5]) { circ(a, -.06, .055); fill('#1d1b2c'); }
+      g.fillStyle = '#4a4860'; g.fillRect(-.04, -.42, .08, .24);
+      const sp = Math.sin(now * 2) * .04; rr(-.36, -1.42, .72, .9, .16); fill('#1f1d2e'); g.fillStyle = col || '#ff2e63'; g.fillRect(-.24, -1.36, .08, .8); g.fillRect(.16, -1.36, .08, .8);
+      rr(-.2, -1.34, .4, .14, .06); fill('#2e2c42'); tx('RGB', 0, -1.27, .08, '#ff2e63');
+      hy = -.84 + sp * 0; hd();
+      rr(-.44, -.54, .88, .16, .07); fill('#2a2838'); for (const s of [-1, 1]) { g.fillStyle = '#4a4860'; g.fillRect(s * .46 - .03, -.74, .06, .22); rr(s * .46 - .1, -.8, .2, .07, .035); fill('#1f1d2e'); }
+      g.strokeStyle = `hsl(${now * 160 % 360},90%,65%)`; g.lineWidth = .03; g.beginPath(); g.moveTo(-.42, -.4); g.lineTo(.42, -.4); g.stroke();
+      return;
+    }
+    if (kind === 'melon') {
+      for (const s of [-1, 1]) { circ(s * .34, -.08, .08); fill('#1d1b2c'); }
+      g.beginPath(); g.ellipse(0, -.7, .58, .14, 0, 0, TAU); fill('#ff4d6d'); g.fillStyle = '#1b1530'; for (const [x, y] of [[-.3, -.72], [-.1, -.66], [.2, -.73], [.36, -.68], [.05, -.76]]) { g.beginPath(); g.ellipse(x, y, .018, .03, .4, 0, TAU); g.fill(); }
+      hy = -.92; hd();
+      g.beginPath(); g.moveTo(-.6, -.7); g.bezierCurveTo(-.6, -.1, .6, -.1, .6, -.7); g.closePath(); fill('#2e9e4f');
+      g.save(); g.clip(); g.strokeStyle = '#17663a'; g.lineWidth = .07; g.beginPath(); for (const x of [-.4, -.13, .14, .41]) { g.moveTo(x, -.75); g.bezierCurveTo(x + .08, -.5, x - .08, -.35, x * .4, -.1); } g.stroke(); g.restore();
+      g.beginPath(); g.ellipse(0, -.7, .6, .05, 0, 0, Math.PI); g.lineWidth = .04; g.strokeStyle = '#f4ffe8'; g.stroke();
+      return;
+    }
+    if (kind === 'cooker') {
+      wheels(-.14, .14); hy = -1;
+      g.beginPath(); g.ellipse(0, -.82, .4, .1, 0, 0, TAU); fill('#3a3550');
+      hd();
+      rr(-.5, -.86, 1, .74, .24); fill('#fff4f7'); g.strokeStyle = '#e4c8d2'; g.lineWidth = .025; g.stroke();
+      rr(-.22, -.6, .44, .2, .05); fill('#2a2838'); tx(Math.floor(now) % 2 ? '煮饭中' : '88:88', 0, -.5, .1, '#5ef0d8');
+      for (const [x, c] of [[-.15, '#ff4d6d'], [0, '#ffd23f'], [.15, '#5ec8ff']]) { circ(x, -.28, .04); fill(c); }
+      g.save(); g.translate(.06, hy - .26); g.rotate(-.35 + Math.sin(now * 6) * .08); g.beginPath(); g.ellipse(0, 0, .3, .1, 0, Math.PI, TAU); fill('#ffe0ea'); g.stroke(); rr(-.06, -.14, .12, .06, .03); fill('#e4c8d2'); g.restore();
+      g.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 3; i++) { const t = (now * .7 + i / 3) % 1; circ(-.32 + Math.sin(t * 9 + i) * .05, -.9 - t * .5, .04 + t * .05); g.fill(); }
+      return;
+    }
+    if (kind === 'case') {
+      for (const s of [-1, 1]) { circ(s * .3, -.06, .06); fill('#1d1b2c'); }
+      g.strokeStyle = '#8a8fa8'; g.lineWidth = .04; g.beginPath(); g.moveTo(-.16, -1.04); g.lineTo(-.16, -1.32); g.lineTo(.16, -1.32); g.lineTo(.16, -1.04); g.stroke();
+      hy = -1.18; hd();
+      rr(-.4, -1.06, .8, .96, .1); fill(col || '#ff9f1c'); g.fillStyle = 'rgba(0,0,0,.12)'; for (const x of [-.24, -.08, .08, .24]) g.fillRect(x - .015, -1, .03, .84);
+      for (const [x, y, r, c] of [[-.2, -.78, .1, '#5ec8ff'], [.18, -.5, .12, '#ff4d8d'], [-.12, -.36, .07, '#7b5cff']]) { circ(x, y, r); fill(c); }
+      g.save(); g.translate(.14, -.86); g.rotate(.2); rr(-.12, -.07, .24, .14, .03); fill('#ffffff'); tx('北极', 0, 0, .07, '#1b1530'); g.restore();
+      return;
+    }
+    if (kind === 'bed') {
+      for (const s of [-1, 1]) { circ(s * .44, -.07, .07); fill('#1d1b2c'); }
+      rr(-.56, -1.12, 1.12, .6, .14); fill('#a8693a'); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(-.5, -1.02, 1, .04);
+      rr(-.36, -.9, .72, .24, .1); fill('#ffffff');
+      hy = -.74; hr = .2; hd();
+      rr(-.6, -.62, 1.2, .38, .12); fill(col || '#5ec8ff'); g.fillStyle = 'rgba(255,255,255,.4)'; for (let i = 0; i < 5; i++) { circ(-.44 + i * .22, -.46, .045); g.fill(); }
+      rr(-.62, -.34, 1.24, .24, .06); fill('#8a5230');
+      for (let i = 0; i < 3; i++) { const t = (now * .5 + i / 3) % 1; g.globalAlpha = 1 - t; tx('Z', .3 + t * .25, -1.1 - t * .4, .1 + t * .08, '#ffffff'); } g.globalAlpha = 1;
+      return;
+    }
+    if (kind === 'goose') {
+      const pd = Math.sin(now * 14); for (const s of [-1, 1]) { const f = s * pd * .05; poly(s * .26 - .12, -.14 + f, s * .26 + .12, -.14 + f, s * .26, -.02 + f); fill('#ff9f1c'); }
+      g.strokeStyle = '#ffffff'; g.lineWidth = .16; g.beginPath(); g.moveTo(0, -.7); g.quadraticCurveTo(.05, -1.25, .2, -1.42); g.stroke();
+      circ(.22, -1.48, .13); fill('#ffffff'); poly(.3, -1.53, .5, -1.48, .3, -1.42); fill('#ff9f1c'); circ(.31, -1.58, .045); fill('#ff9f1c'); circ(.21, -1.52, .025); fill('#1b1530');
+      if (Math.sin(now * 1.3) > .85) tx('嘎！', .52, -1.6, .16, '#ffffff', 'left');
+      hy = -.96; hd();
+      g.beginPath(); g.ellipse(0, -.48, .56, .38, 0, 0, TAU); fill('#ffffff'); g.strokeStyle = '#dfe4f0'; g.lineWidth = .03;
+      for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * .38, -.5, .18, .26, s * .3, 0, TAU); g.stroke(); }
+      poly(-.1, -.16, .1, -.16, 0, -.04); fill('#f1f3fa');
       return;
     }
     if (kind === 'fridge') {
@@ -705,10 +800,10 @@
   function chooseCar(i) {
     carIdx = (i + CARS.length) % CARS.length; store.set('xmas-kart-car', carIdx); if (G) G.P.car = CARS[carIdx].id;
     panel.querySelectorAll('.car').forEach((b, k) => { b.classList.toggle('on', k === carIdx); b.setAttribute('aria-pressed', k === carIdx); });
-    const c = CARS[carIdx], st = $('stats'); if (st) st.innerHTML = [['极速', (c.top - .88) / .2], ['起步', c.acc / .8], ['转向', c.steer / 1.3], ['礼物', c.gift / 1.5]].map(([n, v]) => `<span>${n}</span><i style="--v:${Math.round(clamp(v, .1, 1) * 100)}%"></i>`).join('');
+    const c = CARS[carIdx], st = $('stats'), cd = $('cdesc'); if (cd) cd.textContent = `${c.n}：${c.d}`; if (st) st.innerHTML = [['极速', (c.top - .88) / .2], ['起步', c.acc / .8], ['转向', c.steer / 1.3], ['礼物', c.gift / 1.5]].map(([n, v]) => `<span>${n}</span><i style="--v:${Math.round(clamp(v, .1, 1) * 100)}%"></i>`).join('');
   }
   function previews() {
-    panel.querySelectorAll('.car canvas').forEach((c, i) => { const d = Math.min(window.devicePixelRatio || 1, 2); c.width = 160 * d; c.height = 120 * d; g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); drawCar(80, 108, 92, CARS[i].id, null, 'me'); });
+    panel.querySelectorAll('.car canvas').forEach((c, i) => { const d = Math.min(window.devicePixelRatio || 1, 2); c.width = 160 * d; c.height = 120 * d; g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); drawCar(80, 113, 68, CARS[i].id, null, 'me'); });
     g = ctx0;
   }
   function showMenu() {
@@ -716,7 +811,8 @@
     const best = store.get('xmas-kart-best', 0), br = store.get('xmas-kart-rank', 0);
     panel.innerHTML = `<h1 class="logo">${[...'抽象赛车'].map((c, i) => `<span style="--r:${[-8, 6, -4, 9][i]}deg;--c:${['#ffd54a', '#ff7ab6', '#5ef0d8', '#b69cff'][i]};--d:${-i * .3}s">${c}</span>`).join('')}</h1>
       <p class="sub">圣诞特别版 · 规则仅供参考</p>
-      <div class="cars">${CARS.map((c, i) => `<button class="car" data-car="${i}"><canvas width="160" height="120" aria-hidden="true"></canvas><b>${c.n}</b><small>${c.d}</small></button>`).join('')}</div>
+      <div class="cars">${CARS.map((c, i) => `<button class="car" data-car="${i}"><canvas width="160" height="120" aria-hidden="true"></canvas><b>${c.n}</b></button>`).join('')}</div>
+      <p class="cdesc" id="cdesc"></p>
       <div class="stats" id="stats"></div>
       <div class="btns"><button class="btn" data-act="start">开始比赛</button><a class="btn alt" href="index.html">选游戏</a></div>
       ${best ? `<p>最快 ${fmt(best)} · 最好名次 第 ${br} 名</p>` : ''}
