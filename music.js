@@ -32,7 +32,7 @@
   const db = () => new Promise((ok, no) => { const r = indexedDB.open('xmas-music', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   async function own(blob) { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('kv', blob ? 'readwrite' : 'readonly'), s = t.objectStore('kv'), r = blob ? s.put(blob, 'own') : s.get('own'); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }); }
   const dropEl = () => { if (el) { el.pause(); URL.revokeObjectURL(el.src); el = null; } };
-  const useEl = blob => { dropEl(); el = new Audio(URL.createObjectURL(blob)); el.loop = true; el.volume = .8; };
+  const useEl = blob => { dropEl(); el = new Audio(URL.createObjectURL(blob)); el.loop = true; el.volume = .8; el.playbackRate = rate; };
 
   // ---- 合成 ----
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -47,24 +47,39 @@
     return ac;
   }
   function note(f, t, dur, vol, type, wet) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0004, t + dur); o.connect(g); g.connect(out); if (wet) g.connect(rev); o.start(t); o.stop(t + dur + .02); live.add(o); o.onended = () => live.delete(o); }
-  function play(i, t0) {
-    const s = SONGS[i], b = 60 / s.b; let t = t0, u = t0;
-    for (let k = 0; k < s.m.length; k += 2) { const m = s.m[k], d = s.m[k + 1]; if (m) { const L = Math.max(1.1, d * b * 1.6); note(hz(m), t, L, .20, 'sine', 1); note(hz(m + 12), t, L * .6, .07, 'sine', 1); note(hz(m) * 4.02, t, .22, .025, 'sine', 0); } t += d * b; }
-    for (let k = 0; k < s.c.length; k += 2) { const m = s.c[k], d = s.c[k + 1]; if (m) { note(hz(m), u, d * b * 1.1, .13, 'triangle', 0); const A = [12, 19, 24, 19]; for (let q = 0; q * .5 < d; q++) note(hz(m + A[q % 4]), u + q * .5 * b, .8, .035, 'sine', 1); } u += d * b; }
-    end = Math.max(t, u) + b;
+  // 每首歌先展开成按拍子排好的音符表，播放时只往前排一小段，这样中途能改速度
+  const EV = SONGS.map(s => {
+    const ev = []; let t = 0, u = 0;
+    for (let k = 0; k < s.m.length; k += 2) { const m = s.m[k], d = s.m[k + 1]; if (m) ev.push({ at: t, m, d, mel: 1 }); t += d; }
+    for (let k = 0; k < s.c.length; k += 2) { const m = s.c[k], d = s.c[k + 1]; if (m) { ev.push({ at: u, m, d }); const A = [12, 19, 24, 19]; for (let q = 0; q * .5 < d; q++) ev.push({ at: u + q * .5, m: m + A[q % 4], arp: 1 }); } u += d; }
+    ev.sort((a, b) => a.at - b.at); ev.len = Math.max(t, u) + 1; return ev;
+  });
+  let rate = 1, song = null; // song：正在放的歌、排到第几个音、拍子和时间的对应关系
+  const timeAt = b => song.t0 + (b - song.b0) * 60 / SONGS[song.i].b / rate;
+  function play(i, t0) { song = { i, k: 0, b0: 0, t0, done: 0 }; feed(); }
+  function feed() { // 把接下来约 0.6 秒的音符排进去
+    if (!song) return; const ev = EV[song.i], spb = 60 / SONGS[song.i].b / rate, horizon = ac.currentTime + .6;
+    while (song.k < ev.length && timeAt(ev[song.k].at) < horizon) {
+      const e = ev[song.k++], t = Math.max(timeAt(e.at), ac.currentTime);
+      if (e.mel) { const L = Math.max(1.1, e.d * spb * 1.6); note(hz(e.m), t, L, .20, 'sine', 1); note(hz(e.m + 12), t, L * .6, .07, 'sine', 1); note(hz(e.m) * 4.02, t, .22, .025, 'sine', 0); }
+      else if (e.arp) note(hz(e.m), t, .8, .035, 'sine', 1); else note(hz(e.m), t, e.d * spb * 1.1, .13, 'triangle', 0);
+      song.done = e.at;
+    }
+    end = timeAt(ev.len);
   }
-  const cut = () => { live.forEach(o => { try { o.stop(); } catch (e) {} }); live.clear(); end = 0; };
+  const cut = () => { live.forEach(o => { try { o.stop(); } catch (e) {} }); live.clear(); end = 0; song = null; };
   const pickNow = () => force !== null ? force : typeof track === 'number' ? track : def;
   let fresh = true; // 换了页面或曲目后，从头开始选
   function tick() {
     if (!touched || !music || document.hidden) return;
     if (track === 'own' && force === null) { if (el && el.paused) el.play().catch(() => {}); if (el) return; }
     if (!ac || ac.state !== 'running') return;
+    if (song && song.k < EV[song.i].length) return feed(); // 这首还没排完，接着排
     if (end < ac.currentTime + .05) end = ac.currentTime + .15; else if (end - ac.currentTime > .6) return;
     if (fresh || loop || force !== null || typeof track === 'number') cur = pickNow(); else cur = ROTATE[(ROTATE.indexOf(cur) + 1) % ROTATE.length];
     fresh = false; play(cur, end); tell();
   }
-  setInterval(tick, 200);
+  setInterval(tick, 100);
   function restart() { cut(); fresh = true; if (el) el.pause(); cur = pickNow(); if (track === 'own' && !el) own().then(b => { if (b && track === 'own') { useEl(b); tick(); } else if (!b && track === 'own') { XM.setTrack('auto'); } }).catch(() => {}); tick(); }
 
   const XM = window.XM = {
@@ -80,6 +95,13 @@
     next() { const seq = ['auto', ...SONGS.keys(), ...(ownName ? ['own'] : [])]; XM.setTrack(seq[(seq.indexOf(track) + 1) % seq.length]); },
     async setOwn(file) { await new Promise((ok, no) => { const a = new Audio(), u = URL.createObjectURL(file); a.onloadedmetadata = () => { URL.revokeObjectURL(u); ok(); }; a.onerror = () => { URL.revokeObjectURL(u); no(new Error('format')); }; a.src = u; }); let kept = true; try { await own(file); } catch (e) { kept = false; } ownName = file.name.replace(/\.[^.]+$/, '').slice(0, 40); put('xmas-own-name', kept ? ownName : ''); useEl(file); if (!music) XM.setMusic(true); track = 'own'; force = null; put('xmas-track', kept ? 'own' : 'auto'); cut(); tick(); tell(); return kept; },
     on(f) { subs.add(f); f(); }, wake,
+    // 播放速度，1 是原速；游戏可以跟着自己的节奏调，已经排好的音不变，后面的按新速度排
+    setRate(r) {
+      r = Math.max(.5, Math.min(2, +r || 1)); if (Math.abs(r - rate) < .004) return;
+      if (song && ac) { const b = Math.max(song.done, song.b0 + (ac.currentTime - song.t0) * SONGS[song.i].b / 60 * rate); song.t0 = timeAt(b); song.b0 = b; }
+      rate = r; if (el) el.playbackRate = r; if (song && ac) end = timeAt(EV[song.i].len);
+    },
+    get rate() { return rate; },
   };
   function apply() { if (out) { out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(music ? VOL : 0, ac.currentTime, .06); } if (el) music && touched && !document.hidden ? el.play().catch(() => {}) : el.pause(); if (music) tick(); tell(); }
   function wake() { const b = blocked; touched = true; blocked = false; ctx(); if (track === 'own' && !el) restart(); if (b) tell(); }

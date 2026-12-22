@@ -298,6 +298,62 @@
     treeFrost: [2.2, 4, g => conifer(g, 2.2, 4, 6, '#27648c', '#86cdea', .7, 6, '#e4f7ff')],
     treeBirch: [2.4, 4, birch], treeRowan: [2.8, 3.2, g => rowan(g, true)], treePuff: [2.8, 3.2, g => rowan(g, false)], treeLit: [2.6, 3.8, litTree],
   };
+  // ---------- 企鹅 ----------
+  function penguinStand(g, scarf, wave) { // 站着看热闹，1.2 × 1.4，脚底 1.36
+    const ink = '#1c2333', dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); }, oval = (x, y, rx, ry, a, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 6.283); g.fill(); };
+    oval(.43, 1.33, .13, .055, -.15, '#e8872a'); oval(.77, 1.33, .13, .055, .15, '#e8872a');
+    oval(.2, .86, .085, .27, .3, ink); g.save(); g.translate(.93, .62); g.rotate(wave ? -2.1 : -.3); oval(0, .22, .085, .27, 0, ink); g.restore(); // 翅膀，挥手的那只举起来
+    const b = g.createLinearGradient(.2, 0, 1, 0); b.addColorStop(0, '#2f3a52'); b.addColorStop(1, '#141a27'); g.fillStyle = b;
+    g.beginPath(); g.moveTo(.6, .12); g.bezierCurveTo(.92, .12, 1.02, .5, .98, .84); g.bezierCurveTo(.95, 1.18, .8, 1.32, .6, 1.32); g.bezierCurveTo(.4, 1.32, .25, 1.18, .22, .84); g.bezierCurveTo(.18, .5, .28, .12, .6, .12); g.fill();
+    const w = g.createRadialGradient(.55, .8, .05, .6, .9, .4); w.addColorStop(0, '#ffffff'); w.addColorStop(1, '#d6e2ef'); g.fillStyle = w;
+    g.beginPath(); g.moveTo(.6, .5); g.bezierCurveTo(.82, .5, .86, .8, .84, 1); g.bezierCurveTo(.82, 1.22, .72, 1.28, .6, 1.28); g.bezierCurveTo(.48, 1.28, .38, 1.22, .36, 1); g.bezierCurveTo(.34, .8, .38, .5, .6, .5); g.fill();
+    g.globalAlpha = .55; oval(.4, .5, .05, .1, .5, '#ffc93a'); oval(.8, .5, .05, .1, -.5, '#ffc93a'); g.globalAlpha = 1; // 脖子两侧淡淡的黄斑
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(.6, .44); g.bezierCurveTo(.5, .44, .38, .38, .4, .28); g.bezierCurveTo(.42, .2, .52, .22, .6, .3); g.bezierCurveTo(.68, .22, .78, .2, .8, .28); g.bezierCurveTo(.82, .38, .7, .44, .6, .44); g.fill();
+    for (const x of [.51, .69]) { dot(x, .3, .042, ink); dot(x + .012, .287, .014, '#fff'); } dot(.44, .37, .04, 'rgba(255,140,150,.55)'); dot(.76, .37, .04, 'rgba(255,140,150,.55)');
+    g.fillStyle = '#f29a2e'; g.beginPath(); g.moveTo(.54, .37); g.lineTo(.66, .37); g.lineTo(.6, .46); g.closePath(); g.fill();
+    if (scarf) { g.lineCap = 'round'; g.strokeStyle = '#c8202f'; g.lineWidth = .1; g.beginPath(); g.moveTo(.32, .55); g.quadraticCurveTo(.6, .66, .88, .55); g.stroke(); g.strokeStyle = '#e53a48'; g.lineWidth = .07; g.stroke(); g.fillStyle = '#d62839'; g.beginPath(); g.moveTo(.74, .58); g.lineTo(.86, .86); g.lineTo(.74, .88); g.lineTo(.66, .6); g.fill(); g.fillStyle = '#fff'; g.fillRect(.73, .7, .1, .035); }
+  }
+  function penguinSlide(g, k) { // 趴在冰上往前滑的背影，1.7 × 1，k 是动作进度
+    const a = Math.sin(k * 6.283), ink = '#1c2333', oval = (x, y, rx, ry, r, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, r, 0, 6.283); g.fill(); };
+    oval(.85, .92, .55, .07, 0, 'rgba(255,255,255,.7)');
+    for (const s of [-1, 1]) { g.save(); g.translate(.85 + s * .32, .66); g.rotate(s * (1.25 + a * .25)); oval(0, -.24, .08, .26, 0, ink); oval(s * -.02, -.22, .04, .2, 0, '#55607a'); g.restore(); } // 张开的翅膀
+    for (const s of [-1, 1]) { const kick = s * a; g.save(); g.translate(.85 + s * .12, .86); g.rotate(s * .25 + kick * .35); oval(0, .06, .07, .12, 0, '#e8872a'); g.restore(); } // 往后蹬的脚
+    const b = g.createRadialGradient(.78, .48, .05, .85, .6, .5); b.addColorStop(0, '#3a4864'); b.addColorStop(1, '#141a27'); g.fillStyle = b;
+    g.beginPath(); g.moveTo(.85, .2); g.bezierCurveTo(1.18, .22, 1.24, .62, 1.12, .8); g.bezierCurveTo(1.02, .92, .68, .92, .58, .8); g.bezierCurveTo(.46, .62, .52, .22, .85, .2); g.fill();
+    for (const s of [-1, 1]) oval(.85 + s * .3, .74, .07, .13, s * .5, '#e3ecf6'); // 两侧露出的白肚皮
+    oval(.85, .22, .15, .13, 0, ink); oval(.85, .86, .2, .07, 0, '#e9f1fa'); // 头在前面，肚皮贴着冰面
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(.76, .44, .08, .18, -.2, 0, 6.283); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 5; i++) { const x = .85 + (i - 2) * .16 + a * .03, y = .93 - hash(i + Math.round(k * 4)) * .1; g.beginPath(); g.arc(x, y, .03 + hash(i) * .03, 0, 6.283); g.fill(); } // 溅起的冰渣
+  }
+
+  // ---------- 雪人 ----------
+  function snowman(g, hat) { // 2 × 2.3，脚底 2.26；hat 0 礼帽、1 毛线帽、2 小水桶
+    const ball = (x, y, r) => { const l = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r * 1.05); l.addColorStop(0, '#ffffff'); l.addColorStop(.7, '#eaf2fb'); l.addColorStop(1, '#b8cde4'); g.fillStyle = l; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); };
+    const coal = (x, y, r) => { g.fillStyle = '#25262d'; g.beginPath(); g.ellipse(x, y, r, r * .9, .3, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x - r * .3, y - r * .3, r * .3, 0, 6.283); g.fill(); };
+    g.fillStyle = '#dfeaf6'; g.beginPath(); g.ellipse(1, 2.2, .62, .1, 0, 0, 6.283); g.fill();
+    g.lineCap = 'round'; g.strokeStyle = '#6b4a30'; // 树枝手臂
+    for (const [w, d] of [[.07, 'M.72 1.28Q.45 1.12 .2 .82M1.28 1.28Q1.55 1.1 1.82 .9'], [.04, 'M.34 .98L.14 .96M.3 .94L.26 .72M1.66 1.02L1.86 1.06M1.7 .98L1.72 .76']]) { g.lineWidth = w; g.stroke(new Path2D(d)); }
+    if (hat === 1) { g.fillStyle = '#c8202f'; g.beginPath(); g.ellipse(1.84, .87, .09, .11, .4, 0, 6.283); g.fill(); g.beginPath(); g.ellipse(1.78, .82, .04, .06, -.3, 0, 6.283); g.fill(); } // 一只手戴着手套
+    ball(1, 1.78, .46); ball(1, 1.18, .34); ball(1, .68, .27);
+    for (const y of [1.06, 1.22, 1.38, 1.62]) coal(1, y, .04);
+    coal(.91, .62, .036); coal(1.09, .62, .036); for (let i = 0; i < 5; i++) { const a = .55 + i * .5; coal(1 + Math.cos(Math.PI * a / 3 + .35) * .13, .74 + Math.sin(Math.PI * a / 3 + .35) * .05, .02); }
+    g.fillStyle = '#f07c1e'; g.beginPath(); g.moveTo(.99, .64); g.lineTo(1.32, .7); g.lineTo(.99, .72); g.closePath(); g.fill(); g.strokeStyle = 'rgba(150,70,10,.6)'; g.lineWidth = .015; g.beginPath(); g.moveTo(1.08, .66); g.lineTo(1.08, .715); g.moveTo(1.17, .675); g.lineTo(1.17, .71); g.stroke();
+    // 围巾
+    const sc = ['#c8202f', '#2f8f57', '#3b6fc4'][hat], lt = ['#ff6070', '#5cc985', '#7aa8ff'][hat];
+    g.strokeStyle = sc; g.lineWidth = .13; g.beginPath(); g.moveTo(.76, .9); g.quadraticCurveTo(1, 1, 1.24, .9); g.stroke(); g.strokeStyle = lt; g.lineWidth = .04; g.setLineDash([.06, .08]); g.stroke(); g.setLineDash([]);
+    g.fillStyle = sc; g.beginPath(); g.moveTo(1.1, .95); g.quadraticCurveTo(1.2, 1.15, 1.16, 1.32); g.lineTo(1.3, 1.3); g.quadraticCurveTo(1.3, 1.1, 1.2, .93); g.fill(); g.fillStyle = lt; g.fillRect(1.17, 1.12, .12, .035); g.fillRect(1.165, 1.21, .13, .035);
+    g.strokeStyle = sc; g.lineWidth = .02; g.beginPath(); for (let i = 0; i < 4; i++) { g.moveTo(1.165 + i * .04, 1.32); g.lineTo(1.16 + i * .045, 1.38); } g.stroke();
+    if (hat === 0) { // 礼帽配冬青叶
+      g.fillStyle = '#22232b'; g.beginPath(); g.ellipse(1, .44, .3, .06, 0, 0, 6.283); g.fill(); g.fillRect(.81, .08, .38, .36); g.fillStyle = '#3a3c48'; g.fillRect(.81, .08, .1, .36); g.fillStyle = '#c8202f'; g.fillRect(.81, .33, .38, .07);
+      g.fillStyle = '#2f8f57'; g.beginPath(); g.ellipse(1.1, .33, .08, .035, -.5, 0, 6.283); g.ellipse(1.18, .33, .08, .035, .5, 0, 6.283); g.fill(); g.fillStyle = '#e02f3c'; g.beginPath(); g.arc(1.14, .35, .03, 0, 6.283); g.fill();
+    } else if (hat === 1) { // 毛线帽
+      g.fillStyle = '#2f8f57'; g.beginPath(); g.moveTo(.75, .52); g.quadraticCurveTo(.74, .2, 1, .18); g.quadraticCurveTo(1.26, .2, 1.25, .52); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(.76, .3, .48, .05); g.fillStyle = '#22764a'; g.fillRect(.74, .46, .52, .1);
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = .015; g.beginPath(); for (let x = .8; x < 1.24; x += .06) { g.moveTo(x, .47); g.lineTo(x, .55); } g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(1, .16, .08, 0, 6.283); g.fill();
+    } else { // 歪戴的小水桶
+      g.save(); g.translate(1, .44); g.rotate(-.2); const l = g.createLinearGradient(-.2, 0, .2, 0); l.addColorStop(0, '#8fb3d9'); l.addColorStop(.5, '#cfe2f5'); l.addColorStop(1, '#6a8fb8'); g.fillStyle = l; g.beginPath(); g.moveTo(-.24, 0); g.lineTo(-.17, -.32); g.lineTo(.17, -.32); g.lineTo(.24, 0); g.closePath(); g.fill();
+      g.fillStyle = '#5a7ca5'; g.fillRect(-.25, -.03, .5, .05); g.strokeStyle = '#5a7ca5'; g.lineWidth = .025; g.beginPath(); g.arc(0, -.12, .26, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, -.33, .19, .05, 0, 0, 6.283); g.fill(); g.restore();
+    }
+  }
   const BASE = {
     tree0: sprite(2.4, 3.4, 80, g => pine(g, '#14492f', '#2c7d50', 0)),
     tree1: sprite(2.4, 3.4, 80, g => pine(g, '#1a5148', '#358472', 1)),
@@ -379,9 +435,13 @@
       g.strokeStyle = '#8796ab'; g.lineWidth = .08; g.beginPath(); g.moveTo(1.02, 7); g.lineTo(1.02, .4); g.stroke(); g.fillStyle = '#fff'; g.fillRect(.1, .22, 2, .12);
       g.fillStyle = '#2f3a4a'; for (const x of [.2, 2]) { g.beginPath(); g.arc(x, .5, .12, 0, 6.283); g.fill(); }
     }),
-    snowman: emoji('⛄', 1.5), xtree: emoji('🎄', 3.4), deer: sprite(2.8, 2.6, 80, g => reindeer(g)), penguin: emoji('🐧', 1.15),
+     deer: sprite(2.8, 2.6, 80, g => reindeer(g)),
   };
   for (const [k, [w, h, f]] of Object.entries({ ...TREE_ART, ...HOME_ART })) BASE[k] = sprite(w, h, k.startsWith('home') ? 56 : 76, f);
+  for (let i = 0; i < 3; i++) BASE['snowman' + i] = sprite(2, 2.3, 80, g => snowman(g, i)); // 礼帽、毛线帽、小水桶
+  [[0, 0], [1, 0], [1, 1]].forEach(([s, w], i) => BASE['penguin' + i] = sprite(1.2, 1.4, 90, g => penguinStand(g, s, w))); // 第三张是挥着翅膀的
+  const SLIDE = 6; for (let i = 0; i < SLIDE; i++) BASE['penguinSlide' + i] = sprite(1.7, 1, 90, g => penguinSlide(g, i / SLIDE));
+  BASE.xtree = sprite(2.6, 3.8, 76, litTree); // 路边的圣诞树也用手绘的彩灯树
   const GALLOP = 10; for (let i = 0; i < GALLOP; i++) BASE['deer' + i] = sprite(2.8, 2.6, 80, g => reindeer(g, i / GALLOP)); // 奔跑的一圈动作
   const GLOWING = { cabin: .35, lamp: 0, igloo: .5, crystal: .35, xtree: .4, deer: .5, penguin: .45, snowman: .5, sign: .5, cane: .4 }; // 夜里不要染得太暗的东西
   const PICKS = { gift: emoji('🎁', .95), star: emoji('⭐', .95), candy: emoji('🍬', .95) };
@@ -393,7 +453,7 @@
   function spr(k) {
     const b = BASE[k]; if (!b) return null;
     const s = SP[k] || (SP[k] = { c: document.createElement('canvas'), m: document.createElement('canvas'), w: b.w, h: b.h }); if (s.key === tintKey) return s; s.key = tintKey;
-    s.c.width = b.c.width; s.c.height = b.c.height; const g = s.c.getContext('2d'), a = k.startsWith('deer') ? GLOWING.deer : k.startsWith('home') ? .35 : k === 'treeLit' ? .3 : k in GLOWING ? GLOWING[k] : 1;
+    s.c.width = b.c.width; s.c.height = b.c.height; const g = s.c.getContext('2d'), base = k.replace(/(Slide)?\d+$/, ''), a = base === 'deer' ? GLOWING.deer : k.startsWith('home') ? .35 : k === 'treeLit' ? .3 : base in GLOWING ? GLOWING[base] : 1;
     g.drawImage(b.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = theme.a * a; g.fillStyle = theme.tint; g.fillRect(0, 0, s.c.width, s.c.height);
     s.m.width = Math.ceil(s.c.width / 3); s.m.height = Math.ceil(s.c.height / 3); s.m.getContext('2d').drawImage(s.c, 0, 0, s.m.width, s.m.height); // 远处用三分之一大的小图
     return s;
@@ -401,7 +461,7 @@
 
   // ---------- 声音：开关和其他游戏共用 ----------
   // 背景音乐、开关和选曲都在 music.js 里，所有页面共用；万一没加载到，游戏照样能玩
-  const XM = window.XM || { music: false, sfx: true, label: '无', open() {}, on(f) { f(); }, setMusic() {}, setSfx(v) { this.sfx = v; }, next() {} };
+  const XM = window.XM || { music: false, sfx: true, label: '无', open() {}, on(f) { f(); }, setMusic() {}, setSfx(v) { this.sfx = v; }, next() {}, setRate() {} };
   let actx = null, sfxGain = null;
   let sfxOn = XM.sfx, musOn = XM.music;
   function audio() {
@@ -550,6 +610,8 @@
   }
   const put = (k, x, z, o) => {
     const it = { k, x, z, ...KIND[k], ...o };
+    if (k === 'snowman') it.s = 'snowman' + Math.floor(Math.random() * 3);
+    if (k === 'penguin' && !it.mv) { it.s = pick(['penguin0', 'penguin1']); it.wave = it.s === 'penguin1' && Math.random() < .6; it.flip = Math.random() < .5; }
     if (k === 'tree' || k === 'home') { it.s = species(k, z, it.side); if (it.side) { it.flip = Math.random() < .5; if (k === 'tree' && !it.size) it.size = rand(.82, 1.3); } }
     G.objs.push(it); return it;
   };
@@ -1019,9 +1081,12 @@
     } else if (o.k === 'deer') { // 路边的站着看，横穿雪道的在飞奔
       const c = o.on ? (t * 2.1 + Math.abs(o.x) * .13) % 1 : 0, p = spr(o.on ? 'deer' + Math.floor(c * GALLOP) : 'deer'), lift = o.on ? Math.max(0, Math.sin(c * 6.283 - 2.6)) * .34 : 0; shadow(o.x, z, .95, .2 - lift * .2);
       ctx.save(); ctx.translate(x, y - s * lift); if ((o.vx || -o.x) > 0) ctx.scale(-1, 1); if (o.on) ctx.rotate(Math.sin(c * 6.283 - 1.2) * .07); ctx.drawImage(p.w * s * DPR < p.m.width ? p.m : p.c, -p.w * s * .48, -p.h * s * .985, p.w * s, p.h * s); ctx.restore();
-    } else if (o.k === 'penguin') {
-      const p = spr('penguin'), run = o.on ? Math.abs(Math.sin(t * 9 + o.x)) : 0; shadow(o.x, z, p.w * .36);
-      ctx.save(); ctx.translate(x, y - s * run * .05); if (o.on) ctx.rotate(Math.sin(t * 7 + o.x) * .14); ctx.drawImage(p.c, -p.w * s / 2, -p.h * s * .93, p.w * s, p.h * s); ctx.restore();
+    } else if (o.k === 'penguin') { // 雪道上的趴着往前滑，路边的站着看，有的还挥翅膀
+      if (o.mv) { const p = spr('penguinSlide' + Math.floor(((t * 2.4 + Math.abs(o.x) * .37) % 1) * SLIDE)); shadow(o.x, z, .45, .16); ctx.drawImage(p.w * s * DPR < p.m.width ? p.m : p.c, x - p.w * s / 2, y - p.h * s * .93, p.w * s, p.h * s); }
+      else {
+        const p = spr(o.wave && Math.floor(t * 2.6 + o.z) % 2 ? 'penguin2' : o.s), hop = o.wave ? Math.abs(Math.sin(t * 5.2 + o.z)) * .06 : 0; shadow(o.x, z, .4, .16);
+        ctx.save(); ctx.translate(x, y - s * hop); if (o.flip) ctx.scale(-1, 1); ctx.drawImage(p.w * s * DPR < p.m.width ? p.m : p.c, -p.w * s / 2, -p.h * s * .975, p.w * s, p.h * s); ctx.restore();
+      }
     } else if (o.k === 'ramp') { // 坡面从近处的地面升到远处的边缘
       const z0 = Math.max(1.7, z - 2.6), w = 1.5, top = .95, A = [px(o.x - w, z0), py(0, z0)], B = [px(o.x + w, z0), py(0, z0)], C = [px(o.x + w, z), py(top, z)], D = [px(o.x - w, z), py(top, z)];
       poly([A, D, [px(o.x - w, z), y]], '#4f86c0'); poly([B, C, [px(o.x + w, z), y]], '#4f86c0'); poly([A, B, C, D], '#8fd0f5');
@@ -1067,7 +1132,7 @@
         ctx.globalAlpha = fade;
       }
       if (o.flip) { ctx.save(); ctx.translate(x * 2, 0); ctx.scale(-1, 1); } // 左右翻一下，同一种看着不重样
-      ctx.drawImage(p.w * q * DPR < p.m.width ? p.m : p.c, x - p.w * q / 2, y - p.h * q * (o.k === 'snowman' || o.k === 'xtree' ? .93 : .985), p.w * q, p.h * q);
+      ctx.drawImage(p.w * q * DPR < p.m.width ? p.m : p.c, x - p.w * q / 2, y - p.h * q * .985, p.w * q, p.h * q);
       if (o.flip) ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -1293,7 +1358,7 @@ g.fillStyle = c; for (const [x, y, s, w = 0] of list) { g.beginPath(); g.moveTo(
     ctx.globalAlpha = 1;
   }
 
-  let last = performance.now(), t = 0;
+  let last = performance.now(), t = 0, musRate = 1;
   function loop(now) {
     const gapT = now - last, real = clamp(gapT / 1000, 0, .05); last = now;
     if (state === 'play' && gapT < 120) { // 连续掉帧约两秒，就把清晰度降一档
@@ -1306,6 +1371,9 @@ g.fillStyle = c; for (const [x, y, s, w = 0] of list) { g.beginPath(); g.moveTo(
     // 镜头跟着坡度低头、抬头
     pitch += (clamp(slope(G.d + 5) * .8, -(HZ * .86) / F, .15) - pitch) * Math.min(1, dt * 3); gd = ht(G.d); HZp = HZ + pitch * F;
     shake = Math.max(0, shake - dt * 2.4);
+    // 背景音乐跟着雪橇的速度走：撞了会慢下来，加速、冲刺时越来越快；不在滑的时候回到原速
+    const beat = state === 'play' || state === 'caught' ? clamp(.62 + G.v * .0225, .72, 1.5) : 1; musRate += (beat - musRate) * Math.min(1, real * 2.2);
+    if (XM.setRate) XM.setRate(Math.round(musRate * 50) / 50);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.save(); if (shake > 0) ctx.translate(rand(-9, 9) * shake, rand(-9, 9) * shake);
     drawSky(t); drawWorld(t);
