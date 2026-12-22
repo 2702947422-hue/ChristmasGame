@@ -1004,7 +1004,7 @@ function buildDrive(id, opt) {
   for (let i = 0; i < 24; i++) for (const e of [-1, 1]) { const z = -i * 20 - 10; pole.add([e * 8.4, 0, z], [.07, 6.6, .07], Q0, [.1, .11, .13], [0, 0, 0], 0, SC); bulb.add([e * 7.9, 6.55, z], [.9, .16, .3], Q0, hex('ffd9a0'), [0, 0, 0], 1, SC); if (i < 8) for (const y of [4.6, 3.7]) sph.add([e * 8.75, y, z], [.62, .52, .62], Q0, hex('d81f1a'), hex('ffd257'), .42, SC); }
   for (let i = 0; i < 48; i++) if (Math.abs(((i * 10 + 40) % 80) - 40) > 9) for (const e of [-1, 1]) tree.add([e * 9.7, .12, -i * 10], [4.5 * r(.88, 1.1), 3.75 * r(.9, 1.1), 4.5 * r(.88, 1.1)], qAxis([0, 1, 0], r(3)), scl(hex('2f8450'), r(.8, 1.1)), [.72, .82, .90], 0, SC);
   const live = (k, g, m, cap) => { const b = s.live[k] = new Batch(g, m, cap); return b; }; live('ego', geo, 10, 1).ego = true; live('a', carGeo('yj', 1), 10, 8); live('b', carGeo('m3h', 1), 10, 8); live('aF', carGeo('yj', 2), 10, 8); live('bF', carGeo('m3h', 2), 10, 8); live('wheel', G.wheel, 13, 56); live('lamp', G.sph, 5, 16); live('post', G.cube, 0, 16);
-  const paints = Object.values(PAINT).map(p => hex(p[1])); s.drive = { scr: 0, v: 0, x: ROAD.lanes[0], tx: ROAD.lanes[0], cool: 3, spin: 0, red: null, seen: null, wait: 0, note: '', flash: 0, dist: 0, meta, col, cars: Array.from({ length: 9 }, (_, i) => ({ same: i < 5, x: (i < 5 ? 1 : -1) * ROAD.lanes[i % 2], z: i < 5 ? -26 - i * 19 : -12 - (i - 5) * 30, v: 6, f: i < 5 ? rnd(.5, .78) : rnd(.7, 1.1), g: i % 3 ? 'a' : 'b', col: paints[(i * 5 + 2) % paints.length] })) };
+  const paints = Object.values(PAINT).map(p => hex(p[1])); s.drive = { scr: 0, v: 0, x: ROAD.lanes[0], tx: ROAD.lanes[0], cool: 3, spin: 0, red: null, seen: null, gap: 2, wait: 0, note: '', flash: 0, dist: 0, meta, col, cars: Array.from({ length: 9 }, (_, i) => ({ same: i < 5, x: (i < 5 ? 1 : -1) * ROAD.lanes[i % 2], z: i < 5 ? -26 - i * 19 : -12 - (i - 5) * 30, v: 6, f: i < 5 ? rnd(.5, .78) : rnd(.7, 1.1), g: i % 3 ? 'a' : 'b', col: paints[(i * 5 + 2) % paints.length] })) };
   s.cx = 1.5; s.tick = driveTick; return s;
 }
 
@@ -1012,7 +1012,7 @@ const SPEED = { slow: ['悠闲', 9], mid: ['正常', 14.5], fast: ['快些', 21]
 function driveTick(dt, t) { // 自动驾驶：跟车、等红灯、超慢车
   const d = S.drive, max = (SPEED[S.opt.speed] || SPEED.mid)[1], LN = ROAD.cross, mod = (a, n) => ((a % n) + n) % n; d.cool -= dt; d.flash -= dt;
   const iz = -mod(-d.scr, LN) - (mod(-d.scr, LN) < 14 ? LN : 0), idx = Math.round((iz - d.scr) / LN), stop = iz + 11; // 前方最近的路口
-  if (d.seen !== idx && stop > -62) { d.seen = idx; d.red = Math.random() < .55 ? idx : null; d.wait = 0; }
+  if (d.seen !== idx && stop > -62) { d.seen = idx; const r = !(d.gap > 0) && Math.random() < .35; d.red = r ? idx : null; d.gap = r ? 3 : (d.gap || 0) - 1; d.wait = 0; } // 红灯少一些：亮过一次红灯后，至少连过三个绿灯
   const red = d.red === idx, lim = (front, v) => red && front > stop - .5 ? Math.min(v, Math.sqrt(Math.max(0, 6.4 * (front - stop - .9)))) : v;
   const row = d.cars.filter(c => c.same), ahead = (x, z, me) => row.filter(c => c !== me && Math.abs(c.x - x) < 1.6 && c.z < z).sort((a, b) => b.z - a.z)[0], me = { x: d.x, z: 0, v: d.v };
   const follow = (v, z, o) => o ? Math.min(v, Math.max(0, o.v + (z - o.z - 7.4) * .55)) : v, go = (v, w) => v + clamp(w - v, -7.5 * dt, 2.6 * dt);
