@@ -394,7 +394,7 @@
   function nextPass(r) { const P = G.P, dz = wrapDz(r.d - P.d); return P.d + dz + (dz > 0 ? 0 : L); }
   function hitItem(r, it, P) {
     if (it.t === 'gift') { it.gone = now; it.backAt = nextPass(r);
-      if (!P) { r.charge = Math.min(3, r.charge + .34); const dz = wrapDz(r.d - G.P.d); if (dz > 0 && dz < SEG * 60 && now - (G.stealT || 0) > 6) { G.stealT = now; dm(pick(DM.steal).replace('{n}', r.n)); } return; }
+      if (!P) { r.charge = Math.min(3, r.charge + .34); r.giftCd = now + 10; const dz = wrapDz(r.d - G.P.d); if (dz > 0 && dz < SEG * 60 && now - (G.stealT || 0) > 6) { G.stealT = now; dm(pick(DM.steal).replace('{n}', r.n)); } return; }
       P.charge = Math.min(3, P.charge + .34 * CARS[carIdx].gift); sfx.gift(); if (Math.random() < .18) dm(pick(DM.gift)); return; }
     if (it.t === 'q') { if (!P) return; it.gone = now; it.backAt = nextPass(P); sfx.q(); startFx(); return; }
     it.gone = now; it.fly = Math.sign(it.o - r.o || 1);
@@ -407,8 +407,12 @@
   function passItems(r, d0, d1, P) {
     const a = Math.floor(d0 / SEG), b = Math.floor(d1 / SEG), w = P ? CW * (fxOn('giant') ? 2.1 : fxOn('tiny') ? .45 : 1) : CW;
     if (b - a > 12 || b < a) return;
-    for (let k = a; k <= b; k++) { const s = segs[((k % N) + N) % N]; for (const it of s.items) if (!it.gone && (P || it.bad || it.t === 'gift') && Math.abs(it.o - r.o) < (it.w + w) / 2 * (it.bad ? .9 : 1.15)) hitItem(r, it, P); }
+    for (let k = a; k <= b; k++) { const s = segs[((k % N) + N) % N]; for (const it of s.items) if (!it.gone && (P || it.bad || (it.t === 'gift' && canGrab(r))) && Math.abs(it.o - r.o) < (it.w + w) / 2 * (it.bad ? .9 : 1.15)) hitItem(r, it, P); }
   }
+  // 对手只在你附近（前面 25 段、后面 40 段以内）抢礼物，每人抢完一个要歇 10 秒：
+  // 不然你从最后一名起跑，路上的礼物会被前面的人扫光
+  const nearYou = r => { const dz = wrapDz(r.d - G.P.d); return dz < SEG * 25 && dz > -SEG * 40; };
+  const canGrab = r => nearYou(r) && !(r.giftCd > now);
   function giftLane(r) { const i = idxAt(r.d); for (let k = 3; k <= 18; k++) for (const it of segs[(i + k) % N].items) if (it.t === 'gift' && !it.gone) return it.o; return null; }
   function blocked(lane, self) {
     const i = idxAt(self.d);
@@ -453,8 +457,8 @@
       if ((r.think -= dt) <= 0) {
         r.think = .2;
         if (blocked(r.lane, r)) { const free = LN.filter(l => l !== r.lane && !blocked(l, r)).sort((a, b) => Math.abs(a - r.o) - Math.abs(b - r.o)); if (free.length) r.lane = free[0]; }
-        else { const gl = race ? giftLane(r) : null; // 前面有礼物，多半会拐过去抢
-          if (gl != null && gl !== r.lane && Math.random() < .35) { if (!blocked(gl, r)) r.lane = gl; }
+        else { const gl = race && canGrab(r) ? giftLane(r) : null; // 在你附近、前面有礼物，有时会拐过去抢
+          if (gl != null && gl !== r.lane && Math.random() < .15) { if (!blocked(gl, r)) r.lane = gl; }
           else if (Math.random() < .025) { const l = pick(LN); if (!blocked(l, r)) r.lane = l; } }
         const near = wrapDz(r.d - P.d) < SEG * 30; // 只在你附近或落在你后面时才用加速，跑远的对手把加速攒着
         if (race && G.t > 3 && !r.fin && near && r.charge >= 1 && r.boost <= 0 && Math.random() < .12 && !blocked(r.lane, r)) {
