@@ -238,7 +238,7 @@
   const mix = (a, b, f) => `rgb(${a[0] + (b[0] - a[0]) * f | 0},${a[1] + (b[1] - a[1]) * f | 0},${a[2] + (b[2] - a[2]) * f | 0})`;
 
   // ---------- 赛道：一段一段拼起来，每段有弯度和高度 ----------
-  const RESPAWN = { gift: 30, q: 45, cone: 20, snow: 20 }; // 被吃掉、撞飞以后，过多少秒才重新出现
+  const RESPAWN = { cone: 20, snow: 20 }; // 撞飞的路障过多少秒回来；礼物和问号箱吃掉后空一圈（见 hitItem）
   const SEG = 200, RW = 2000, LAPS = 3, MAXV = SEG * 60, CW = .4, LN = [-.62, 0, .62];
   let segs = [], N = 0, L = 0, DRAW = 220;
   const lastY = () => segs.length ? segs[segs.length - 1].p2.world.y : 0;
@@ -388,8 +388,8 @@
   // ---------- 每一帧的移动和碰撞 ----------
   const spin = (P, t) => { P.spin = P.spin0 = t; };
   function hitItem(r, it, P) {
-    if (it.t === 'gift') { if (!P) return; it.gone = now; P.charge = Math.min(3, P.charge + .34 * CARS[carIdx].gift); sfx.gift(); if (Math.random() < .18) dm(pick(DM.gift)); return; }
-    if (it.t === 'q') { if (!P) return; it.gone = now; sfx.q(); startFx(); return; }
+    if (it.t === 'gift') { if (!P) return; it.gone = now; it.goneD = P.d; P.charge = Math.min(3, P.charge + .34 * CARS[carIdx].gift); sfx.gift(); if (Math.random() < .18) dm(pick(DM.gift)); return; }
+    if (it.t === 'q') { if (!P) return; it.gone = now; it.goneD = P.d; sfx.q(); startFx(); return; }
     it.gone = now; it.fly = Math.sign(it.o - r.o || 1);
     if (!P) { r.v *= it.bad > 1 ? .45 : .7; r.stun = .6; return; }
     if (P.boost > 0) { sfx.bump(); G.shake = .15; return; } // 加速时直接撞飞
@@ -458,11 +458,12 @@
         else if (P.boost > 0) { r.o += Math.sign(r.o - P.o || 1) * .3; r.stun = .4; }
       }
     }
-    // 路上的东西：吃掉、撞飞的按 RESPAWN 的时间重新长出来；鸭子左右走
+    // 路上的东西：吃掉的空一圈、撞飞的过 RESPAWN 秒重新出来；鸭子左右走
     for (let k = -2; k < 160; k++) { const s = segs[(idxAt(P.d) + k + N) % N]; if (!s.items.length) continue;
       for (const it of s.items) { if (it.t === 'duck' && !it.gone) { it.o += it.vx * dt; if (Math.abs(it.o) > 1.3) it.vx = -Math.sign(it.o) * Math.abs(it.vx); } }
       if (s.items.some(it => it.gone && it.temp && now - it.gone > 1)) s.items = s.items.filter(it => !(it.gone && it.temp && now - it.gone > 1));
-      if (k > 18) for (const it of s.items) if (it.gone && !it.temp && now - it.gone > (RESPAWN[it.t] || 20)) { it.gone = 0; it.fly = 0; it.back = now; } // 车跟前的不复活，免得突然冒出来
+      // 吃掉的礼物、问号箱：自己再开过这里一次（空一圈）之后才长回来；车跟前的不复活，免得突然冒出来
+      if (k > 18) for (const it of s.items) if (it.gone && !it.temp && (it.goneD != null ? P.d > it.goneD + L : now - it.gone > (RESPAWN[it.t] || 20))) { it.gone = 0; it.fly = 0; it.back = now; it.goneD = null; }
     }
     // 名次、圈数、终点
     if (race) {
@@ -890,7 +891,7 @@
       <div class="btns"><button class="btn" data-act="start">开始比赛</button><a class="btn alt" href="index.html">选游戏</a></div>
       ${best ? `<p>最快 ${fmt(best)} · 最好名次 第 ${br} 名</p>` : ''}
       ${toggleHtml()}
-      <ul class="rules"><li>🏁 开着奇怪的车跑 ${LAPS} 圈，6 个选手里争第一</li><li>🎁 捡礼物攒加速；❓ 问号箱会马上发生一件抽象的事</li><li>♻️ 吃掉的礼物 ${RESPAWN.gift} 秒、问号箱 ${RESPAWN.q} 秒后才重新出现；撞飞的路锥、雪人 ${RESPAWN.cone} 秒后回来</li><li>🚧 撞到路锥、雪人会减速；加速的时候能把它们撞飞</li><li>🌀 每隔一会儿世界就会出点状况，见怪不怪</li><li>📱 手机：按住屏幕左边 / 右边转向，两边一起按刹车，点 🚀 加速</li><li>⌨️ 电脑：← → / A D 转向，↓ / S 刹车，空格加速；P / Esc 暂停，M 开关音乐</li></ul>`;
+      <ul class="rules"><li>🏁 开着奇怪的车跑 ${LAPS} 圈，6 个选手里争第一</li><li>🎁 捡礼物攒加速；❓ 问号箱会马上发生一件抽象的事</li><li>♻️ 礼物、问号箱吃掉后要空一圈才长回来</li><li>🚧 撞到路锥、雪人会减速；加速的时候能把它们撞飞</li><li>🌀 每隔一会儿世界就会出点状况，见怪不怪</li><li>📱 手机：按住屏幕左边 / 右边转向，两边一起按刹车，点 🚀 加速</li><li>⌨️ 电脑：← → / A D 转向，↓ / S 刹车，空格加速；P / Esc 暂停，M 开关音乐</li></ul>`;
     panel.classList.remove('hidden'); previews(); chooseCar(carIdx);
   }
   function start() {
