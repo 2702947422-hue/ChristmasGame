@@ -224,6 +224,8 @@
     boost: ['起飞', '芜湖', '油门焊死', '冲冲冲', '这就是浴缸的速度吗', '风好大'],
     gift: ['礼物 +1', '谢谢老板', '拆开是加速', '圣诞老人发的'],
     fx: ['？？？', '又来？', '这很抽象', '策划出来挨打', '我愿称之为艺术', '我眼睛呢', '好好好', '经典抽象'],
+    steal: ['礼物被{n}抢了', '手慢无', '{n}：谢谢你的礼物', '那是我的！', '{n}你礼貌吗'],
+    rboost: ['{n}开加速了', '{n}也会加速？', '后面有车起飞了', '{n}：芜湖'],
     idle: ['我是谁我在哪', '赛车，但不完全是赛车', '圣诞老人表示看不懂', '这游戏有规则吗', '方向盘呢', '雪人在开冰箱？', '打卡', '前排围观', '好家伙', '弹幕护体', '主播开慢点', '这是什么车', '画面很高级（大概）'],
   };
   const BOARDS = ['别急', '前方弯道（大概）', '请勿抽象驾驶', '你超速了 但没关系', '这里本来有广告', '左转是右', '加油 不是那个油', '圣诞快乐？', '路是直的 是你歪了', '注意 鸭子', '已读不回', '赢了也没奖', '真的有终点吗', '快到了（骗你的）'];
@@ -238,7 +240,7 @@
   const mix = (a, b, f) => `rgb(${a[0] + (b[0] - a[0]) * f | 0},${a[1] + (b[1] - a[1]) * f | 0},${a[2] + (b[2] - a[2]) * f | 0})`;
 
   // ---------- 赛道：一段一段拼起来，每段有弯度和高度 ----------
-  const RESPAWN = { cone: 20, snow: 20 }; // 撞飞的路障过多少秒回来；礼物和问号箱吃掉后空一圈（见 hitItem）
+  const RESPAWN = { cone: 20, snow: 20 }; // 撞飞的路障过多少秒回来；礼物和问号箱被拿走后空一圈（见 nextPass）
   const SEG = 200, RW = 2000, LAPS = 3, MAXV = SEG * 60, CW = .4, LN = [-.62, 0, .62];
   let segs = [], N = 0, L = 0, DRAW = 220;
   const lastY = () => segs.length ? segs[segs.length - 1].p2.world.y : 0;
@@ -308,7 +310,7 @@
   function newRace() {
     build();
     const P = { me: 1, n: '你', who: 'me', car: CARS[carIdx].id, d: 0, o: 0, v: 0, st: 0, boost: 0, charge: 1, spin: 0, hit: 0, air: 0, fin: 0 };
-    const ai = RIVALS.map((r, i) => ({ ...r, d: SEG * (3 + Math.floor((i + 1) / 2) * 3) + (4 - i) * SEG * .6, o: LN[[2, 0, 2, 0, 1][i]], lane: LN[[2, 0, 2, 0, 1][i]], v: 0, think: rnd(.3), stun: 0, fin: 0, seg: null }));
+    const ai = RIVALS.map((r, i) => ({ ...r, d: SEG * (3 + Math.floor((i + 1) / 2) * 3) + (4 - i) * SEG * .6, o: LN[[2, 0, 2, 0, 1][i]], lane: LN[[2, 0, 2, 0, 1][i]], v: 0, think: rnd(.3), stun: 0, charge: 0, boost: 0, fin: 0, seg: null }));
     G = { P, ai, all: [P, ...ai], t: 0, lap: 1, rank: 6, rankCd: 0, fx: null, fxT: 0, fxId: '', fxNext: rnd(8, 11), fxLast: [], sky: 0, shake: 0, dmT: rnd(4, 7), fin: 0, count: 0 };
   }
 
@@ -388,10 +390,14 @@
   // ---------- 每一帧的移动和碰撞 ----------
   const spin = (P, t) => { P.spin = P.spin0 = t; };
   function hitItem(r, it, P) {
-    if (it.t === 'gift') { if (!P) return; it.gone = now; it.goneD = P.d; P.charge = Math.min(3, P.charge + .34 * CARS[carIdx].gift); sfx.gift(); if (Math.random() < .18) dm(pick(DM.gift)); return; }
-    if (it.t === 'q') { if (!P) return; it.gone = now; it.goneD = P.d; sfx.q(); startFx(); return; }
+  // 玩家下一次开过 r 现在所在位置时的路程；被拿走的东西要等玩家这样开过一次（空一圈）才回来
+  function nextPass(r) { const P = G.P, dz = wrapDz(r.d - P.d); return P.d + dz + (dz > 0 ? 0 : L); }
+    if (it.t === 'gift') { it.gone = now; it.backAt = nextPass(r);
+      if (!P) { r.charge = Math.min(3, r.charge + .34); const dz = wrapDz(r.d - G.P.d); if (dz > 0 && dz < SEG * 60 && now - (G.stealT || 0) > 6) { G.stealT = now; dm(pick(DM.steal).replace('{n}', r.n)); } return; }
+      P.charge = Math.min(3, P.charge + .34 * CARS[carIdx].gift); sfx.gift(); if (Math.random() < .18) dm(pick(DM.gift)); return; }
+    if (it.t === 'q') { if (!P) return; it.gone = now; it.backAt = nextPass(P); sfx.q(); startFx(); return; }
     it.gone = now; it.fly = Math.sign(it.o - r.o || 1);
-    if (!P) { r.v *= it.bad > 1 ? .45 : .7; r.stun = .6; return; }
+    if (!P) { if (r.boost > 0) return; r.v *= it.bad > 1 ? .45 : .7; r.stun = .6; return; } // 对手加速时也能把路障撞飞
     if (P.boost > 0) { sfx.bump(); G.shake = .15; return; } // 加速时直接撞飞
     if (it.t === 'duck') sfx.quack(); else if (it.bad > 1) sfx.crash(); else sfx.bump();
     P.v *= it.bad > 1 ? .32 : .62; G.shake = it.bad > 1 ? .45 : .2; if (it.bad > 1) { spin(P, .75); P.hit = 1; } else P.hit = .5;
@@ -400,9 +406,10 @@
   function passItems(r, d0, d1, P) {
     const a = Math.floor(d0 / SEG), b = Math.floor(d1 / SEG), w = P ? CW * (fxOn('giant') ? 2.1 : fxOn('tiny') ? .45 : 1) : CW;
     if (b - a > 12 || b < a) return;
-    for (let k = a; k <= b; k++) { const s = segs[((k % N) + N) % N]; for (const it of s.items) if (!it.gone && (P || it.bad) && Math.abs(it.o - r.o) < (it.w + w) / 2 * (it.bad ? .9 : 1.15)) hitItem(r, it, P); }
+    for (let k = a; k <= b; k++) { const s = segs[((k % N) + N) % N]; for (const it of s.items) if (!it.gone && (P || it.bad || it.t === 'gift') && Math.abs(it.o - r.o) < (it.w + w) / 2 * (it.bad ? .9 : 1.15)) hitItem(r, it, P); }
   }
   function blocked(lane, self) {
+  function giftLane(r) { const i = idxAt(r.d); for (let k = 3; k <= 18; k++) for (const it of segs[(i + k) % N].items) if (it.t === 'gift' && !it.gone) return it.o; return null; }
     const i = idxAt(self.d);
     for (let k = 1; k <= 14; k++) for (const it of segs[(i + k) % N].items) if (it.bad && !it.gone && Math.abs(it.o - lane) < (it.w + CW) / 2 + .04) return true;
     for (const o of G.all) { if (o === self) continue; const dz = wrapDz(o.d - self.d); if (dz > 0 && dz < SEG * 7 && o.v < self.v && Math.abs(o.o - lane) < .42) return true; }
@@ -440,11 +447,19 @@
       if (state === 'menu') tgt = MAXV * (.5 + r.f * .15);
       if (fxOn('reverse') && !r.fin && r.rev) tgt = -MAXV * .25 * fxA();
       if (r.stun > 0) { r.stun -= dt; tgt *= .4; }
-      r.v += clamp(tgt - r.v, -MAXV * .9 * dt, MAXV * .27 * dt);
+      if (r.boost > 0) { r.boost -= dt; if (tgt > 0) tgt *= 1.2; } // 对手的加速比你的弱一点，免得越来越难
+      r.v += clamp(tgt - r.v, -MAXV * .9 * dt, MAXV * (r.boost > 0 ? .45 : .27) * dt);
       if ((r.think -= dt) <= 0) {
         r.think = .2;
         if (blocked(r.lane, r)) { const free = LN.filter(l => l !== r.lane && !blocked(l, r)).sort((a, b) => Math.abs(a - r.o) - Math.abs(b - r.o)); if (free.length) r.lane = free[0]; }
-        else if (Math.random() < .025) { const l = pick(LN); if (!blocked(l, r)) r.lane = l; }
+        else { const gl = race ? giftLane(r) : null; // 前面有礼物，多半会拐过去抢
+          if (gl != null && gl !== r.lane && Math.random() < .35) { if (!blocked(gl, r)) r.lane = gl; }
+          else if (Math.random() < .025) { const l = pick(LN); if (!blocked(l, r)) r.lane = l; } }
+        const near = wrapDz(r.d - P.d) < SEG * 30; // 只在你附近或落在你后面时才用加速，跑远的对手把加速攒着
+        if (race && G.t > 3 && !r.fin && near && r.charge >= 1 && r.boost <= 0 && Math.random() < .12 && !blocked(r.lane, r)) {
+          r.charge -= 1; r.boost = 2.2; const dz = wrapDz(r.d - P.d);
+          if (Math.abs(dz) < SEG * 40 && now - (G.rbT || 0) > 8 && Math.random() < .5) { G.rbT = now; dm(pick(DM.rboost).replace('{n}', r.n)); }
+        }
       }
       r.o += clamp(r.lane - r.o, -dt * 1.2, dt * 1.2);
       const r0 = r.d; r.d += r.v * dt; if (race && r.v > 0) passItems(r, r0, r.d, null);
@@ -463,7 +478,7 @@
       for (const it of s.items) { if (it.t === 'duck' && !it.gone) { it.o += it.vx * dt; if (Math.abs(it.o) > 1.3) it.vx = -Math.sign(it.o) * Math.abs(it.vx); } }
       if (s.items.some(it => it.gone && it.temp && now - it.gone > 1)) s.items = s.items.filter(it => !(it.gone && it.temp && now - it.gone > 1));
       // 吃掉的礼物、问号箱：自己再开过这里一次（空一圈）之后才长回来；车跟前的不复活，免得突然冒出来
-      if (k > 18) for (const it of s.items) if (it.gone && !it.temp && (it.goneD != null ? P.d > it.goneD + L : now - it.gone > (RESPAWN[it.t] || 20))) { it.gone = 0; it.fly = 0; it.back = now; it.goneD = null; }
+      if (k > 18) for (const it of s.items) if (it.gone && !it.temp && (it.backAt != null ? P.d > it.backAt : now - it.gone > (RESPAWN[it.t] || 20))) { it.gone = 0; it.fly = 0; it.back = now; it.backAt = null; }
     }
     // 名次、圈数、终点
     if (race) {
@@ -850,7 +865,7 @@
       for (const it of s.items) clipped(a.y, H, s.clip, () => drawItem(it, a.x + sc * it.o * RW, a.y, sc));
       for (const r of s.cars) {
         const t = (((r.d % SEG) + SEG) % SEG) / SEG, c = lerp(a.scale, b.scale, t) * K, cx = lerp(a.x, b.x, t) + c * r.o * RW, cy = lerp(a.y, b.y, t), w = c * RW * CW;
-        clipped(cy, w * 2, s.clip, () => drawCar(cx, cy - Math.abs(Math.sin(now * 9 + r.f * 30)) * w * .02, w, r.car, r.col, r.who, { rot: r.stun > 0 ? Math.sin(now * 30) * .2 : (r.lane - r.o) * .15, sx: r.v < 0 ? -1 : 1 }));
+        clipped(cy, w * 2, s.clip, () => drawCar(cx, cy - Math.abs(Math.sin(now * 9 + r.f * 30)) * w * .02, w, r.car, r.col, r.who, { rot: r.stun > 0 ? Math.sin(now * 30) * .2 : (r.lane - r.o) * .15, sx: r.v < 0 ? -1 : 1, flame: r.boost > 0 }));
       }
     }
     // 自己的车
@@ -891,7 +906,7 @@
       <div class="btns"><button class="btn" data-act="start">开始比赛</button><a class="btn alt" href="index.html">选游戏</a></div>
       ${best ? `<p>最快 ${fmt(best)} · 最好名次 第 ${br} 名</p>` : ''}
       ${toggleHtml()}
-      <ul class="rules"><li>🏁 开着奇怪的车跑 ${LAPS} 圈，6 个选手里争第一</li><li>🎁 捡礼物攒加速；❓ 问号箱会马上发生一件抽象的事</li><li>♻️ 礼物、问号箱吃掉后要空一圈才长回来</li><li>🚧 撞到路锥、雪人会减速；加速的时候能把它们撞飞</li><li>🌀 每隔一会儿世界就会出点状况，见怪不怪</li><li>📱 手机：按住屏幕左边 / 右边转向，两边一起按刹车，点 🚀 加速</li><li>⌨️ 电脑：← → / A D 转向，↓ / S 刹车，空格加速；P / Esc 暂停，M 开关音乐</li></ul>`;
+      <ul class="rules"><li>🏁 开着奇怪的车跑 ${LAPS} 圈，6 个选手里争第一</li><li>🎁 捡礼物攒加速，对手也会抢；❓ 问号箱会马上发生一件抽象的事</li><li>♻️ 礼物、问号箱被拿走后要空一圈才长回来</li><li>🚧 撞到路锥、雪人会减速；加速的时候能把它们撞飞</li><li>🌀 每隔一会儿世界就会出点状况，见怪不怪</li><li>📱 手机：按住屏幕左边 / 右边转向，两边一起按刹车，点 🚀 加速</li><li>⌨️ 电脑：← → / A D 转向，↓ / S 刹车，空格加速；P / Esc 暂停，M 开关音乐</li></ul>`;
     panel.classList.remove('hidden'); previews(); chooseCar(carIdx);
   }
   function start() {
