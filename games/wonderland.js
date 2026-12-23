@@ -133,7 +133,7 @@ const P = {
     float cov=clamp((t.a-.34)/max(fwidth(t.a),.05)+.5,0.,1.), dp=smoothstep(-.1,.7,vL.y); vec3 n=nz(vN), b=mix(vC*(.16+1.25*t.r/t.a)*mix(.22,1.,dp),vD,t.g/t.a*.55*dp); vec3 g=uGP-vW;
     vec3 c=b*(vec3(.10,.12,.17)*(.7+.3*n.y)+vec3(1.02,.96,.88)*max(dot(n,uL1)*.75+.25,0.)*.78+uRim*max(dot(n,uL2),0.)*.55+uGC*max(dot(n,normalize(g))*.7+.3,0.)/(1.+dot(g,g)*.22)); c*=uDim; if(uFog>0.) c=mix(c,uFogC,smoothstep(45.,150.,length(uEye-vW))); o=vec4(c,cov); }`),
   mesh: prog(VM,
-  NOISE + `in vec3 vN,vW,vC,vD,vL,vS; in float vPart,vE; out vec4 o; uniform int uM; uniform float uS,uT,uDis,uFog,uDec; uniform vec2 uLamp; uniform vec3 uFogC,uRt,uUp,uBk; uniform vec4 uClip; uniform vec4 uCarA,uCarB; uniform sampler2D uTex; uniform vec3 uEye,uL1,uL2,uRim,uGP,uGC; uniform float uDim;
+  NOISE + `in vec3 vN,vW,vC,vD,vL,vS; in float vPart,vE; out vec4 o; uniform int uM; uniform float uS,uT,uDis,uFog,uDec; uniform vec2 uLamp; uniform vec3 uFogC,uRt,uUp,uBk; uniform vec4 uClip; uniform vec4 uCarA,uCarB; uniform sampler2D uTex; uniform vec3 uEye,uL1,uL2,uRim,uGP,uGC,uGnd; uniform float uDim;
   void main(){ vec3 n=nz(vN), v=nz(uEye-vW); if(uM==4) n=nz(cross(dFdx(vW),dFdy(vW))); if(uM!=3&&dot(n,v)<0.) n=-n; float cov=1.;
     if(uClip.w>0.){ if(vW.y<uClip.x) discard; vec3 q=uEye+(vW-uEye)*((uClip.x-uEye.y)/(vW.y-uEye.y)); if(length(q.xz)>uClip.w) discard; }
     if(uM==15){ float a=atan(vL.x,vL.z)/6.2832, y=vL.y; float l=min(min(abs(fract(a*12.+y*2.4)-.5),abs(fract(a*12.-y*2.4)-.5)),abs(fract(y*15.)-.5)*.9); if(l>.11) discard; vec3 h=.55+.45*cos(6.2832*(y*.9-uT*.06+vec3(0.,.33,.67))); vec3 k=h*h*1.5*uDim; o=vec4(mix(k,uFogC,smoothstep(60.,170.,length(uEye-vW))),1.); return; }
@@ -150,7 +150,8 @@ const P = {
         if(ty==1.) b=mix(b,lt,smoothstep(aw,-aw,abs(abs(la)-.26)-.045)); else if(ty==2.) b=mix(b,lt,smoothstep(aw,-aw,abs(la)-.13)*(.55+.45*step(.5,fract(la*22.)))); else if(ty==3.){ gls=false; gloss=.35; float gr=h1(floor(q*46.)+vPart*7.); b=b*(.62+.65*gr)+step(.965,gr)*vec3(1.1); } else if(ty==4.) b=mix(b,vec3(.95),smoothstep(aw,-aw,abs(fract(la*3.2)-.5)-.17));
         if(al>.18&&vS.z>-.75){ vec2 dr=vS.xy/al, pp=vec2(-dr.y,dr.x), k=q-vS.xy*1.03; float u=dot(k,pp), w=dot(k,dr); float cw=max(fwidth(u),1e-4); float cap=clamp((min(.155-abs(u),min(w+.12,.10-w)))/cw+.5,0.,1.); float ring=clamp((.028-abs(length(vec2(u,w-.17))-.062))/cw+.5,0.,1.); float m=max(cap*step(rr,1.4),ring); if(m>cov||cap>.5){ b=mix(b,vD*(.7+.5*step(.5,fract(u*22.))),step(.3,m)); cov=max(cov,m); n=normalize(uRt*(pp.x*u*6.)+uUp*(pp.y*u*6.)+uBk*.8+uUp*.25); } } }
       if(cov<.03) discard; }
-    if(uM==22){ float rd=length(vL.xz); b=vC*(.86+.14*ns(vL.xz*5.)+.08*ns(vL.xz*19.))*mix(1.,.0,smoothstep(3.4,8.8,rd)); n=normalize(n+vec3(ns(vL.xz*7.)-.5,0.,ns(vL.xz*7.+9.)-.5)*.35); b+=step(.996,h1(floor(vL.xz*46.)))*(.6+.6*sin(uT*2.+vL.x*40.)); gloss=.1; }
+    if(uM==22){ float rd=length(vL.xz); b=vC*(.86+.14*ns(vL.xz*5.)+.08*ns(vL.xz*19.))*mix(.55,1.,smoothstep(2.,4.4,rd)); cov=1.-smoothstep(5.4,9.2,rd+(fbm(vL.xz*.45+4.)-.5)*1.7); if(cov<.004) discard; n=normalize(n+vec3(ns(vL.xz*7.)-.5,0.,ns(vL.xz*7.+9.)-.5)*.35); b+=step(.996,h1(floor(vL.xz*46.)))*(.6+.6*sin(uT*2.+vL.x*40.)); gloss=.1; }
+    if(uM==23) b=vC+uGnd*.7;
     if(uM==6){ b=mix(vC,vD,step(.5,fract(vL.y*2.6+atan(vL.x,vL.z)/6.2832))); }
     if(uM==7&&vPart>.5) b=vD; if(uM==8){ b=pow(vC,vec3(1.25))*mix(.16,1.08,vPart*vPart); gloss=.1; }
     float d1=max(dot(n,uL1)*.75+.25,0.), d2=max(dot(n,uL2),0.); vec3 hv=normalize(uL1+v);
@@ -158,7 +159,8 @@ const P = {
     vec3 c=b*(vec3(.10,.12,.17)*(.7+.3*n.y)+vec3(1.02,.96,.88)*d1*.78)+(b*.6+.12)*uRim*d2*.9+vec3(1.,.95,.88)*sp*1.3+(uRim*.8+.08)*fr*(uM==22?0.:.4);
     if(gls){ vec3 r=reflect(-v,n); float w=smoothstep(.72,.8,r.y+.12*r.x)*.55+smoothstep(.93,.97,dot(r,normalize(uL2+uL1*.2)))*1.1; c+=w*(b*.5+.35)+b*.35*smoothstep(-.6,.9,r.y); }
     vec3 g=uGP-vW; float gd=dot(g,g); c+=b*uGC*(max(dot(n,normalize(g))*.7+.3,0.))/(1.+gd*.22);
-    c=mix(c,b*3.2,vE); c*=uDim; if(uFog>0.) c=mix(c,uFogC,smoothstep(45.,150.,length(uEye-vW))); o=vec4(c,cov); }`),
+    c=mix(c,b*3.2,vE); c*=uDim; if(uM==22){ c=mix(c,uGnd*1.1,smoothstep(3.8,8.4,length(vL.xz))*.8); c*=cov; } // 雪地越往外越接近背景的颜色，最后化开，不留边
+    if(uFog>0.) c=mix(c,uFogC,smoothstep(45.,150.,length(uEye-vW))); o=vec4(c,cov); }`),
   pts: prog(`layout(location=0) in vec3 aP; layout(location=1) in vec3 aC; layout(location=2) in vec4 aS; layout(location=3) in vec3 aV;
   uniform mat4 uVP; uniform float uPx,uT,uLoose,uGain,uMir,uTrail,uWave,uWaveA,uTintA,uMax,uBend,uScr,uF,uCull; uniform vec3 uTint; uniform vec4 uClip,uG,uBeat; out vec4 vC; out float vK;
   ${BEND}
@@ -178,12 +180,14 @@ const P = {
     gl_Position=uVP*vec4(p,1.); float s=(.045+.075*pow(h(i*9.1),6.))*uPx/gl_Position.w; float fd=smoothstep(1.2,4.,gl_Position.w); vA=fd*min(1.,s/2.)*.75*mix(1.,.35,smoothstep(14.,40.,s)); gl_PointSize=clamp(s,1.5,64.); }`,
   `in float vA; out vec4 o; void main(){ float d=length(gl_PointCoord*2.-1.); if(d>1.) discard; o=vec4(vec3(.80,.88,1.)*.8,1.)*vA*pow(1.-d,1.4); }`),
   quad: prog(`uniform mat4 uVP; uniform vec3 uP,uR,uU; out vec2 v; void main(){ v=vec2(gl_VertexID&1,gl_VertexID>>1); vec2 c=v*2.-1.; gl_Position=uVP*vec4(uP+uR*c.x+uU*c.y,1.); }`,
-  NOISE + `in vec2 v; out vec4 o; uniform sampler2D uTex; uniform int uM; uniform vec3 uC; uniform float uAl,uT,uLin;
+  NOISE + `in vec2 v; out vec4 o; uniform sampler2D uTex; uniform int uM; uniform vec3 uC,uGnd; uniform float uAl,uT,uLin,uHz;
   void main(){ vec2 c=v*2.-1.;
-    if(uM==0){ vec4 t=texture(uTex,vec2(v.x,1.-v.y)); vec3 k=uLin>0.?pow(t.rgb,vec3(2.2))*uLin:t.rgb; o=vec4(k,1.)*t.a*uAl; }
+    if(uM==0){ vec4 t=texture(uTex,vec2(v.x,1.-v.y)); vec3 k=uLin>0.?pow(t.rgb,vec3(2.2))*uLin:t.rgb; k=mix(k,uGnd,uHz*(1.-v.y)*(1.-v.y)); o=vec4(k,1.)*t.a*uAl; }
     else if(uM==1){ float d=length(c); o=vec4(uC*(exp(-d*d*6.)+.25*exp(-d*d*2.))*(1.-smoothstep(.8,1.,d))*uAl,0.); }
-    else if(uM==2){ float w=fbm(vec2(c.x*42.,c.y*14.+uT*.5)); vec3 k=mix(vec3(.004,.008,.02),vec3(.02,.035,.08),v.y)+uC*pow(w,4.)*.7*v.y; o=vec4(k,1.); }
-    else if(uM==4){ float d=length(c), fw=fwidth(d)*1.2; float ed=1.-smoothstep(1.-fw,1.,d); float ln=0.; for(int i=1;i<4;i++) ln+=smoothstep(fw+.0016,0.,abs(d-float(i)*.235-.04)); float a=atan(c.y,c.x); vec3 k=vec3(.010,.010,.013)+uC*(exp(-d*d*7.)*.55+ln*.30+smoothstep(.945,.985,d)*1.6); o=vec4(k,1.)*vec4(vec3(1.),1.)*(.50+.24*d+.5*smoothstep(.93,.97,d))*ed*uAl; }
+    else if(uM==2){ float w=fbm(vec2(c.x*42.,c.y*14.+uT*.5)); vec3 k=mix(vec3(.004,.007,.015),vec3(.012,.02,.042),v.y)+uC*pow(w,4.)*.7*v.y; k+=uGnd*(.25+1.1*v.y*v.y)*(.6+.7*w); o=vec4(k,1.); }
+    else if(uM==4){ float d=length(c), fw=fwidth(d)*1.2; float ed=1.-smoothstep(1.-fw,1.,d); float ln=0.; for(int i=1;i<4;i++) ln+=smoothstep(fw+.0016,0.,abs(d-float(i)*.235-.04)); float a=atan(c.y,c.x); vec3 k=vec3(.010,.010,.013)+uGnd*(.12+.5*d*d)+uC*(exp(-d*d*7.)*.55+ln*.30+smoothstep(.945,.985,d)*1.6); o=vec4(k,1.)*vec4(vec3(1.),1.)*(.50+.24*d+.5*smoothstep(.93,.97,d))*ed*uAl; }
+    else if(uM==6){ float d=length(c), e=max(d-uLin,0.), fade=1.-smoothstep(uLin*.9,1.,d+(fbm(c*5.+2.)-.5)*.16); // 底座周围的地面：背景的颜色，加上底座的影子和灯光，往外慢慢化开
+      vec3 k=uGnd*(.9+.25*ns(c*11.))*(1.-.62*exp(-e*13.))+uC*exp(-e*7.)*(.75+.5*ns(c*23.)); float al=fade*fade*.92*uAl; o=vec4(k*al,al); }
     else if(uM==5){ vec2 q=abs(c)*vec2(1.18,1.42)-vec2(.62,.42); float d=length(max(q,0.))+min(max(q.x,q.y),0.); float a=1.-smoothstep(-.18,.44,d); o=vec4(0.,0.,0.,a*a*uAl); }
     else { vec2 q=v; q.x+=sin(v.y*60.+uT*2.)*.0025+sin(v.y*23.-uT)*.002; vec4 t=texture(uTex,vec2(q.x,1.-q.y)); o=vec4(pow(t.rgb,vec3(2.2))*2.4,1.)*t.a*uAl*(1.-v.y); } }`),
   road: prog(`uniform mat4 uVP; out vec3 w; void main(){ w=vec3(gl_VertexID%2==0?-170.:170.,0.,gl_VertexID<2?60.:-170.); gl_Position=uVP*vec4(w,1.); }`,
@@ -384,7 +388,7 @@ const clockStr = () => { const s = leftSec(); return `${pad2(Math.floor(s / 3600
 function setClock(s, str) {
   const { slot, j, str: old } = s.clock; if (str === old) return; s.clock.str = str; const G0 = s.tgt.gather, sz = 2.75, X = [-1.72, -1.06, -.6, -.14, .52, .98, 1.44, 2.1].map(v => (v - .19) * sz), pts = [...str].map(glyph), ch = [...str].map((c, i) => c !== old[i]);
   for (let i = 0; i < s.N; i++) { const k = slot[i]; if (k < 0 || !ch[k]) continue; const p = pts[k][j[i] * pts[k].length | 0]; G0[i * 3] = X[k] + p[0] * sz; G0[i * 3 + 1] = 2.2 + p[1] * sz; } }
-function stageRim(st, s, R) { s.stageR = R; const Q = [0, 0, 0, 1], F = s.mirror, a = st(G.rim, 0, 1), b = st(G.rim, 5, 2); a.noMir = b.noMir = true; a.add([0, F, 0], [R, .55, R], Q, [.05, .045, .05], [0, 0, 0], 0, .02); b.add([0, F - .07, 0], [R * 1.004, .07, R * 1.004], Q, s.pal.ring, [0, 0, 0], .55, .02); b.add([0, F - .43, 0], [R * 1.004, .035, R * 1.004], Q, s.pal.ring, [0, 0, 0], .3, .02); } // 圆形舞台的边
+function stageRim(st, s, R) { s.stageR = R; s.base = [s.mirror - .5, R, R * 2.1]; const Q = [0, 0, 0, 1], F = s.mirror, a = st(G.rim, 23, 1), b = st(G.rim, 5, 2); a.noMir = b.noMir = true; a.add([0, F, 0], [R, .55, R], Q, [.05, .045, .05], [0, 0, 0], 0, .02); b.add([0, F - .07, 0], [R * 1.004, .07, R * 1.004], Q, s.pal.ring, [0, 0, 0], .55, .02); b.add([0, F - .43, 0], [R * 1.004, .035, R * 1.004], Q, s.pal.ring, [0, 0, 0], .3, .02); } // 圆形舞台的边
 // 树下的小熊和雪人
 function friends(s, st, Q0) {
   const F = TREE_Y - .12, sph = st(G.sph, 0, 40), eye = st(G.sph, 2, 12), cone = st(G.cone, 0, 6), cyl = st(G.cyl, 0, 6), fur = [.86, .79, .7], cream = [.95, .9, .83], red = hex('c3202b'), white = [.95, .95, .95], black = [.02, .02, .025];
@@ -417,7 +421,7 @@ function buildScene(id, opt) {
   for (let i = 0; i < N; i++) {
     const helix = i < nH, amb = i >= N - nA; let sz = .045 + .07 * Math.pow(Math.random(), 5), fl = 0, tw = .75; s.k[i] = 5 + 15 * Math.random();
     role[i] = Math.random() < .55 ? 0 : 1 + (Math.random() * 5 | 0);
-    let g, b, h = amb && Math.random() < (city ? .4 : .25) ? null : heartPt(0, city ? 1.6 : id === 'cake' ? .2 : -.3, city ? .2 : .25);
+    let g, b, h = amb && Math.random() < (city ? .4 : .25) ? null : heartPt(0, city ? 1.6 : id === 'cake' ? -.6 : -.3, city ? .2 : id === 'cake' ? .22 : .25);
     if (helix) { s.helix(i / nH, q); g = q.slice(); role[i] = 6; sz = .05 + Math.random() * .035; tw = .3; }
     else if (amb) { const far = shell(6, 15); if (city) far[1] = Math.abs(far[1]) * .8 - 2.6; g = far; role[i] = 7; sz = .04 + .09 * Math.pow(Math.random(), 4);
       if (isTree && Math.random() < .45) { const a = rnd(TAU), r = Math.pow(Math.random(), .7) * 7.5; g = [Math.cos(a) * r, TREE_Y - .1 + Math.random() * .22, Math.sin(a) * r]; }
@@ -437,7 +441,7 @@ function buildScene(id, opt) {
   const amb = [.55, .66, .9], cream = [1, .93, .82];
   for (let i = 0; i < N; i++) { const r = role[i], base = r === 0 ? pal.body[i % 3].map(v => v * 1.7 + .02) : r < 6 ? pal.orn[r - 1] : r === 6 ? pal.ring : r === 7 ? amb : r === 8 ? cream : pal.star, k = r === 6 ? 1.25 : r === 7 ? .7 : 1, l = rnd(.7, 1.25) * k; D.c[i * 3] = base[0] * l; D.c[i * 3 + 1] = base[1] * l; D.c[i * 3 + 2] = base[2] * l; }
   D.up(1, 2); if (s.clock) setClock(s, clockStr());
-  s.heartC = [0, city ? 1.6 : id === 'cake' ? .2 : -.3, 0]; s.gainB = rom ? .7 : city ? .6 : 1; s.gain = id === 'cake' && solid ? .17 : solid ? .62 : city ? .42 : .4;
+  s.heartC = [0, city ? 1.6 : id === 'cake' ? -.6 : -.3, 0]; s.gainB = rom ? .7 : city ? .6 : 1; s.gain = id === 'cake' && solid ? .17 : solid ? .62 : city ? .42 : .4;
 
   const Q0 = [0, 0, 0, 1], st = (geo, mat, cap) => { const b = new Batch(geo, mat, cap); s.stat.push(b); return b; };
   const jit = (c, k = .18) => { const l = 1 + rnd(-k, k); return c.map(v => v * l); };
@@ -478,7 +482,8 @@ function buildScene(id, opt) {
     s.lit = true; s.fire = 1; s.glowP = [0, top + 1.2, 0]; s.glowC = [1.7, .9, .36];
   }
   if (city) { s.halfW = 5.6; s.halfH = 5; s.cy = 1; s.water = -3.1; s.sky = skyline(id); if (id === 'lights') { s.halfW = 6; s.cy = .7; } else s.halfW = 6.5; }
-  if (id === 'tree') st(G.mound, 22, 1).add([0, TREE_Y - .13, 0], 1, Q0, [.36, .44, .62], [1, 1, 1], 0, .02);
+  if (id === 'tree') { st(G.mound, 22, 1).add([0, TREE_Y - .13, 0], 1, Q0, [.36, .44, .62], [1, 1, 1], 0, .02); s.stat.unshift(s.stat.pop()); } // 雪地边缘是半透明的，要先画
+  if (id === 'cake') s.base = [-3.44, 3.4, 8.6];
   if (rom) { s.mirror = TREE_Y - .12; stageRim(st, s, 7.9); s.cy = -.95; s.halfH = 6.7; friends(s, st, Q0); }
 
   const aside = b => { const q = Math.hypot(b[0], b[1]) || 1, k = Math.max(1.1, 5.2 / q); return [b[0] * k, b[1] * k, b[2] * .8 - 1]; }; // 比心时让出中间
@@ -770,11 +775,11 @@ function helixCar(u, o, i = 0) { const k = i % 3, a = -u * TAU * 5.5 + k * TAU /
 const CITY = [['北京', 'BEIJING'], ['上海', 'SHANGHAI'], ['广州', 'GUANGZHOU']], ROAD = { len: 480, cross: 120, lanes: [2, 5.4, 8.8] }; // 双向六车道，路口间隔 120 米
 
 function buildDrive(id, opt) {
-  const pal = PAL[opt.pal], road = id === 'fsd', geo = carGeo(opt.model), s = { id, opt, pal, stat: [], dyn: {}, orn: [], live: {}, halfW: 4.9, halfH: 5.4, cy: .55, zy: -2.1, city: false, decal: decal(opt.decal), lamp: [1, .7], gainB: road ? .75 : 1, heartC: road ? [0, 5.1, -9] : [0, .4, 0] };
+  const pal = PAL[opt.pal], road = id === 'fsd', geo = carGeo(opt.model), s = { id, opt, pal, stat: [], dyn: {}, orn: [], live: {}, halfW: 4.9, halfH: 5.4, cy: .55, zy: -2.1, city: false, decal: decal(opt.decal), lamp: [1, .7], gainB: road ? .75 : 1, heartC: road ? [0, 4.6, -9] : [0, .4, 0] };
   const N = Math.round((road ? 15000 : 25000) * DENS), T = s.tgt = { gather: new Float32Array(N * 3), burst: new Float32Array(N * 3), heart: new Float32Array(N * 3) }, D = s.dots = new Dots(N); s.N = N; s.k = new Float32Array(N); s.delay = new Float32Array(N);
   const nH = road ? 0 : Math.round(N * .5), nA = Math.round(N * .2), F = -3.3, K = 1.66, yaw = .5; s.hSeg = [0, nH]; s.helix = helixCar; s.ambAt = N - nA; const q = [0, 0, 0], put = (a, i, p) => { a[i * 3] = p[0]; a[i * 3 + 1] = p[1]; a[i * 3 + 2] = p[2]; }, neon = [pal.ring, pal.orn[0], pal.orn[3]], pc = paintCol(opt)[0];
   for (let i = 0; i < N; i++) {
-    let g, b, h = Math.random() < .3 ? null : heartPt(0, road ? 5.1 : .4, road ? .22 : .25), sz = .045 + .05 * Math.pow(Math.random(), 4), tw = .5, fl = 0, c = pal.orn[Math.random() * 5 | 0]; const inH = h ? 2 : 0; s.k[i] = 5 + 15 * Math.random();
+    let g, b, h = Math.random() < .3 ? null : heartPt(0, road ? 4.6 : .4, road ? .2 : .25), sz = .045 + .05 * Math.pow(Math.random(), 4), tw = .5, fl = 0, c = pal.orn[Math.random() * 5 | 0]; const inH = h ? 2 : 0; s.k[i] = 5 + 15 * Math.random();
     if (road) {
       const m = Math.random(), sd = Math.random() < .5 ? -1 : 1, zz = Math.floor(rnd(-8, 8)) * 10;
       if (i >= s.ambAt) { const f = shell(16, 34); g = [f[0], Math.abs(f[1]) * .7 + 5, -Math.abs(f[2]) - 4]; c = [.6, .7, .95]; sz = .05 + .1 * Math.pow(Math.random(), 4); }
@@ -1006,8 +1011,13 @@ function drawPhoto(i, t, lin) {
 
 // ---------- 画 ----------
 function full() { gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-function quad(o) { P.quad.use(Object.assign({ uVP: VP, uTex: 0, uT: uTm }, o)); gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-let fogC = [0, 0, 0];
+function quad(o) { P.quad.use(Object.assign({ uVP: VP, uTex: 0, uT: uTm, uHz: 0, uGnd: tone.gnd }, o)); gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+let fogC = [0, 0, 0], tone = { sky: [0, 0, 0], gnd: [0, 0, 0], far: [0, 0, 0] }, imgTone = null;
+// 当前背景在天际和地面附近大概是什么颜色：雪地、圆台、江水、街道的远处都照着它上色，换哪种背景都接得上
+function bgTone(key, B, img, glow) {
+  let sky, gnd; if (img && imgTone) ({ sky, gnd } = imgTone); else { const a = [[0, 0, 0], [.01, .09, .065], [0, 0, 0], [0, 0, 0], [.045, .03, .016]][B.k]; sky = B.b.map((v, i) => v + (B.a[i] + glow[i] * .3) * .32 + a[i]); gnd = B.k === 2 ? [.095, .15, .25] : B.b.map((v, i) => v * .8 + B.c[i] * .2 + (B.a[i] + glow[i] * .3) * .10 + a[i] * .12); }
+  return { sky: scl(sky, dim), gnd: scl(gnd, dim), far: scl(sky, dim * Math.min(1, .11 / Math.max(...sky, .001))) }; // far 给夜里的江面用：照片再亮也压到夜色
+}
 function lampShow(t) { if (!S.show) { S.lamp = [1, .7]; return; } const b = Math.floor(t * 4.27), p = b % 16; S.lamp = [[1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0][p] ? 2.6 : .12, [0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0][p] ? 2.6 : .08]; if (t > S.show) { S.show = 0; drawDress(); say(); } } // 车灯随节拍闪
 function crossX(d, M) { const sI = -WS(d) + d.F * M.zI, [sx, Fx] = crossOf(d, sI), Zc = M.type === 'L' ? -120 : 120, k2 = kOf(sx + Fx * Zc), bI = bndA(M.zI, d.F, -WS(d)), b2 = bndA(Zc, Fx, sx), a = Math.atan(bI[1]) + Math.PI / 2, c = Math.cos(a), sn = Math.sin(a), ph = a + Math.atan(b2[1]);
   return { P: [bI[0] + b2[0] * c + Zc * sn, M.zI - b2[0] * sn + Zc * c, Math.cos(ph), Math.sin(ph)], sx: XR[k2], Fx: Fx * XG[k2], k: kOf(sI), Zc }; }
@@ -1018,14 +1028,14 @@ function navU(d) { const M = d.man, LS = ROAD.lanes; if (M) return { uNav: [M.x0
 function meshes(V, E, t, k, main) {
     const l = (x, y, z) => norm(add(add(scl(right, x), upv, y), fwd, -z)), fire = S.candles ? S.fire * (.9 + .1 * Math.sin(t * 13)) : uS;
   const U0 = { uVP: V, uS, uT: t, uEye: E, uL1: l(-.45, .75, .62), uL2: l(.9, .15, -.45), uRim: scl(S.pal.ring, .55), uGP: S.glowP || [0, 9, 0], uGC: scl(S.glowC || [0, 0, 0], fire * (S.candles ? 1.5 : 1)), uDim: k * lerp(.45, 1, clamp((dim - .5) * 2)) }; P.mesh.use(U0);
-  const rd = S.drive, W = rd && S.wu, U = { uScr: rd ? W.uScr : 0, uF: rd ? rd.F : 1, uG: rd ? W.uG : [1, 0, 0, 0], uXm: 0, uXP: [0, 0, 1, 0], uXS: [0, 1], uBend: rd ? 1 : 0, uDis: S.lights ? 1 : 0, uFog: rd ? 1 : 0, uFogC: fogC, uDec: 0, uRt: main ? right : [right[0], -right[1], right[2]], uUp: main ? upv : [upv[0], -upv[1], upv[2]], uBk: main ? scl(fwd, -1) : [-fwd[0], fwd[1], -fwd[2]], uClip: main ? [0, 0, 0, 0] : [S.mirror, 0, 0, S.stageR], uLamp: S.lamp || [1, 1], uTex: 0 }; P.mesh.set(U);
+  const rd = S.drive, W = rd && S.wu, U = { uScr: rd ? W.uScr : 0, uF: rd ? rd.F : 1, uG: rd ? W.uG : [1, 0, 0, 0], uXm: 0, uXP: [0, 0, 1, 0], uXS: [0, 1], uBend: rd ? 1 : 0, uDis: S.lights ? 1 : 0, uFog: rd ? 1 : 0, uFogC: fogC, uDec: 0, uRt: main ? right : [right[0], -right[1], right[2]], uUp: main ? upv : [upv[0], -upv[1], upv[2]], uBk: main ? scl(fwd, -1) : [-fwd[0], fwd[1], -fwd[2]], uClip: main ? [0, 0, 0, 0] : [S.mirror, 0, 0, S.stageR], uLamp: S.lamp || [1, 1], uTex: 0, uGnd: tone.gnd }; P.mesh.set(U);
   let last = S.stat.concat(Object.values(S.live || {})).find(b => b.geo.car);
   const auto = b => { // 汽车有自己的材质；车轮跟着它所属的车
     const g = b.geo; if (g.car) last = b; const y = last.yaw || 0, C = Math.cos(y), N = Math.sin(y), k = last.k || 1, e = sub(E, last.at || [0, 0, 0]), q = last.geo, c = q.car; P.car.use(U0).set(U);
     P.car.set({ uM: b.mat, uAx: [C, N], uEyeL: [(e[0] * C - e[2] * N) / k, e[1] / k, (e[0] * N + e[2] * C) / k], uCarA: [c.L, c.fo, c.fo + c.wb, q.Ra], uCarB: [q.hood[0], q.rear, c.wr, c.W / 2], uCarC: [...q.door, q.belt], uDec: b.ego && S.decal ? 1 : 0, uLamp: b.ego ? S.lamp : [1, .7], uPlate: 2, uPl: q.plate, uPl2: q.plate2 }); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, plateTex); gl.activeTexture(gl.TEXTURE0);
     if (S.decal) gl.bindTexture(gl.TEXTURE_2D, S.decal); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); b.draw(); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); P.mesh.use(); };
   const a2c = m => m === 3 || m === 20 || m === 21 ? gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE) : gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-  const stat = () => { for (const b of S.stat) { if (main ? b.onlyMir : b.noMir) continue; if (b.mat === 10 || b.mat === 13) { auto(b); continue; } a2c(b.mat); if (b.mat === 3) { gl.bindTexture(gl.TEXTURE_2D, b.tex || sprigTex); P.leaf.use(U0).set(U).set({ uM: 3 }); if (b.tex) b.draw(); else b.drawSec(Math.atan2(E[2], E[0]), (lite ? .6 : 1) * (main ? 1 : .55), uS < .97); P.mesh.use(); continue; } if (S.decal) gl.bindTexture(gl.TEXTURE_2D, S.decal); P.mesh.set({ uM: b.mat }); b.draw(); } };
+  const stat = () => { for (const b of S.stat) { if (main ? b.onlyMir : b.noMir) continue; if (b.mat === 10 || b.mat === 13) { auto(b); continue; } a2c(b.mat); if (b.mat === 3) { gl.bindTexture(gl.TEXTURE_2D, b.tex || sprigTex); P.leaf.use(U0).set(U).set({ uM: 3 }); if (b.tex) b.draw(); else b.drawSec(Math.atan2(E[2], E[0]), (lite ? .6 : 1) * (main ? 1 : .55), uS < .97); P.mesh.use(); continue; } if (S.decal) gl.bindTexture(gl.TEXTURE_2D, S.decal); P.mesh.set({ uM: b.mat }); if (b.mat === 22) gl.enable(gl.BLEND); b.draw(); if (b.mat === 22) gl.disable(gl.BLEND); } };
   if (uS > .001) { stat(); if (rd) { for (const X of crossList(rd)) { Object.assign(U, { uXm: 1, uXS: [X.sx, X.Fx], uXP: X.P }); P.mesh.set(U); stat(); } U.uXm = 0; P.mesh.set(U); } } // 每个路口的横街：同一套街景转 90 度再画一遍
   for (const d in S.live || {}) { const b = S.live[d]; b.dirty = true; if (b.mat === 10 || b.mat === 13) { auto(b); continue; } P.mesh.set({ uM: b.mat }); b.draw(); }
   for (const d in S.dyn) { a2c(S.dyn[d].mat); P.mesh.set({ uM: S.dyn[d].mat }); if (S.dyn[d].fresh !== t) { S.dyn[d].fresh = t; S.dyn[d].dirty = true; } S.dyn[d].draw(); }
@@ -1041,7 +1051,7 @@ function render(w, h, t, bgKey) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, RT.ms); gl.viewport(0, 0, w, h); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
   const pal = S ? S.pal : PAL.gold, img = bgKey === 'image' && bgImg, B = BGS[bgKey] || BGS.deep, asp = w / h; if (img) gl.bindTexture(gl.TEXTURE_2D, bgImg);
-  P.bg.use({ uA: B.a, uB: B.b, uC: B.c, uG: pal.glow, uT: t, uAsp: asp, uShift: S ? cam.sh : 0, uK: img ? 3 : B.k, uImg: 0, uDim: dim, uCov: asp > bgAsp ? [1, bgAsp / asp] : [asp / bgAsp, 1], uLook: [cam.yaw * .22, cam.pitch * .3], uPart: 0 }); const soft = !img && B.k !== 2; // 渐变类背景先画小图再放大，省下的力气用来画细节
+  tone = bgTone(bgKey, B, img, pal.glow); P.bg.use({ uA: B.a, uB: B.b, uC: B.c, uG: pal.glow, uT: t, uAsp: asp, uShift: S ? cam.sh : 0, uK: img ? 3 : B.k, uImg: 0, uDim: dim, uCov: asp > bgAsp ? [1, bgAsp / asp] : [asp / bgAsp, 1], uLook: [cam.yaw * .22, cam.pitch * .3], uPart: 0 }); const soft = !img && B.k !== 2; // 渐变类背景先画小图再放大，省下的力气用来画细节
   if (soft) { gl.bindFramebuffer(gl.FRAMEBUFFER, RT.sky.f); gl.viewport(0, 0, RT.sky.w, RT.sky.h); P.bg.set({ uPart: 1 }); full(); gl.bindFramebuffer(gl.FRAMEBUFFER, RT.ms); gl.viewport(0, 0, w, h); gl.bindTexture(gl.TEXTURE_2D, RT.sky.t); P.sky.use({ uTex: 0, uT: t, uAsp: asp, uShift: S ? cam.sh : 0, uDim: dim, uK: B.k, uLook: [cam.yaw * .22, cam.pitch * .3] }); } full();
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   if (S && S.drive) S.wu = wu(S.drive); const px = h / 2 / Math.tan(FOV / 2) * 2.3, base = { uVP: VP, uBend: S && S.drive ? 1 : 0, uScr: S && S.drive ? S.wu.uScr : 0, uF: S && S.drive ? S.drive.F : 1, uG: S && S.drive ? S.wu.uG : [1, 0, 0, 0], uCull: 0, uPx: px, uT: t, uMax: Math.min(300, h * .4, PTMAX), uMir: -99, uTrail: 0, uWaveA: 0, uTintA: 0, uBeat: [0, 0, 0, 0], uClip: [0, 0, 0, 0], uTint: [1, 1, 1], uLoose: 0 };
@@ -1049,12 +1059,13 @@ function render(w, h, t, bgKey) {
     const dotU = Object.assign({}, base, { uLoose: loose, uGain: lerp(S.gain, lerp(S.gainB, .15, heartW), loose) * lerp(1, overG, overW) * (S.drive ? S.drive.dotA : 1), uTintA: heartW * .8, uBeat: [...S.heartC, heartBeat(t) * heartW * heartW * (1 - overW) * .15], uTint: [1.5, .22, .42], uWave: wave, uWaveA: wave < 14 && S.water === undefined && !S.drive ? clamp(1.2 - wave / 14) : 0, uCull: S.drive ? 1 : 0 }), fwU = Object.assign({}, base, { uGain: .75, uTrail: .022 });
     if (S.water !== undefined) {
       const y = S.water, f = norm([fwd[0], 0, fwd[2]]), at = (d, h) => [f[0] * d, h, f[2] * d], half = (cam.d + 11) * Math.tan(FOV / 2) * w / h * (1 + Math.abs(cam.sh)) * 1.04, R = scl(right, Math.max(30, half)); gl.bindTexture(gl.TEXTURE_2D, S.sky); // 天际线始终正对镜头，水平线不会歪
-      quad({ uM: 0, uP: at(11, y + 2.9), uR: R, uU: [0, 2.9, 0], uAl: 1, uLin: 1.7 }); quad({ uM: 2, uP: at(-4, y), uR: scl(right, Math.max(40, half)), uU: scl(f, 15), uC: pal.ring });
+      quad({ uM: 0, uP: at(11, y + 2.9), uR: R, uU: [0, 2.9, 0], uAl: 1, uLin: 1.7, uHz: .75, uGnd: tone.far }); quad({ uM: 2, uP: at(-4, y), uR: scl(right, Math.max(40, half)), uU: scl(f, 15), uC: pal.ring, uGnd: tone.far });
       gl.bindTexture(gl.TEXTURE_2D, S.sky); quad({ uM: 3, uP: at(11, y - 2.9), uR: R, uU: [0, -2.9, 0], uAl: .5 });
       P.pts.use(dotU).set({ uMir: y, uGain: S.gain * .3 }); S.dots.draw(); P.pts.set(Object.assign(fwU, { uMir: y, uGain: .22 })); FW.draw(lite ? 1 : 3); fwU.uMir = -99; fwU.uGain = .75;
     } else if (S.drive) {
-      const d = S.drive; fogC = img ? [.01, .012, .02] : B.b.map((v, i) => (v * .9 + B.a[i] * .10) * dim); signs(t); P.road.use(Object.assign({ uVP: VP, uBend: 1, uScr: S.wu.uScr, uF: d.F, uG: S.wu.uG, uXs: S.wu.uXs, uXf: S.wu.uXf, uX2a: S.wu.uX2a, uX2b: S.wu.uX2b, uX: d.x, uTX: d.tx, uStop: d.stop === undefined ? -999 : d.stop, uV: d.v, uT: t, uDim: 1, uC: pal.ring, uFogC: fogC, uEye: eye }, navU(d))); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      const d = S.drive; fogC = img ? scl(tone.sky, .8) : B.b.map((v, i) => (v * .9 + B.a[i] * .10) * dim); signs(t); P.road.use(Object.assign({ uVP: VP, uBend: 1, uScr: S.wu.uScr, uF: d.F, uG: S.wu.uG, uXs: S.wu.uXs, uXf: S.wu.uXf, uX2a: S.wu.uX2a, uX2b: S.wu.uX2b, uX: d.x, uTX: d.tx, uStop: d.stop === undefined ? -999 : d.stop, uV: d.v, uT: t, uDim: 1, uC: pal.ring, uFogC: fogC, uEye: eye }, navU(d))); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     } else {
+      if (S.base && uS > .01) quad({ uM: 6, uP: [0, S.base[0], 0], uR: [S.base[2], 0, 0], uU: [0, 0, S.base[2]], uLin: S.base[1] / S.base[2], uC: scl(pal.ring, S.mirror !== undefined ? .10 : .035), uAl: smooth(uS) * (1 - .75 * smooth((cam.pitch - .3) / .5)) }); // 俯视时背景不跟着转，地面收淡一点
       if (S.mirror !== undefined && loose < .5) { // 镜面地板：把场景上下翻过来再画一遍，盖上一层半透明的地面
         const F = S.mirror, k = 1 - loose * 2, V2 = mul(VP, [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 2 * F, 0, 1]);
         if (!lite) { gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); meshes(V2, [eye[0], 2 * F - eye[1], eye[2]], t, .8 * k, false); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); }
@@ -1281,7 +1292,9 @@ const DB = {
 };
 const loadImg = b => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => { ok(i); setTimeout(() => URL.revokeObjectURL(u), 1000); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('img')); }; i.src = u; });
 async function shrink(f, max) { const i = await loadImg(f), k = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/jpeg', .88)); }
-async function setBg(b) { const i = await loadImg(b); bgImg = texFrom(i, bgImg); bgAsp = i.naturalWidth / i.naturalHeight; }
+async function setBg(b) { const i = await loadImg(b);
+  { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, 8, 8); const av = (r0, n) => { const d = x.getImageData(1, r0, 6, n).data, o = [0, 0, 0]; for (let k = 0; k < d.length; k += 4) for (let q = 0; q < 3; q++) o[q] += Math.pow(d[k + q] / 255, 2.2) * .62 / (6 * n); return o; }; imgTone = { sky: av(3, 2), gnd: av(6, 2) }; }
+  bgImg = texFrom(i, bgImg); bgAsp = i.naturalWidth / i.naturalHeight; }
 function card(src, w, h) { // 加上拍立得白边
   const max = small ? 640 : 900, k = Math.min(1, max / Math.max(w, h)), a = Math.round(w * k), b = Math.round(h * k), m = Math.round(Math.max(a, b) * .045), c = document.createElement('canvas'); c.width = a + m * 2; c.height = Math.round(b + m * 4.2);
   const x = c.getContext('2d'); x.fillStyle = '#fbf7ee'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, m, m, a, b); return c; }
