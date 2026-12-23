@@ -1,0 +1,32 @@
+html, body { background: #2a0f1a; }
+
+#top, #chain { position: fixed; left: 50%; transform: translateX(-50%); width: min(100%, 560px); pointer-events: none; }
+#top { top: 0; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 0; text-shadow: 0 2px 4px rgba(0,0,0,.5); }
+#chain { bottom: 0; padding: 6px 10px calc(env(safe-area-inset-bottom, 0px) + 8px); display: flex; justify-content: center; align-items: center; gap: 1px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.row + .row { margin-top: 6px; }
+#score { font-size: 28px; font-weight: 800; color: #ffd54a; line-height: 36px; font-variant-numeric: tabular-nums; }
+#best { font-size: 13px; opacity: .8; margin-left: 8px; }
+.ctl, .tools { display: flex; gap: 8px; pointer-events: auto; }
+.next { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+#nextBall { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; line-height: 1; text-shadow: none; }
+.tools button { color: #fff; border: 2px solid rgba(255,255,255,.28); background: rgba(255,255,255,.1); border-radius: 999px; min-height: 40px; padding: 4px 14px; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.tools button.on { border-color: #ffd54a; background: rgba(255,213,74,.28); }
+.tools button:disabled { opacity: .4; cursor: default; }
+#chain span { flex: 0 1 32px; text-align: center; font-size: clamp(15px, 4.6vw, 20px); line-height: 28px; opacity: .3; filter: grayscale(1); border-radius: 8px; }
+#chain span.got { opacity: 1; filter: none; }
+#chain span.top { background: rgba(255,213,74,.25); }
+
+.overlay { background: rgba(30,8,18,.84); }
+.big { color: #ffd54a; font-size: 34px; font-weight: 800; }
+.steps { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 4px; font-size: 24px; max-width: 420px; line-height: 1.5; }
+.steps i { font-style: normal; font-size: 13px; opacity: .5; }
+/* 手机横屏：信息和按钮放到盒子两侧，盒子占满高度 */
+@media (orientation: landscape) and (max-height: 480px) {
+  #top { width: 100%; display: flex; justify-content: space-between; padding: calc(env(safe-area-inset-top, 0px) + 12px) calc(env(safe-area-inset-right, 0px) + 16px) 0 calc(env(safe-area-inset-left, 0px) + 16px); }
+  #top .row { flex-direction: column; align-items: flex-start; gap: 14px; margin: 0; }
+  #top .row + .row { align-items: flex-end; }
+  #best { display: block; margin: 0; }
+  .tools { flex-direction: column; }
+  #chain { display: none; }
+}

@@ -1,0 +1,21 @@
+html, body { background: #1b3f6b; }
+canvas { touch-action: none; }
+
+#top { position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: min(100%, 640px); pointer-events: none; padding: calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 12px) 0 calc(env(safe-area-inset-left, 0px) + 12px); text-shadow: 0 1px 4px rgba(0,20,50,.75); }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.row + .row { margin-top: 6px; }
+#score { font-size: 28px; font-weight: 800; color: #ffd54a; line-height: 36px; font-variant-numeric: tabular-nums; }
+#dist { font-size: 14px; margin-left: 8px; font-variant-numeric: tabular-nums; }
+.ctl button { background: rgba(10,30,60,.42); }
+.ctl button.off { opacity: .5; }
+.meter { flex: 1; font-size: 13px; line-height: 18px; }
+.meter div { height: 9px; border-radius: 9px; background: rgba(10,30,60,.45); overflow: hidden; margin-top: 2px; }
+.meter i { display: block; height: 100%; width: 0; border-radius: 9px; }
+#gapBar { background: #7ddf9a; } #gapBar.mid { background: #ffc14a; } #gapBar.near { background: #ff5a5a; }
+#yetiIcon { position: static; display: inline-block; width: 22px; height: 20px; margin: -4px 5px -4px 0; vertical-align: middle; } #yetiIcon.zz { opacity: .55; filter: grayscale(.8); }
+#dashBar { background: linear-gradient(90deg, #ff9f1c, #ffe14a); }
+
+.overlay { background: rgba(10,30,58,.78); }
+.overlay p { opacity: .95; }
+.big { color: #ffd54a; font-size: 34px !important; font-weight: 800; }
+.hint { opacity: .75 !important; }

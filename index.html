@@ -12,68 +12,8 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html { background: #0b1730; }
-  body { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(16px, 3.4vh, 32px); color: #fff; font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; font-synthesis: none; background: linear-gradient(#0b1730, #1d3b6a) fixed;
-    padding: calc(env(safe-area-inset-top, 0px) + 20px) calc(env(safe-area-inset-right, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 20px) calc(env(safe-area-inset-left, 0px) + 16px); }
-  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  header, main { position: relative; }
-  header { text-align: center; }
-  h1 { font-size: clamp(30px, 8vw, 54px); line-height: 1.15; color: #ffd54a; text-shadow: 0 0 18px rgba(255,213,74,.45); }
-  header p { margin-top: 6px; font-size: 16px; opacity: .85; }
-  main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: 100%; max-width: 780px; }
-  .card { display: flex; flex-direction: column; overflow: hidden; color: #fff; text-decoration: none; border-radius: 22px; border: 2px solid rgba(255,255,255,.22); transition: transform .15s, border-color .15s; }
-  .card:hover { transform: translateY(-4px); border-color: #ffd54a; }
-  .card:active { transform: scale(.985); }
-  .card:focus-visible { outline: 3px solid #ffd54a; outline-offset: 4px; }
-  .catch { background: #14305a; } .merge { background: #4a1a28; } .tree { background: #123f33; } .ski { background: #4a3470; } .kart { background: #3a1f6b; } .wonder { background: #0c1530; border-color: rgba(236,201,141,.55); }
-  .wonder { grid-column: 1 / -1; flex-direction: row; } .card.wonder svg { flex: none; width: 50%; height: auto; min-height: 100%; } .wonder .go { background: #e2b566; color: #2a1a04; box-shadow: 0 4px 0 #a37a35; }
-  .kart { grid-column: 1 / -1; flex-direction: row; } .card.kart svg { flex: none; width: 50%; height: auto; min-height: 100%; } .kart .go { background: #ff4d8d; box-shadow: 0 4px 0 #a3245a; }
-  .card svg { display: block; width: 100%; height: auto; }
-  .info { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 18px; }
-  h2 { font-size: 23px; line-height: 1.3; }
-  .info p { font-size: 15px; line-height: 1.6; opacity: .9; }
-  .foot { margin-top: auto; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .best { font-size: 13px; line-height: 1.5; opacity: .8; }
-  .go { flex: none; font-size: 17px; font-weight: 700; padding: 9px 24px; border-radius: 999px; background: #d62828; box-shadow: 0 4px 0 #8f1515; }
-  #sound { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; max-width: 780px; }
-  #sound button, #sound label { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid rgba(255,255,255,.26); background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
-  #sound button:hover, #sound label:hover { border-color: #ffd54a; } #sound [aria-pressed=true] { border-color: #ffd54a; background: rgba(255,213,74,.18); }
-  #sound button:focus-visible, #sound label:focus-within { outline: 3px solid #ffd54a; outline-offset: 3px; }
-  #songs { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 14px; border-radius: 20px; background: rgba(8,16,36,.72); } #songs[hidden] { display: none; }
-  #songs button, #songs label { font-size: 15px; padding: 0 15px; } #songs p { flex-basis: 100%; text-align: center; font-size: 14px; opacity: .85; } #songs input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  #trackBtn span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* 圣诞夜装饰：标题、卡片积雪和反光（动态背景在 home.js） */
-  header { padding-top: var(--sky, 120px); }
-  h1 { display: inline-block; position: relative; font-size: clamp(38px, 8.4vw, 68px); font-weight: 900; letter-spacing: .06em; padding-left: .06em; background: linear-gradient(180deg, #fffbe2 12%, #ffdf7a 46%, #f0a22e 88%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 3px 0 rgba(94,38,8,.85)) drop-shadow(0 0 18px rgba(255,196,84,.55)); }
-  h1 svg { position: absolute; left: -.34em; top: -.50em; width: 1.02em; height: auto; transform: rotate(-16deg); }
-  header p { font-size: 17px; opacity: 1; text-shadow: 0 1px 6px #0a1536; }
-  .card { position: relative; box-shadow: 0 12px 30px rgba(4,10,34,.45); will-change: transform; }
-  .card::before { content: ''; position: absolute; z-index: 2; left: -2px; right: -2px; top: -2px; height: 19px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='19'%3E%3Cpath d='M0 0h190v6c-9 0-10 7-20 7s-11-5-20-5-10 10-21 10-11-9-22-9-9 5-19 5-11-6-21-6-10 9-20 9-10-7-21-7-12 5-21 5S7 6 0 6z' fill='%23c3d6f5'/%3E%3Cpath d='M0 0h190v4c-9 0-10 7-20 7s-11-5-20-5-10 9-21 9-11-8-22-8-9 5-19 5-11-6-21-6-10 8-20 8-10-7-21-7-12 5-21 5S7 4 0 4z' fill='%23fff'/%3E%3C/svg%3E") repeat-x; }
-  .card::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 30%), rgba(255,255,255,.22), rgba(255,255,255,0) 60%); }
-  .card:hover { box-shadow: 0 16px 38px rgba(4,10,34,.55), 0 0 26px rgba(255,205,96,.42); } .card:hover::after { opacity: 1; }
-  #sound button, #sound label { background: rgba(14,28,72,.62); }
-  @media (max-width: 620px) {
-    #sound { gap: 8px; } #sound > button { padding: 0 13px; font-size: 15px; }
-    main { grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 460px; }
-    .card { flex-direction: row; }
-    .card svg, .card.wonder svg, .card.kart svg { flex: none; width: 34%; height: auto; min-height: 100%; }
-    .info { padding: 10px 12px 12px 14px; gap: 3px; min-width: 0; }
-    h2 { font-size: 20px; }
-    .info p { font-size: 14px; line-height: 1.5; }
-    .go { font-size: 15px; padding: 7px 16px; }
-  }
-  #tapHint { position: fixed; z-index: 5; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 11px 22px; border-radius: 999px; background: rgba(255,213,74,.95); color: #3a2604; font-size: 16px; font-weight: 700; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.35), 0 0 22px rgba(255,213,74,.6); pointer-events: none; animation: hint 1.6s ease-in-out infinite; } #tapHint[hidden] { display: none; }
-  #musicBtn.wait { animation: hint 1.6s ease-in-out infinite; border-color: #ffd54a; }
-  @keyframes hint { 50% { box-shadow: 0 0 0 6px rgba(255,213,74,.25), 0 0 26px rgba(255,213,74,.7); } }
-  @media (max-height: 520px) and (min-width: 621px) { h1 { font-size: clamp(30px, 11vh, 52px); } header p { font-size: 15px; } }  /* 手机横屏、矮的车机屏 */
-  .card .tw1, .card .tw2, .card .tw3 { animation: wtw 2.6s ease-in-out infinite; } .card .tw2 { animation-delay: -.9s; } .card .tw3 { animation-delay: -1.7s; }
-  .card .flow { animation: wfl 2.4s linear infinite; } .card .star { transform-box: fill-box; transform-origin: center; animation: wst 3s ease-in-out infinite; }
-  .card .bob { transform-box: fill-box; animation: wbob 2.8s ease-in-out infinite; } .card .b2 { animation-delay: -1s; } .card .b3 { animation-delay: -1.9s; } @keyframes wbob { 50% { transform: translateY(3px); } }
-  @keyframes wtw { 50% { opacity: .2; } } @keyframes wfl { to { stroke-dashoffset: -27; } } @keyframes wst { 50% { transform: scale(1.08); opacity: .9; } }
-  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card .tw1, .card .tw2, .card .tw3, .card .flow, .card .star, .card .bob { animation: none; } #tapHint, #musicBtn.wait { animation: none; } }
-</style>
+<link rel="stylesheet" href="shared/coins.css">
+<link rel="stylesheet" href="home/home.css">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -85,6 +25,15 @@
   <button id="musicBtn"></button><button id="sfxBtn"></button><button id="trackBtn" aria-expanded="false" aria-controls="songs"></button>
   <div id="songs" hidden></div>
 </section>
+<section id="daily" aria-label="圣诞币和每日任务">
+  <div class="d-top"><span id="coinN" role="status"></span><button id="signBtn"></button><button id="shopBtn">圣诞商店</button></div>
+  <h2>今天的任务<small id="taskTip"></small></h2>
+  <ul id="tasks"></ul>
+</section>
+<dialog id="shop" aria-labelledby="shopT">
+  <header><h2 id="shopT">圣诞商店</h2><span id="shopN" role="status"></span><button id="shopX" aria-label="关闭">×</button></header>
+  <div id="goods"></div>
+</dialog>
 <p id="tapHint" role="status" hidden>🎵 点一下页面任意位置，开始播放音乐</p>
 <main>
   <a class="card wonder" href="wonderland.html">
@@ -418,40 +367,11 @@
     </div>
   </a>
 </main>
-<script src="music.js"></script>
-<script>
-if (window.XM) { // 音乐：在这里选了，所有游戏都跟着变
-  const $ = id => document.getElementById(id), XM = window.XM, list = $('songs'); let msg = '';
-  const draw = () => {
-    $('tapHint').hidden = !XM.blocked; $('musicBtn').classList.toggle('wait', !!XM.blocked); // 浏览器不让自动出声时，提示点一下
-    for (const [id, on, t] of [['musicBtn', XM.music, '🎵 音乐：'], ['sfxBtn', XM.sfx, '🔊 音效：']]) { $(id).textContent = t + (on ? '开' : '关'); $(id).setAttribute('aria-pressed', on); }
-    $('trackBtn').textContent = '🎶 '; const s = document.createElement('span'); s.textContent = XM.label; $('trackBtn').append(s, list.hidden ? ' ▾' : ' ▴'); $('trackBtn').setAttribute('aria-expanded', !list.hidden);
-    list.textContent = ''; const add = (v, n) => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', XM.track === v); b.onclick = () => { msg = ''; XM.setTrack(v); if (!XM.music) XM.setMusic(true); }; list.append(b); };
-    add('auto', '自动换歌'); XM.SONGS.forEach((x, i) => add(i, x.n)); if (XM.ownName) add('own', XM.ownName);
-    const l = document.createElement('label'), i = document.createElement('input'), p = document.createElement('p'); i.type = 'file'; i.accept = 'audio/*'; l.append(XM.ownName ? '换一首自己的' : '用我自己的音乐', i); list.append(l, p);
-    i.onchange = async () => { if (!i.files[0]) return; try { msg = await XM.setOwn(i.files[0]) ? '' : '浏览器存不下这个文件，只能在这一页播放。'; } catch (e) { msg = '这个音频文件播不了，换一个试试。'; } draw(); };
-    p.textContent = msg || (XM.track === 'auto' ? '每个游戏从自己的曲子开始，一首接一首换。' : '所有游戏都会放这一首。');
-  };
-  $('musicBtn').onclick = () => XM.setMusic(!XM.music); $('sfxBtn').onclick = () => XM.setSfx(!XM.sfx); $('trackBtn').onclick = () => { list.hidden = !list.hidden; draw(); };
-  XM.on(draw); XM.open(0, { auto: true });
-} else document.getElementById('sound').remove();
-{
-  const $ = id => document.getElementById(id);
-  const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
-  // 从游戏返回时页面可能来自缓存，所以每次显示都重新读最高分
-  function bests() {
-    const s = get('xmas-best-story', 0), e = get('xmas-best-endless', 0), m = get('xmas-merge-best', 0), k = get('xmas-ski-best', 0);
-    const t = [].concat(get('xmas-tree-stars', []));
-    $('bestCatch').textContent = s || e ? `最高分 闯关 ${s} · 无尽 ${e}` : '';
-    $('bestMerge').textContent = m ? `最高分 ${m}` : '';
-    $('bestTree').textContent = t.length ? `已点亮\u00a0${t.length}/24 · ⭐\u00a0${t.reduce((a, b) => a + (b || 0), 0)}` : '';
-    const kb = get('xmas-kart-best', 0), kf = Math.floor(kb / 60), ks = (kb - kf * 60).toFixed(1).padStart(4, '0');
-    $('bestKart').textContent = kb ? `最快\u00a0${kf}:${ks} · 最好第\u00a0${get('xmas-kart-rank', 0)}\u00a0名` : '';
-    $('bestSki').textContent = k ? `最高分\u00a0${k} · 最远\u00a0${get('xmas-ski-dist', 0)}\u00a0米` : '';
-  }
-  window.addEventListener('pageshow', bests); bests();
-}
-</script>
-<script src="home.js"></script>
+<script src="shared/music.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/coins.js"></script>
+<script src="home/home.js"></script>
+<script src="home/shop.js"></script>
+<script src="home/sky.js"></script>
 </body>
 </html>

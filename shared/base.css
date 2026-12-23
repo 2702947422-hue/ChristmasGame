@@ -1,0 +1,28 @@
+/* 五个小游戏共用的样式：全屏画布、弹出面板、按钮。每个游戏自己的 css 在它后面引入，只写不一样的地方。 */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; background: #0b1730; font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; font-synthesis: none; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; touch-action: manipulation; }
+:focus-visible { outline: 3px solid #ffd54a; outline-offset: 3px; }
+.hidden { display: none !important; }
+
+/* 右上角的圆按钮 */
+.ctl { display: flex; gap: 8px; pointer-events: auto; }
+.ctl button { background: rgba(255,255,255,.16); border: none; color: #fff; font-size: 17px; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
+.ctl button.off { opacity: .45; }
+
+/* 弹出面板 */
+.overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; background: rgba(8,16,36,.8); text-align: center; overflow-y: auto; touch-action: pan-y; padding: calc(env(safe-area-inset-top, 0px) + 22px) calc(env(safe-area-inset-right, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 22px) calc(env(safe-area-inset-left, 0px) + 16px); }
+.overlay > :first-child { margin-top: auto; }
+.overlay > :last-child { margin-bottom: auto; }
+.overlay h1 { font-size: clamp(30px, 8vw, 54px); color: #ffd54a; text-shadow: 0 0 18px rgba(255,213,74,.5); line-height: 1.15; }
+.overlay h2 { font-size: clamp(24px, 6vw, 40px); color: #ffd54a; line-height: 1.2; }
+.overlay p { font-size: clamp(14px, 4vw, 16px); line-height: 1.7; max-width: 520px; opacity: .92; }
+.btns, .toggles { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 19px; font-weight: 700; padding: 12px 34px; min-height: 48px; border: none; border-radius: 999px; background: #d62828; color: #fff; cursor: pointer; box-shadow: 0 4px 0 #8f1515; }
+.btn.alt { background: #2f7d4f; box-shadow: 0 4px 0 #1d5134; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.5); }
+.tg { color: #fff; border: 2px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); border-radius: 999px; padding: 8px 18px; min-height: 44px; font-size: 15px; cursor: pointer; }
+.tg.on { border-color: #8ae6a2; background: rgba(138,230,162,.18); }
+.rules { text-align: left; font-size: 15px; line-height: 1.8; max-width: 420px; list-style: none; }
+.hint { font-size: 13px !important; opacity: .7 !important; }

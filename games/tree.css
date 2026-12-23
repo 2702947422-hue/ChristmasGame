@@ -1,0 +1,26 @@
+html, body { background: #0a1a2e; }
+
+#top { position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: min(100%, 560px); pointer-events: none; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 0; text-shadow: 0 2px 4px rgba(0,0,0,.5); }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.row + .row { margin-top: 6px; }
+#name { font-size: 22px; font-weight: 800; color: #ffd54a; line-height: 36px; white-space: nowrap; }
+.info { display: flex; gap: 14px; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ctl, .tools { display: flex; gap: 8px; pointer-events: auto; }
+.tools button { color: #fff; border: 2px solid rgba(255,255,255,.28); background: rgba(255,255,255,.1); border-radius: 999px; min-height: 40px; padding: 4px 14px; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.tools button:disabled { opacity: .4; cursor: default; }
+
+.overlay { background: rgba(6,18,32,.82); }
+.stars { font-size: 44px; line-height: 1.2; letter-spacing: 4px; }
+.stars i { font-style: normal; } .stars i.no { opacity: .22; filter: grayscale(1); }
+.btn.day { background: #b9770e; box-shadow: 0 4px 0 #754905; }
+.lvs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: 100%; max-width: 440px; }
+.lv { color: #fff; border: 2px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); border-radius: 12px; padding: 6px 0; min-height: 52px; font-size: 18px; font-weight: 700; cursor: pointer; line-height: 1.2; }
+.lv small { display: block; font-size: 11px; letter-spacing: -1px; min-height: 14px; }
+.lv.now { border-color: #ffd54a; background: rgba(255,213,74,.2); }
+.lv:disabled { opacity: .35; cursor: default; }
+@media (orientation: landscape) and (max-height: 480px) {
+  #top { width: 100%; display: flex; justify-content: space-between; padding: calc(env(safe-area-inset-top, 0px) + 12px) calc(env(safe-area-inset-right, 0px) + 16px) 0 calc(env(safe-area-inset-left, 0px) + 16px); }
+  #top .row { flex-direction: column; align-items: flex-start; gap: 12px; margin: 0; }
+  #top .row + .row { align-items: flex-end; }
+  .info, .tools { flex-direction: column; gap: 8px; }
+}
