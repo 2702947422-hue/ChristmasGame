@@ -160,15 +160,15 @@ const P = {
     vec3 g=uGP-vW; float gd=dot(g,g); c+=b*uGC*(max(dot(n,normalize(g))*.7+.3,0.))/(1.+gd*.22);
     c=mix(c,b*3.2,vE); c*=uDim; if(uFog>0.) c=mix(c,uFogC,smoothstep(45.,150.,length(uEye-vW))); o=vec4(c,cov); }`),
   pts: prog(`layout(location=0) in vec3 aP; layout(location=1) in vec3 aC; layout(location=2) in vec4 aS; layout(location=3) in vec3 aV;
-  uniform mat4 uVP; uniform float uPx,uT,uLoose,uGain,uMir,uTrail,uWave,uWaveA,uTintA,uMax,uBend,uScr,uF,uCull; uniform vec3 uTint; uniform vec4 uClip,uG; out vec4 vC; out float vK;
+  uniform mat4 uVP; uniform float uPx,uT,uLoose,uGain,uMir,uTrail,uWave,uWaveA,uTintA,uMax,uBend,uScr,uF,uCull; uniform vec3 uTint; uniform vec4 uClip,uG,uBeat; out vec4 vC; out float vK;
   ${BEND}
-  void main(){ float g=float(gl_InstanceID),sd=aS.y; vec3 p=aP-aV*g*uTrail; p.y-=g*g*uTrail*uTrail*.6*step(.001,uTrail);
+  void main(){ float g=float(gl_InstanceID),sd=aS.y,hs=step(1.5,aS.w); /* aS.w 里加了 2 的是心形上的光点，跟着心跳动 */ vec3 p=aP-aV*g*uTrail; p+=(p-uBeat.xyz)*uBeat.w*hs; p.y-=g*g*uTrail*uTrail*.6*step(.001,uTrail);
     p+=uLoose*vec3(sin(uT*.7+sd*40.),sin(uT*.6+sd*77.),cos(uT*.8+sd*53.))*.14;
-    float br=1.; if(uWaveA>0.){ float d=length(p)-uWave; float w=exp(-d*d*2.2)*uWaveA; p+=normalize(p+1e-4)*w*.55; br+=w*3.; }
+    float br=1.+uBeat.w*hs*2.5; if(uWaveA>0.){ float d=length(p)-uWave; float w=exp(-d*d*2.2)*uWaveA; p+=normalize(p+1e-4)*w*.55; br+=w*3.; }
     if(uMir>-90.){ p.y=2.*uMir-p.y; if(uClip.w<=0.) p.x+=sin(p.y*7.+uT*2.4+p.z)*.10; else { vec3 q=uClip.xyz+(p-uClip.xyz)*((uMir-uClip.y)/(p.y-uClip.y)); if(length(q.xz)>uClip.w||p.y>uMir) br=0.; } }
     if(uBend>.5&&aS.y>-.5){ if(uCull>.5&&p.y<8.){ float dd=mod(uF*p.z-uScr+60.,120.)-60.; if(abs(p.x)>abs(dd)+.3) br=0.; } vec2 b=bnd(p.z); float cs=inversesqrt(1.+b.y*b.y); p=vec3(b.x+p.x*cs,p.y,p.z-p.x*b.y*cs); p.xz=vec2(uG.x*p.x-uG.y*p.z,uG.y*p.x+uG.x*p.z)+uG.zw; } gl_Position=uVP*vec4(p,1.); float sz=aS.x*uPx/gl_Position.w*(1.-g*.11); float a=min(1.,sz/1.6); a*=a; gl_PointSize=clamp(sz,1.6,uMax);
     float tw=mix(1.,.35+.65*pow(.5+.5*sin(uT*(1.2+sd*3.2)+sd*81.),1.6),aS.z);
-    a*=smoothstep(.8,3.,gl_Position.w); vK=aS.w*step(9.,sz); vC=vec4(mix(aC,uTint*(.35+dot(aC,vec3(.5))),uTintA*step(sd,.86)),a*tw*uGain*br*(1.-g*.16)); }`,
+    a*=smoothstep(.8,3.,gl_Position.w); vK=(aS.w-2.*hs)*step(9.,sz); vC=vec4(mix(aC,uTint*(.35+dot(aC,vec3(.5))),uTintA*step(sd,.86)),a*tw*uGain*br*(1.-g*.16)); }`,
   `in vec4 vC; in float vK; out vec4 o; void main(){ vec2 c=gl_PointCoord*2.-1.; float d=dot(c,c); if(d>1.) discard; float e=1.-d; float g=exp(-d*17.)*1.9+exp(-d*3.6)*.15*e;
     if(vK>.5){ vec2 a=abs(c); g+=(exp(-a.x*46.)*exp(-a.y*4.6)+exp(-a.y*46.)*exp(-a.x*4.6))*1.1*e; }
     o=vec4(mix(vC.rgb,vec3(1.),exp(-d*30.)*.25)*g*vC.a,0.); }`),
@@ -430,14 +430,14 @@ function buildScene(id, opt) {
     if (id === 'galaxy') b = armPt(11, .5); else if (rom) { const wide = Math.random() < .2, x = rnd(-16, 16), oy = gauss() * (wide ? 3.4 : .62), oz = gauss() * (wide ? 4 : 1.3); s.river[i * 2] = oy; s.river[i * 2 + 1] = oz; riverPt(x, oy, oz, q); b = q.slice(); put(s.puff, i, shell(1.5, 7.5)); } else if (city) { const c = bursts[i % 5], r = shell(c[3] * .86, c[3]); b = [c[0] + r[0], c[1] + r[1] * 1.2, c[2] + r[2]]; if (amb) b = g; else if (Math.random() < .35) { const f = Math.random(); b = [c[0] + r[0] * f, c[1] + r[1] * f * 1.2, c[2] + r[2] * f]; } }
     else b = shell(1.6, 12.5);
     if (Math.random() < .010) { sz = rnd(.16, .27); fl = 1; }
-    if (!h) { h = shell(6.5, 14); if (city) h[1] = Math.abs(h[1]) - 1.5; }
+    const inH = h && h !== g ? 2 : 0; if (!h) { h = shell(6.5, 14); if (city) h[1] = Math.abs(h[1]) - 1.5; }
     put(T.gather, i, g); put(T.burst, i, b); put(T.heart, i, h); s.delay[i] = clamp((g[1] - TREE_Y) / 9) + Math.random() * .12;
-    D.s[i * 4] = sz; D.s[i * 4 + 1] = Math.random(); D.s[i * 4 + 2] = tw; D.s[i * 4 + 3] = fl;
+    D.s[i * 4] = sz; D.s[i * 4 + 1] = Math.random(); D.s[i * 4 + 2] = tw; D.s[i * 4 + 3] = fl + inH;
   }
   const amb = [.55, .66, .9], cream = [1, .93, .82];
   for (let i = 0; i < N; i++) { const r = role[i], base = r === 0 ? pal.body[i % 3].map(v => v * 1.7 + .02) : r < 6 ? pal.orn[r - 1] : r === 6 ? pal.ring : r === 7 ? amb : r === 8 ? cream : pal.star, k = r === 6 ? 1.25 : r === 7 ? .7 : 1, l = rnd(.7, 1.25) * k; D.c[i * 3] = base[0] * l; D.c[i * 3 + 1] = base[1] * l; D.c[i * 3 + 2] = base[2] * l; }
   D.up(1, 2); if (s.clock) setClock(s, clockStr());
-  s.gainB = rom ? .7 : city ? .6 : 1; s.gain = id === 'cake' && solid ? .17 : solid ? .62 : city ? .42 : .4;
+  s.heartC = [0, city ? 1.6 : id === 'cake' ? .2 : -.3, 0]; s.gainB = rom ? .7 : city ? .6 : 1; s.gain = id === 'cake' && solid ? .17 : solid ? .62 : city ? .42 : .4;
 
   const Q0 = [0, 0, 0, 1], st = (geo, mat, cap) => { const b = new Batch(geo, mat, cap); s.stat.push(b); return b; };
   const jit = (c, k = .18) => { const l = 1 + rnd(-k, k); return c.map(v => v * l); };
@@ -770,11 +770,11 @@ function helixCar(u, o, i = 0) { const k = i % 3, a = -u * TAU * 5.5 + k * TAU /
 const CITY = [['北京', 'BEIJING'], ['上海', 'SHANGHAI'], ['广州', 'GUANGZHOU']], ROAD = { len: 480, cross: 120, lanes: [2, 5.4, 8.8] }; // 双向六车道，路口间隔 120 米
 
 function buildDrive(id, opt) {
-  const pal = PAL[opt.pal], road = id === 'fsd', geo = carGeo(opt.model), s = { id, opt, pal, stat: [], dyn: {}, orn: [], live: {}, halfW: 4.9, halfH: 5.4, cy: .55, zy: -2.1, city: false, decal: decal(opt.decal), lamp: [1, .7], gainB: road ? .75 : 1 };
+  const pal = PAL[opt.pal], road = id === 'fsd', geo = carGeo(opt.model), s = { id, opt, pal, stat: [], dyn: {}, orn: [], live: {}, halfW: 4.9, halfH: 5.4, cy: .55, zy: -2.1, city: false, decal: decal(opt.decal), lamp: [1, .7], gainB: road ? .75 : 1, heartC: road ? [0, 5.1, -9] : [0, .4, 0] };
   const N = Math.round((road ? 15000 : 25000) * DENS), T = s.tgt = { gather: new Float32Array(N * 3), burst: new Float32Array(N * 3), heart: new Float32Array(N * 3) }, D = s.dots = new Dots(N); s.N = N; s.k = new Float32Array(N); s.delay = new Float32Array(N);
   const nH = road ? 0 : Math.round(N * .5), nA = Math.round(N * .2), F = -3.3, K = 1.66, yaw = .5; s.hSeg = [0, nH]; s.helix = helixCar; s.ambAt = N - nA; const q = [0, 0, 0], put = (a, i, p) => { a[i * 3] = p[0]; a[i * 3 + 1] = p[1]; a[i * 3 + 2] = p[2]; }, neon = [pal.ring, pal.orn[0], pal.orn[3]], pc = paintCol(opt)[0];
   for (let i = 0; i < N; i++) {
-    let g, b, h = Math.random() < .3 ? null : heartPt(0, road ? 5.1 : .4, road ? .22 : .25), sz = .045 + .05 * Math.pow(Math.random(), 4), tw = .5, fl = 0, c = pal.orn[Math.random() * 5 | 0]; s.k[i] = 5 + 15 * Math.random();
+    let g, b, h = Math.random() < .3 ? null : heartPt(0, road ? 5.1 : .4, road ? .22 : .25), sz = .045 + .05 * Math.pow(Math.random(), 4), tw = .5, fl = 0, c = pal.orn[Math.random() * 5 | 0]; const inH = h ? 2 : 0; s.k[i] = 5 + 15 * Math.random();
     if (road) {
       const m = Math.random(), sd = Math.random() < .5 ? -1 : 1, zz = Math.floor(rnd(-8, 8)) * 10;
       if (i >= s.ambAt) { const f = shell(16, 34); g = [f[0], Math.abs(f[1]) * .7 + 5, -Math.abs(f[2]) - 4]; c = [.6, .7, .95]; sz = .05 + .1 * Math.pow(Math.random(), 4); }
@@ -786,7 +786,7 @@ function buildDrive(id, opt) {
     else if (i >= s.ambAt) { const a = rnd(TAU); if (Math.random() < .3) { const r = 5.9 + rnd(-.05, .05); g = [Math.cos(a) * r, F + .03, Math.sin(a) * r]; c = pal.ring; tw = .3; } else { g = shell(6, 15); c = [.6, .7, .95]; } b = shell(3, 13); }
     else { const p = geo.sample().map((v, q) => q === 1 ? .45 + (v - .45) * .62 : v * .80), C = Math.cos(yaw), S0 = Math.sin(yaw); g = [(p[0] * C + p[2] * S0) * K, F + p[1] * K, (-p[0] * S0 + p[2] * C) * K]; c = Math.random() < .6 ? pc.map(v => v * .5 + .05) : scl(pal.ring, .5); sz = .02 + Math.random() * .012; b = shell(1.6, 11); }
     if (Math.random() < .012) { sz = rnd(.18, .32); fl = 1; } if (!h) h = shell(6.5, 14); put(T.gather, i, g); put(T.burst, i, b); put(T.heart, i, h); s.delay[i] = clamp((g[1] + 3.4) / 8.4) + Math.random() * .12;
-    const l = rnd(.75, 1.25); D.c.set([c[0] * l, c[1] * l, c[2] * l], i * 3); D.s.set([sz, Math.random(), tw, fl], i * 4);
+    const l = rnd(.75, 1.25); D.c.set([c[0] * l, c[1] * l, c[2] * l], i * 3); D.s.set([sz, Math.random(), tw, fl + inH], i * 4);
   }
   D.up(1, 2); s.gain = road ? .8 : .52; const Q0 = [0, 0, 0, 1], st = (g, m, cap) => { const b = new Batch(g, m, cap); s.stat.push(b); return b; }; const [col, meta] = paintCol(opt);
 
@@ -1031,6 +1031,9 @@ function meshes(V, E, t, k, main) {
 }
 function signs(t) { if (uS < .05) return; const d = S.drive, Sw = WS(d); for (let c = 0; c < 3; c++) { let z = d.F * ([-30, -174, -334][c] + Sw); z = ((z + 240) % 480 + 480) % 480 - 240; if (z > 130 || z < -130) continue; (S.board = S.board || []).push([c, z, 9.4 * uS]); } }
 function board() { const L = S.board, d = S.drive; S.board = null; if (!L || uS < .05 || d.signA < .02) return; for (const b of L) { const [c, z, y] = b, [bx, sl] = bndA(z, d.F, -WS(d)), cs = 1 / Math.hypot(1, sl), sn = sl * cs, G = S.wu.uG, T = (x, h, q) => [G[0] * x - G[1] * q, h, G[1] * x + G[0] * q], at = (x, h) => add(T(bx + x * cs, h, z - x * sn), [G[2], 0, G[3]]), fl = T(cs, 0, -sn)[0] < 0 ? -1 : 1, R = k => T(k * cs * fl, 0, -k * sn * fl), A = d.signA; gl.enable(gl.BLEND); for (const e of [-1, 1]) quad({ uM: 0, uP: at(e * 11.4, y / 2 + 1), uR: R(.14), uU: [0, y / 2 + 1, 0], uAl: A, uLin: .25 }); quad({ uM: 0, uP: at(0, y + 1.95), uR: R(11.5), uU: [0, .1, 0], uAl: A, uLin: .25 }); gl.bindTexture(gl.TEXTURE_2D, sign(...CITY[c])); quad({ uM: 0, uP: at(0, y), uR: R(5.4), uU: [0, 1.8, 0], uAl: A, uLin: 1 }); gl.disable(gl.BLEND); } }
+// 心跳：每分钟约 70 下，每下是「咚、哒」两声，先重后轻，再歇一会儿；返回 0..1
+const thump = (x, a) => x > 0 ? x / a * Math.exp(1 - x / a) : 0;
+function heartBeat(t) { const x = t % .86; return thump(x, .065) + .6 * thump(x - .27, .06); }
 function render(w, h, t, bgKey) {
   const cw = w, ch = h; w = Math.max(2, Math.round(w * Q)); h = Math.max(2, Math.round(h * Q)); uTm = t; buffers(w, h);
   gl.bindFramebuffer(gl.FRAMEBUFFER, RT.ms); gl.viewport(0, 0, w, h); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -1039,9 +1042,9 @@ function render(w, h, t, bgKey) {
   P.bg.use({ uA: B.a, uB: B.b, uC: B.c, uG: pal.glow, uT: t, uAsp: asp, uShift: S ? cam.sh : 0, uK: img ? 3 : B.k, uImg: 0, uDim: dim, uCov: asp > bgAsp ? [1, bgAsp / asp] : [asp / bgAsp, 1], uLook: [cam.yaw * .22, cam.pitch * .3], uPart: 0 }); const soft = !img && B.k !== 2; // 渐变类背景先画小图再放大，省下的力气用来画细节
   if (soft) { gl.bindFramebuffer(gl.FRAMEBUFFER, RT.sky.f); gl.viewport(0, 0, RT.sky.w, RT.sky.h); P.bg.set({ uPart: 1 }); full(); gl.bindFramebuffer(gl.FRAMEBUFFER, RT.ms); gl.viewport(0, 0, w, h); gl.bindTexture(gl.TEXTURE_2D, RT.sky.t); P.sky.use({ uTex: 0, uT: t, uAsp: asp, uShift: S ? cam.sh : 0, uDim: dim, uK: B.k, uLook: [cam.yaw * .22, cam.pitch * .3] }); } full();
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  if (S && S.drive) S.wu = wu(S.drive); const px = h / 2 / Math.tan(FOV / 2) * 2.3, base = { uVP: VP, uBend: S && S.drive ? 1 : 0, uScr: S && S.drive ? S.wu.uScr : 0, uF: S && S.drive ? S.drive.F : 1, uG: S && S.drive ? S.wu.uG : [1, 0, 0, 0], uCull: 0, uPx: px, uT: t, uMax: Math.min(300, h * .4, PTMAX), uMir: -99, uTrail: 0, uWaveA: 0, uTintA: 0, uClip: [0, 0, 0, 0], uTint: [1, 1, 1], uLoose: 0 };
+  if (S && S.drive) S.wu = wu(S.drive); const px = h / 2 / Math.tan(FOV / 2) * 2.3, base = { uVP: VP, uBend: S && S.drive ? 1 : 0, uScr: S && S.drive ? S.wu.uScr : 0, uF: S && S.drive ? S.drive.F : 1, uG: S && S.drive ? S.wu.uG : [1, 0, 0, 0], uCull: 0, uPx: px, uT: t, uMax: Math.min(300, h * .4, PTMAX), uMir: -99, uTrail: 0, uWaveA: 0, uTintA: 0, uBeat: [0, 0, 0, 0], uClip: [0, 0, 0, 0], uTint: [1, 1, 1], uLoose: 0 };
   if (S) {
-    const dotU = Object.assign({}, base, { uLoose: loose, uGain: lerp(S.gain, lerp(S.gainB, .15, heartW), loose) * lerp(1, overG, overW) * (S.drive ? S.drive.dotA : 1), uTintA: heartW * .8, uTint: [1.5, .22, .42], uWave: wave, uWaveA: wave < 14 && S.water === undefined && !S.drive ? clamp(1.2 - wave / 14) : 0, uCull: S.drive ? 1 : 0 }), fwU = Object.assign({}, base, { uGain: .75, uTrail: .022 });
+    const dotU = Object.assign({}, base, { uLoose: loose, uGain: lerp(S.gain, lerp(S.gainB, .15, heartW), loose) * lerp(1, overG, overW) * (S.drive ? S.drive.dotA : 1), uTintA: heartW * .8, uBeat: [...S.heartC, heartBeat(t) * heartW * heartW * (1 - overW) * .15], uTint: [1.5, .22, .42], uWave: wave, uWaveA: wave < 14 && S.water === undefined && !S.drive ? clamp(1.2 - wave / 14) : 0, uCull: S.drive ? 1 : 0 }), fwU = Object.assign({}, base, { uGain: .75, uTrail: .022 });
     if (S.water !== undefined) {
       const y = S.water, f = norm([fwd[0], 0, fwd[2]]), at = (d, h) => [f[0] * d, h, f[2] * d], half = (cam.d + 11) * Math.tan(FOV / 2) * w / h * (1 + Math.abs(cam.sh)) * 1.04, R = scl(right, Math.max(30, half)); gl.bindTexture(gl.TEXTURE_2D, S.sky); // 天际线始终正对镜头，水平线不会歪
       quad({ uM: 0, uP: at(11, y + 2.9), uR: R, uU: [0, 2.9, 0], uAl: 1, uLin: 1.7 }); quad({ uM: 2, uP: at(-4, y), uR: scl(right, Math.max(40, half)), uU: scl(f, 15), uC: pal.ring });
@@ -1345,7 +1348,7 @@ function classify(L, asp = 1) { // 21 个关节点 → 手势
   return n === 0 && !iUp ? 'gather' : '';
 }
 function twoHeart(A, B, asp) { const D = (p, q) => Math.hypot((p.x - q.x) * asp, p.y - q.y), s = (D(A[0], A[9]) + D(B[0], B[9])) / 2; return D(A[8], B[8]) < s * .5 && D(A[4], B[4]) < s * .6 && (A[4].y + B[4].y) - (A[8].y + B[8].y) > s * .6; }
-const HAND = { on: false, run: 0, stream: null, video: null, api: null, res: null, cand: '', since: 0, fired: '', px: null, ps: 0, lost: 0, fw: 0 };
+const HAND = { on: false, run: 0, stream: null, video: null, api: null, res: null, cand: '', since: 0, fired: '', px: null, ps: 0, zs: 0, lost: 0, fw: 0 };
 const hint = m => { if ($('camMsg').textContent !== m) $('camMsg').textContent = m; };
 const script = u => new Promise((ok, no) => { const s = document.createElement('script'), t = setTimeout(() => { s.remove(); no(new Error('timeout')); }, 15000); s.src = u; if (u.startsWith('http')) s.crossOrigin = 'anonymous'; s.onload = () => { clearTimeout(t); ok(); }; s.onerror = () => { clearTimeout(t); s.remove(); no(new Error('load')); }; document.head.append(s); });
 async function loadHands() {
@@ -1365,7 +1368,7 @@ async function camOn() {
   try { hint('正在加载手势模型（十几 MB），第一次会久一点'); await loadHands(); if (gone()) return; hint('把手举到镜头前'); } catch (e) { if (!gone()) { camOff(); toast('手势模型没有下载下来，检查一下网络再试。按钮都还能用', 4600); } return; }
   while (!gone()) { const v = HAND.video; if (v && v.readyState >= 2 && !document.hidden) try { await HAND.api.send({ image: v }); } catch (e) { console.warn(e); } await new Promise(r => setTimeout(r, small ? 45 : 25)); }
 }
-function camOff() { HAND.run++; HAND.on = false; if (HAND.stream) HAND.stream.getTracks().forEach(t => t.stop()); HAND.stream = HAND.video = HAND.res = null; HAND.fired = HAND.cand = ''; HAND.px = null; $('cam').hidden = true; $('camBtn').classList.remove('on'); $('camBtn').querySelector('span').textContent = '开启摄像头'; }
+function camOff() { HAND.run++; HAND.on = false; if (HAND.stream) HAND.stream.getTracks().forEach(t => t.stop()); HAND.stream = HAND.video = HAND.res = null; HAND.fired = HAND.cand = ''; HAND.px = null; HAND.zs = 0; $('cam').hidden = true; $('camBtn').classList.remove('on'); $('camBtn').querySelector('span').textContent = '开启摄像头'; }
 $('camBtn').onclick = camOn;
 function camPaint(run) {
   if (run !== HAND.run) return; requestAnimationFrame(() => camPaint(run)); const c = $('cam').querySelector('canvas'), x = c.getContext('2d'), v = HAND.video, W = c.width, H = c.height; if (!v || !v.videoWidth) return;
@@ -1375,10 +1378,12 @@ function camPaint(run) {
 }
 function onHands(r) {
   if (!HAND.on || !S) return; const L = r.multiHandLandmarks || [], now = performance.now(); HAND.res = L;
-  if (!L.length) { if (HAND.lost++ > 8) { HAND.px = null; HAND.fired = HAND.cand = ''; hint('把手举到镜头前'); } return; } HAND.lost = 0; idle = 0;
+  if (!L.length) { if (HAND.lost++ > 8) { HAND.px = null; HAND.zs = 0; HAND.fired = HAND.cand = ''; hint('把手举到镜头前'); } return; } HAND.lost = 0; idle = 0;
   const v = HAND.video, asp = v && v.videoHeight ? v.videoWidth / v.videoHeight : 4 / 3, A = L[0], g = L[1] && twoHeart(L[0], L[1], asp) ? 'heart' : classify(A, asp), cx = 1 - (A[0].x + A[9].x + A[5].x + A[17].x) / 4, cy = (A[0].y + A[9].y) / 2, s = Math.hypot((A[0].x - A[9].x) * asp, A[0].y - A[9].y);
   const nx = clamp((cx - .5) * 1.25 + .5) * 2 - 1, ny = 1 - clamp((cy - .5) * 1.25 + .5) * 2; probe.p = unproject(nx, ny); probe.on = g === 'burst' ? 1 : .4;
-  if (HAND.px !== null && L.length === 1 && g !== 'photo') { const d = cx - HAND.px, k = HAND.ps ? s / HAND.ps : 1; if (Math.abs(d) > .004 && Math.abs(d) < .25) cam.tyaw += d * 3.4; if (g === 'burst' && HAND.fired === 'burst') cam.tzoom *= Math.pow(clamp(k, .85, 1.18), .8); if (g === 'gather' && HAND.fired === 'gather' && k > 1.09 && wave > 7) { wave = 0; FX.tap(); } }
+  if (HAND.px !== null && L.length === 1 && g !== 'photo') { const d = cx - HAND.px, k = HAND.ps ? s / HAND.ps : 1; if (Math.abs(d) > .004 && Math.abs(d) < .25) cam.tyaw += d * 3.4; if (g === 'gather' && HAND.fired === 'gather' && k > 1.09 && wave > 7) { wave = 0; FX.tap(); } }
+  // 张开手靠近或远离：手掌看起来大 1.5 倍，画面放大约 2.4 倍。取掌长和掌宽里大的那个，手歪一点也不会误缩；先平滑，免得手抖被一起放大
+  if (g === 'burst' && HAND.fired === 'burst' && L.length === 1) { const z = Math.max(s, Math.hypot((A[5].x - A[17].x) * asp, A[5].y - A[17].y) * 1.25), z0 = HAND.zs || z; HAND.zs = lerp(z0, z, .45); cam.tzoom = clamp(cam.tzoom * Math.pow(clamp(HAND.zs / z0, .8, 1.25), 2.2), .55, 2.6); } else HAND.zs = 0;
   HAND.px = cx; HAND.ps = s; if (g !== HAND.cand) { HAND.cand = g; HAND.since = now; } const hold = now - HAND.since; hint(g ? `${GN[g]}：${NAMES[g]}` : '看到手了，换个手势试试');
   const bloom = () => { HAND.fw = now; hush = 2.5; boom(unproject(nx, Math.max(ny, -.35)), rnd(.9, 1.3)); };
   if (g && hold > (g === 'photo' ? 380 : 260) && HAND.fired !== g) { HAND.fired = g; if (g === 'photo' || state !== g || focus >= 0) setState(g); if (S.city && g === 'burst') bloom(); }
