@@ -1128,7 +1128,7 @@ $('dress').onclick = e => {
   if (a === 'less' || a === 'more') { const n = clamp(S.opt.candles + (a === 'more' ? 1 : -1), 1, 18); if (n !== S.opt.candles) { S.opt.candles = n; saveOpts(); rebuild(false); drawDress(); refocus(`[data-a=${a}]`); } }
   if (a && a.startsWith('q-')) { setQuality(a.slice(2)); drawDress(); refocus(`[data-a=${a}]`); }
   if (a === 'blow') blow(!S.lit);
-  if (a === 'show') { S.show = S.show ? 0 : T0 + 24; if (S.show) { XM.open(0, { loop: true, force: true }); if (!XM.music) XM.setMusic(true); say('灯光秀'); } else say(); drawDress(); refocus('[data-a=show]'); }
+  if (a === 'show') { S.show = S.show ? 0 : T0 + 24; if (S.show) { XM.open(0, { loop: true, force: true }); if (!XM.music && XM.track !== 'app') XM.setMusic(true); say('灯光秀'); } else say(); drawDress(); refocus('[data-a=show]'); }
   if (a === 'lane') S.drive.ask = 1;
   if (a === 'next') { const d = S.drive; Object.assign(d, { man: null, plan: null, hold: false, fh: null, uwin: false, skipI: 999 }); d.scr = SW(d.F * ((cityAt(d) + 1) % 3 * 160 - d.off)); d.red = d.seen = d.pidx = null; dim = .2; }
   if (a === 'count') countdown(S.id === 'year' ? 10 : 3);
@@ -1240,8 +1240,9 @@ addEventListener('keydown', e => {
 const TIP = $('musicTip').textContent;
 function syncMusic() {
   FX.sync(); $('musT').textContent = `音乐：${XM.music ? '开' : '关'}`; $('sfxT').textContent = `音效：${XM.sfx ? '开' : '关'}`; $('musT').classList.toggle('on', XM.music); $('sfxT').classList.toggle('on', XM.sfx);
-  const t = $('tracks'), row = (v, name) => { const b = document.createElement('button'); b.innerHTML = ic(v === 'auto' ? 'music' : 'play'); b.append(name); b.setAttribute('aria-pressed', XM.track === v); b.onclick = () => { XM.setTrack(v); if (!XM.music) XM.setMusic(true); }; t.append(b); }; t.textContent = '';
-  row('auto', '跟随场景自动换'); XM.SONGS.forEach((s, i) => row(i, s.n)); if (XM.ownName) row('own', XM.ownName);
+  const t = $('tracks'), row = (v, name) => { const b = document.createElement('button'); b.innerHTML = ic(v === 'auto' ? 'music' : 'play'); b.append(name); b.setAttribute('aria-pressed', XM.track === v); b.onclick = () => { XM.setTrack(v); if (v !== 'app' && !XM.music) XM.setMusic(true); }; t.append(b); }; t.textContent = '';
+  row('auto', '跟随场景自动换'); XM.SONGS.forEach((s, i) => row(i, s.n)); if (XM.ownName) row('own', XM.ownName); row('app', '用音乐 App 放歌');
+  $('musicTip').textContent = XM.track === 'app' ? '游戏音乐已关掉，去你的音乐 App 里放歌吧，音效不受影响。' : TIP;
 }
 XM.on(syncMusic); XM.open(0);
 $('musT').onclick = () => XM.setMusic(!XM.music); $('sfxT').onclick = () => XM.setSfx(!XM.sfx);

@@ -4,11 +4,11 @@ if (window.XM) { // 音乐：在这里选了，所有游戏都跟着变
     $('tapHint').hidden = !XM.blocked; $('musicBtn').classList.toggle('wait', !!XM.blocked); // 浏览器不让自动出声时，提示点一下
     for (const [id, on, t] of [['musicBtn', XM.music, '🎵 音乐：'], ['sfxBtn', XM.sfx, '🔊 音效：']]) { $(id).textContent = t + (on ? '开' : '关'); $(id).setAttribute('aria-pressed', on); }
     $('trackBtn').textContent = '🎶 '; const s = document.createElement('span'); s.textContent = XM.label; $('trackBtn').append(s, list.hidden ? ' ▾' : ' ▴'); $('trackBtn').setAttribute('aria-expanded', !list.hidden);
-    list.textContent = ''; const add = (v, n) => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', XM.track === v); b.onclick = () => { msg = ''; XM.setTrack(v); if (!XM.music) XM.setMusic(true); }; list.append(b); };
-    add('auto', '自动换歌'); XM.SONGS.forEach((x, i) => add(i, x.n)); if (XM.ownName) add('own', XM.ownName);
+    list.textContent = ''; const add = (v, n) => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', XM.track === v); b.onclick = () => { msg = ''; XM.setTrack(v); if (v !== 'app' && !XM.music) XM.setMusic(true); }; list.append(b); };
+    add('auto', '自动换歌'); XM.SONGS.forEach((x, i) => add(i, x.n)); if (XM.ownName) add('own', XM.ownName); add('app', '用音乐 App 放歌');
     const l = document.createElement('label'), i = document.createElement('input'), p = document.createElement('p'); i.type = 'file'; i.accept = 'audio/*'; l.append(XM.ownName ? '换一首自己的' : '用我自己的音乐', i); list.append(l, p);
     i.onchange = async () => { if (!i.files[0]) return; try { msg = await XM.setOwn(i.files[0]) ? '' : '浏览器存不下这个文件，只能在这一页播放。'; } catch (e) { msg = '这个音频文件播不了，换一个试试。'; } draw(); };
-    p.textContent = msg || (XM.track === 'auto' ? '每个游戏从自己的曲子开始，一首接一首换。' : '所有游戏都会放这一首。');
+    p.textContent = msg || (XM.track === 'app' ? '游戏音乐已关掉，去你的音乐 App 里放歌吧，音效不受影响。' : XM.track === 'auto' ? '每个游戏从自己的曲子开始，一首接一首换。' : '所有游戏都会放这一首。');
   };
   $('musicBtn').onclick = () => XM.setMusic(!XM.music); $('sfxBtn').onclick = () => XM.setSfx(!XM.sfx); $('trackBtn').onclick = () => { list.hidden = !list.hidden; draw(); };
   XM.on(draw); XM.open(0, { auto: true });

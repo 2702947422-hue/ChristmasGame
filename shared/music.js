@@ -21,12 +21,17 @@
     { n: '装饰大厅', b: 156, m: rep(DK, FA, DK, FA, [67,1.5,69,.5,70,1,67,1,69,1.5,70,.5,72,1,67,1,69,.5,71,.5,72,1,74,.5,76,.5,77,1,76,1,74,1,72,2], DK, [74,.5,74,.5,74,.5,74,.5,72,1.5,70,.5,69,1,67,1,65,2]), c: bars('FFFFCFCFFFFFCFCFCCFCFFGCFFFFBFCF', 2) },
   ];
   const ROTATE = [0, 1, 5, 6, 2, 3]; // 自动换歌时的顺序（生日快乐只在生日场景出现）
-  const okTrack = v => v === 'auto' || v === 'own' || (Number.isInteger(v) && v >= 0 && v < SONGS.length) ? v : 'auto';
+  const okTrack = v => v === 'auto' || v === 'own' || v === 'app' || (Number.isInteger(v) && v >= 0 && v < SONGS.length) ? v : 'auto';
 
   let music = get('xmas-music', true) !== false, sfx = get('xmas-sfx', true) !== false, track = okTrack(get('xmas-track', 'auto'));
   let def = 0, loop = false, force = null, cur = 0, ownName = get('xmas-own-name', ''), el = null, touched = false, blocked = false, want = false;
   let ac = null, out = null, rev = null, end = 0; const live = new Set(), subs = new Set(), VOL = .5;
   const tell = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+
+  // track 为 'app' 时用别的音乐 App 放歌：游戏音乐一直关着，只留音效；苹果设备上要声明「可混音」，音效才不会打断它
+  const mix = () => { try { if (navigator.audioSession) navigator.audioSession.type = track === 'app' ? 'ambient' : 'auto'; } catch (e) {} };
+  if (track === 'app') music = false;
+  mix();
 
   // ---- 自己的音乐文件：存在浏览器里，每一页都能播 ----
   const db = () => new Promise((ok, no) => { const r = indexedDB.open('xmas-music', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -85,15 +90,15 @@
   const XM = window.XM = {
     SONGS,
     get music() { return music; }, get sfx() { return sfx; }, get track() { return track; }, get cur() { return cur; }, get ownName() { return ownName; },
-    get label() { return track === 'auto' ? '自动换歌' : track === 'own' ? ownName || '我的音乐' : SONGS[track].n; },
+    get label() { return track === 'auto' ? '自动换歌' : track === 'own' ? ownName || '我的音乐' : track === 'app' ? '音乐 App' : SONGS[track].n; },
     // 每个页面报到：默认从第几首开始；loop 为真时只循环这一首
     // auto 为真时一打开就试着播放；浏览器不允许时 blocked 变真，等用户点一下
     open(i, o = {}) { def = i; loop = !!o.loop; const f = o.force ? i : null, same = pickNow(); force = f; if (pickNow() !== cur || fresh || same !== pickNow() || track === 'auto') restart(); if (o.auto) { want = true; auto(); } },
     get blocked() { return blocked && music && !touched; },
-    setMusic(v) { music = !!v; put('xmas-music', music); apply(); }, setSfx(v) { sfx = !!v; put('xmas-sfx', sfx); tell(); },
-    setTrack(v) { track = okTrack(v); force = null; put('xmas-track', track); if (track !== 'own') dropEl(); restart(); tell(); },
+    setMusic(v) { if (v && track === 'app') XM.setTrack('auto'); music = !!v; put('xmas-music', music); apply(); }, setSfx(v) { sfx = !!v; put('xmas-sfx', sfx); tell(); },
+    setTrack(v) { track = okTrack(v); force = null; if (track === 'app' && music) XM.setMusic(false); put('xmas-track', track); mix(); if (track !== 'own') dropEl(); restart(); tell(); },
     next() { const seq = ['auto', ...SONGS.keys(), ...(ownName ? ['own'] : [])]; XM.setTrack(seq[(seq.indexOf(track) + 1) % seq.length]); },
-    async setOwn(file) { await new Promise((ok, no) => { const a = new Audio(), u = URL.createObjectURL(file); a.onloadedmetadata = () => { URL.revokeObjectURL(u); ok(); }; a.onerror = () => { URL.revokeObjectURL(u); no(new Error('format')); }; a.src = u; }); let kept = true; try { await own(file); } catch (e) { kept = false; } ownName = file.name.replace(/\.[^.]+$/, '').slice(0, 40); put('xmas-own-name', kept ? ownName : ''); useEl(file); if (!music) XM.setMusic(true); track = 'own'; force = null; put('xmas-track', kept ? 'own' : 'auto'); cut(); tick(); tell(); return kept; },
+    async setOwn(file) { await new Promise((ok, no) => { const a = new Audio(), u = URL.createObjectURL(file); a.onloadedmetadata = () => { URL.revokeObjectURL(u); ok(); }; a.onerror = () => { URL.revokeObjectURL(u); no(new Error('format')); }; a.src = u; }); let kept = true; try { await own(file); } catch (e) { kept = false; } ownName = file.name.replace(/\.[^.]+$/, '').slice(0, 40); put('xmas-own-name', kept ? ownName : ''); useEl(file); track = 'own'; force = null; mix(); if (!music) XM.setMusic(true); put('xmas-track', kept ? 'own' : 'auto'); cut(); tick(); tell(); return kept; },
     on(f) { subs.add(f); f(); }, wake,
     // 播放速度，1 是原速；游戏可以跟着自己的节奏调，已经排好的音不变，后面的按新速度排
     setRate(r) {
@@ -116,5 +121,5 @@
   document.addEventListener('visibilitychange', () => { if (want && !touched && !document.hidden) auto(); if (ac) document.hidden ? ac.suspend() : ac.resume(); if (el) document.hidden || !music || !touched ? el.pause() : el.play().catch(() => {}); });
   addEventListener('pageshow', e => { if (e.persisted) sync(); });
   addEventListener('storage', e => { if (!e.key || /^xmas-(music|sfx|track|own-name)$/.test(e.key)) sync(); });
-  function sync() { const m = get('xmas-music', true) !== false, t = okTrack(get('xmas-track', 'auto')); sfx = get('xmas-sfx', true) !== false; const n = get('xmas-own-name', ''), re = t !== track || (t === 'own' && n !== ownName); ownName = n; if (re) { track = t; dropEl(); restart(); } if (m !== music) { music = m; apply(); } tell(); }
+  function sync() { const m = get('xmas-music', true) !== false, t = okTrack(get('xmas-track', 'auto')); sfx = get('xmas-sfx', true) !== false; const n = get('xmas-own-name', ''), re = t !== track || (t === 'own' && n !== ownName); ownName = n; if (re) { track = t; mix(); dropEl(); restart(); } if (m !== music) { music = m; apply(); } tell(); }
 })();
