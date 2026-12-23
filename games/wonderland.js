@@ -993,11 +993,13 @@ function step(dt, t) {
 // ---------- 照片 ----------
 const photos = []; let focus = -1, focT = 0, focI = 0, demo = false;
 const M4 = { on: w => { gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, w); } };
-function orbit(k, n, t) { const a = k / n * TAU + t * .09 + k * 13 * .02, y = (k % 3 - 1) * 1.75 + Math.sin(t * .5 + k * 2) * .25, r = 5.6 + (k % 2) * 1.3; return [Math.cos(a) * r + (S.cx || 0), y + S.cy + (S.drive ? 1.6 : 0), Math.sin(a) * r - (S.drive ? 6 : 0)]; }
+let orbA = 0; // 照片绕圈的起点
+function orbit(k, n, t) { const a = orbA + k / n * TAU + t * .09 + k * 13 * .02, y = (k % 3 - 1) * 1.75 + Math.sin(t * .5 + k * 2) * .25, r = 5.6 + (k % 2) * 1.3; return [Math.cos(a) * r + (S.cx || 0), y + S.cy + (S.drive ? 1.6 : 0), Math.sin(a) * r - (S.drive ? 6 : 0)]; }
 const photoN = () => Math.min(photos.length, 14);
 function drawPhoto(i, t, lin) {
   const n = Math.max(1, photoN()), ph = photos[i]; if (!ph) return; const f = i === focI ? smooth(focT) : 0, w = Math.max(loose, f); if (w < .02) return;
   let p = orbit(i % n, n, t), h = 1.05; const T = Math.tan(FOV / 2), d = 6, fh = Math.min(d * T * .66, d * T * VW / VH * .84 * (1 - Math.abs(cam.sh)) / ph.asp), q = add(add(eye, fwd, d), upv, d * T * .07);
+  if (ph.o && t >= ph.t) { const e = 1 - Math.exp(-(t - ph.t) * 3); p = p.map((v, k) => lerp(ph.o[k], v, e)); } ph.o = p; ph.t = t; // 多了或少了一张时，其他照片慢慢让位，不会突然跳走
   p = p.map((v, k) => lerp(v, q[k], f)); h = lerp(h, fh, f) * smooth(w * 1.2); const tilt = Math.sin(i * 5 + t * .6) * .12 * (1 - f), R = add(scl(right, Math.cos(tilt)), upv, Math.sin(tilt)), U = add(scl(upv, Math.cos(tilt)), right, -Math.sin(tilt));
   ph.pos = p; ph.h = h; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ph.tex); P.quad.use({ uVP: VP, uP: p, uR: scl(R, h * ph.asp), uU: scl(U, h), uTex: 0, uM: 0, uAl: 1, uLin: lin ? .8 : 0 }); gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
@@ -1283,7 +1285,7 @@ async function setBg(b) { const i = await loadImg(b); bgImg = texFrom(i, bgImg);
 function card(src, w, h) { // 加上拍立得白边
   const max = small ? 640 : 900, k = Math.min(1, max / Math.max(w, h)), a = Math.round(w * k), b = Math.round(h * k), m = Math.round(Math.max(a, b) * .045), c = document.createElement('canvas'); c.width = a + m * 2; c.height = Math.round(b + m * 4.2);
   const x = c.getContext('2d'); x.fillStyle = '#fbf7ee'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, m, m, a, b); return c; }
-async function addPhoto(blob) { const i = await loadImg(blob), c = card(i, i.naturalWidth, i.naturalHeight); photos.push({ blob, tex: texFrom(c), asp: c.width / c.height }); }
+async function addPhoto(blob, first) { const i = await loadImg(blob), c = card(i, i.naturalWidth, i.naturalHeight); photos[first ? 'unshift' : 'push']({ blob, tex: texFrom(c), asp: c.width / c.height }); }
 function wipe() { if (focus >= 0) closePhoto(); focT = 0; focI = 0; seen = false; photos.splice(0).forEach(p => gl.deleteTexture(p.tex)); }
 function demoPhotos() {
   demo = true; const mk = f => { const c = document.createElement('canvas'); c.width = 640; c.height = 480; f(c.getContext('2d')); const k = card(c, 640, 480); photos.push({ tex: texFrom(k), asp: k.width / k.height, cv: c }); };
@@ -1338,24 +1340,68 @@ function tap(x, y) {
 // 先用网站自己的 vendor/hands/，不行再从公共镜像加载。直接双击打开文件时浏览器不让读本地模型，只能用镜像
 const HV = '0.4.1675469240', HSRC = [...(location.protocol === 'file:' ? [] : ['vendor/hands/']), `https://cdn.jsdelivr.net/npm/@mediapipe/hands@${HV}/`, `https://registry.npmmirror.com/@mediapipe/hands/${HV}/files/`, `https://unpkg.com/@mediapipe/hands@${HV}/`];
 const HB = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-const GN = { gather: '握拳', burst: '张开手掌', heart: '比心', photo: '捏合' };
+const GN = { gather: '握拳', burst: '张开手掌', heart: '比心', photo: '捏合', snap: '比 V 字' };
 function classify(L, asp = 1) { // 21 个关节点 → 手势
   const D = (a, b) => Math.hypot((L[a].x - L[b].x) * asp, L[a].y - L[b].y), s = D(0, 9) || 1e-6, ext = [8, 12, 16, 20].map(i => D(i, 0) > D(i - 2, 0) * 1.12), n = ext[1] + ext[2] + ext[3], pin = D(4, 8) / s;
   if (n === 3 && ext[0] && pin > .5) return 'burst';
   if (n >= 2 && pin < .32) return 'photo';
+  if (ext[0] && ext[1] && !ext[2] && !ext[3] && pin > .45 && D(8, 12) > s * .25) return 'snap'; // 食指中指张开成 V
   const iUp = D(8, 0) > D(5, 0) * 1.25, tUp = D(4, 0) > D(5, 0) * 1.12;
   if (n === 0 && iUp && tUp && pin < .55) return 'heart';
   return n === 0 && !iUp ? 'gather' : '';
 }
 function twoHeart(A, B, asp) { const D = (p, q) => Math.hypot((p.x - q.x) * asp, p.y - q.y), s = (D(A[0], A[9]) + D(B[0], B[9])) / 2; return D(A[8], B[8]) < s * .5 && D(A[4], B[4]) < s * .6 && (A[4].y + B[4].y) - (A[8].y + B[8].y) > s * .6; }
-const HAND = { on: false, run: 0, stream: null, video: null, api: null, res: null, cand: '', since: 0, fired: '', px: null, ps: 0, zs: 0, lost: 0, fw: 0 };
+const HAND = { on: false, run: 0, stream: null, video: null, api: null, res: null, cand: '', since: 0, fired: '', px: null, ps: 0, zs: 0, lost: 0, fw: 0, loading: null, wait: false, msg: '', snap: false };
+// 比 V 字拍照：倒数三秒，屏幕中间有取景框；拍好先亮相，再飘进画面，同时放进相册
+async function takeShot() {
+  if (HAND.snap || !HAND.video) return; HAND.snap = true; const run = HAND.run, sid = SID, ok = () => run === HAND.run && S && sid === SID, box = $('snap'), c = box.querySelector('canvas'), num = box.querySelector('b'), x = c.getContext('2d'), v = HAND.video, wait = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    if (focus >= 0) closePhoto(); hint('看镜头，笑一个'); c.width = v.videoWidth || 640; c.height = v.videoHeight || 480; x.translate(c.width, 0); x.scale(-1, 1); num.textContent = ''; box.classList.remove('flash'); box.hidden = false; // 和照镜子一样左右翻转
+    const t0 = performance.now(); let shown = 0;
+    for (;;) { const left = 3 - (performance.now() - t0) / 1000; if (!ok()) return; x.drawImage(v, 0, 0, c.width, c.height); if (left <= 0) break; const n = Math.ceil(left); if (n !== shown) { shown = n; num.textContent = n; FX.tick(); } await wait(33); }
+    num.textContent = ''; if (!calm) box.classList.add('flash');
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); if (!blob || !ok()) return;
+    if (demo) { wipe(); demo = false; } await addPhoto(blob, true); if (!ok()) { persist(); return; }
+    if (state === 'gather') setState('burst', true); openPhoto(0); focT = 1; say('拍好了'); persist(); if ($('album').open) drawAlbum(); // 聚合时看不到照片，先散开
+    await wait(calm ? 0 : 260); box.hidden = true; await wait(1500); if (ok() && focus === 0) { orbA = Math.PI / 2 - cam.yaw - .2 - T0 * .09; photos[0].o = null; closePhoto(); await wait(700); } // 新照片先从镜头前面飘过去
+  } finally { box.hidden = true; HAND.snap = false; HAND.fired = HAND.cand = 'snap'; HAND.since = performance.now(); HAND.px = null; HAND.zs = 0; } // 手没放下不会接着拍
+}
 const hint = m => { if ($('camMsg').textContent !== m) $('camMsg').textContent = m; };
 const script = u => new Promise((ok, no) => { const s = document.createElement('script'), t = setTimeout(() => { s.remove(); no(new Error('timeout')); }, 15000); s.src = u; if (u.startsWith('http')) s.crossOrigin = 'anonymous'; s.onload = () => { clearTimeout(t); ok(); }; s.onerror = () => { clearTimeout(t); s.remove(); no(new Error('load')); }; document.head.append(s); });
-async function loadHands() {
-  if (HAND.api) return;
-  for (const b of HSRC) try { await script(b + 'hands.js'); if (!window.Hands) continue; const h = new window.Hands({ locateFile: f => b + f }); h.setOptions({ maxNumHands: 2, modelComplexity: small ? 0 : 1, minDetectionConfidence: .6, minTrackingConfidence: .55 }); h.onResults(onHands); await Promise.race([h.initialize(), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 90000))]); HAND.api = h; return; } catch (e) { console.info('手势模型来源不可用，换下一个', b); }
+// 手势模型只下载一次：存进浏览器的 Cache Storage，以后打开直接从本地读，不走网络。换模型版本时改 HV，旧的会自动清掉
+const HSTORE = `xmas-hands-${HV}`, HSIMD = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } })();
+const HFILES = [['hands.js', 46e3], ['hands_solution_packed_assets_loader.js', 8e3], ['hands_solution_packed_assets.data', 4.33e6], ['hands.binarypb', 550], small ? ['hand_landmark_lite.tflite', 2.07e6] : ['hand_landmark_full.tflite', 5.48e6], ...['js', 'wasm'].map(x => [`hands_solution_${HSIMD ? 'simd_' : ''}wasm_bin.${x}`, x === 'js' ? 276e3 : 6e6])];
+const hKey = f => new URL(`vendor/hands/${f}?v=${HV}`, location.href).href;
+const hStore = async () => { try { return await caches.open(HSTORE); } catch (e) { return null; } }; // 直接双击打开网页时没有 Cache Storage
+async function handsSaved() { try { if (!await caches.has(HSTORE)) return false; const c = await caches.open(HSTORE); return (await Promise.all(HFILES.map(([f]) => c.match(hKey(f))))).every(Boolean); } catch (e) { return false; } }
+async function fetchHand(url, type, got) { // 20 秒一点数据都没来才算失败，网慢不会被打断
+  const ab = new AbortController(); let t; const alive = () => { clearTimeout(t); t = setTimeout(() => ab.abort(), 20000); }; alive();
+  try { const r = await fetch(url, { signal: ab.signal }); if (!r.ok) throw new Error(url); if (!r.body) return new Blob([await r.arrayBuffer()], { type }); const rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; alive(); parts.push(value); got(value.length); } return new Blob(parts, { type }); } finally { clearTimeout(t); }
+}
+async function handFiles(base) { // 文件名 → 本地地址；没存过的才下载
+  const c = await hStore(), all = HFILES.reduce((n, f) => n + f[1], 0), map = {}; let n = 0;
+  try {
+    await Promise.all(HFILES.map(async ([f, size]) => {
+      const hit = c && await c.match(hKey(f)); let b;
+      if (hit) { b = await hit.blob(); n += size; } else {
+        b = await fetchHand(base + f, f.endsWith('.js') ? 'text/javascript' : f.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream', k => { n += k; HAND.msg = `第一次用，正在下载手势模型 ${Math.min(99, Math.round(n / all * 100))}%，以后就不用再下了`; if (HAND.wait) hint(HAND.msg); });
+        if (c) try { await c.put(hKey(f), new Response(b)); } catch (e) { console.info('手势模型没能存下来，下次要重新下载', e); }
+      }
+      map[f] = URL.createObjectURL(b);
+    }));
+  } catch (e) { Object.values(map).forEach(u => URL.revokeObjectURL(u)); throw e; }
+  return map;
+}
+function loadHands() { return HAND.api ? Promise.resolve() : HAND.loading || (HAND.loading = startHands().finally(() => { HAND.loading = null; })); }
+async function startHands() {
+  for (const b of HSRC) { let full = false; try {
+    const m = await handFiles(b); full = true; const at = f => m[f] || b + f; await script(at('hands.js')); if (!window.Hands) throw new Error('hands');
+    const h = new window.Hands({ locateFile: at }); h.setOptions({ maxNumHands: 2, modelComplexity: small ? 0 : 1, minDetectionConfidence: .6, minTrackingConfidence: .55 }); h.onResults(onHands); await Promise.race([h.initialize(), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 90000))]); HAND.api = h;
+    try { for (const k of await caches.keys()) if (k.startsWith('xmas-hands-') && k !== HSTORE) await caches.delete(k); } catch (e) {} return;
+  } catch (e) { console.info('手势模型来源不可用，换下一个', b); if (full) try { await caches.delete(HSTORE); } catch (x) {} } } // 文件齐了却启动不了，多半是坏了，删掉重新下载；只是断网就留着已下好的
   throw new Error('model');
 }
+const warmHands = async () => { if (!HAND.api && await handsSaved()) loadHands().catch(() => {}); }; // 用过手势的人，进页面就在后台备好，点开摄像头不用等
 async function camOn() {
   if (HAND.on) return camOff();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('摄像头只能在 https 网址或本机打开的页面里用，先用下面的按钮玩吧', 4600);
@@ -1365,7 +1411,7 @@ async function camOn() {
     HAND.stream = st; const v = HAND.video = document.createElement('video'); v.playsInline = v.muted = true; v.srcObject = st; await v.play();
   } catch (e) { if (gone()) return; camOff(); return toast(e.name === 'NotAllowedError' ? '没有拿到摄像头权限。在地址栏旁边改成「允许」后再点一次' : '没有找到能用的摄像头，先用下面的按钮玩吧', 4600); }
   if (gone()) return; camPaint(run);
-  try { hint('正在加载手势模型（十几 MB），第一次会久一点'); await loadHands(); if (gone()) return; hint('把手举到镜头前'); } catch (e) { if (!gone()) { camOff(); toast('手势模型没有下载下来，检查一下网络再试。按钮都还能用', 4600); } return; }
+  try { HAND.wait = true; if (!HAND.api) hint(HAND.msg || '正在准备手势识别'); try { await loadHands(); } finally { HAND.wait = false; HAND.msg = ''; } if (gone()) return; hint('把手举到镜头前'); } catch (e) { if (!gone()) { camOff(); toast('手势模型没有下载下来，检查一下网络再试。按钮都还能用', 4600); } return; }
   while (!gone()) { const v = HAND.video; if (v && v.readyState >= 2 && !document.hidden) try { await HAND.api.send({ image: v }); } catch (e) { console.warn(e); } await new Promise(r => setTimeout(r, small ? 45 : 25)); }
 }
 function camOff() { HAND.run++; HAND.on = false; if (HAND.stream) HAND.stream.getTracks().forEach(t => t.stop()); HAND.stream = HAND.video = HAND.res = null; HAND.fired = HAND.cand = ''; HAND.px = null; HAND.zs = 0; $('cam').hidden = true; $('camBtn').classList.remove('on'); $('camBtn').querySelector('span').textContent = '开启摄像头'; }
@@ -1377,16 +1423,16 @@ function camPaint(run) {
   x.restore();
 }
 function onHands(r) {
-  if (!HAND.on || !S) return; const L = r.multiHandLandmarks || [], now = performance.now(); HAND.res = L;
+  if (!HAND.on || !S) return; const L = r.multiHandLandmarks || [], now = performance.now(); HAND.res = L; if (HAND.snap) { idle = 0; return; } // 拍照时随便摆姿势，不会触发别的手势
   if (!L.length) { if (HAND.lost++ > 8) { HAND.px = null; HAND.zs = 0; HAND.fired = HAND.cand = ''; hint('把手举到镜头前'); } return; } HAND.lost = 0; idle = 0;
   const v = HAND.video, asp = v && v.videoHeight ? v.videoWidth / v.videoHeight : 4 / 3, A = L[0], g = L[1] && twoHeart(L[0], L[1], asp) ? 'heart' : classify(A, asp), cx = 1 - (A[0].x + A[9].x + A[5].x + A[17].x) / 4, cy = (A[0].y + A[9].y) / 2, s = Math.hypot((A[0].x - A[9].x) * asp, A[0].y - A[9].y);
   const nx = clamp((cx - .5) * 1.25 + .5) * 2 - 1, ny = 1 - clamp((cy - .5) * 1.25 + .5) * 2; probe.p = unproject(nx, ny); probe.on = g === 'burst' ? 1 : .4;
-  if (HAND.px !== null && L.length === 1 && g !== 'photo') { const d = cx - HAND.px, k = HAND.ps ? s / HAND.ps : 1; if (Math.abs(d) > .004 && Math.abs(d) < .25) cam.tyaw += d * 3.4; if (g === 'gather' && HAND.fired === 'gather' && k > 1.09 && wave > 7) { wave = 0; FX.tap(); } }
+  if (HAND.px !== null && L.length === 1 && g !== 'photo' && g !== 'snap') { const d = cx - HAND.px, k = HAND.ps ? s / HAND.ps : 1; if (Math.abs(d) > .004 && Math.abs(d) < .25) cam.tyaw += d * 3.4; if (g === 'gather' && HAND.fired === 'gather' && k > 1.09 && wave > 7) { wave = 0; FX.tap(); } }
   // 张开手靠近或远离：手掌看起来大 1.5 倍，画面放大约 2.4 倍。取掌长和掌宽里大的那个，手歪一点也不会误缩；先平滑，免得手抖被一起放大
   if (g === 'burst' && HAND.fired === 'burst' && L.length === 1) { const z = Math.max(s, Math.hypot((A[5].x - A[17].x) * asp, A[5].y - A[17].y) * 1.25), z0 = HAND.zs || z; HAND.zs = lerp(z0, z, .45); cam.tzoom = clamp(cam.tzoom * Math.pow(clamp(HAND.zs / z0, .8, 1.25), 2.2), .55, 2.6); } else HAND.zs = 0;
-  HAND.px = cx; HAND.ps = s; if (g !== HAND.cand) { HAND.cand = g; HAND.since = now; } const hold = now - HAND.since; hint(g ? `${GN[g]}：${NAMES[g]}` : '看到手了，换个手势试试');
+  HAND.px = cx; HAND.ps = s; if (g !== HAND.cand) { HAND.cand = g; HAND.since = now; } const hold = now - HAND.since; hint(g ? `${GN[g]}：${g === 'snap' ? '拍照' : NAMES[g]}` : '看到手了，换个手势试试');
   const bloom = () => { HAND.fw = now; hush = 2.5; boom(unproject(nx, Math.max(ny, -.35)), rnd(.9, 1.3)); };
-  if (g && hold > (g === 'photo' ? 380 : 260) && HAND.fired !== g) { HAND.fired = g; if (g === 'photo' || state !== g || focus >= 0) setState(g); if (S.city && g === 'burst') bloom(); }
+  if (g && hold > (g === 'photo' || g === 'snap' ? 380 : 260) && HAND.fired !== g) { HAND.fired = g; if (g === 'snap') takeShot(); else if (g === 'photo' || state !== g || focus >= 0) setState(g); if (S.city && g === 'burst') bloom(); }
   else if (S.city && g === 'burst' && HAND.fired === 'burst' && now - HAND.fw > 750) bloom();
   if (!g && hold > 260) HAND.fired = '';
 }
@@ -1395,11 +1441,12 @@ const POSE = {
   burst: [[50,95],[35,82],[24,71],[16,61],[9,52],[36,56],[32,39],[29,27],[27,16],[48,52],[48,33],[48,20],[48,8],[59,55],[62,37],[65,25],[67,14],[69,62],[75,48],[79,39],[83,30]],
   gather: [[50,95],[37,86],[29,76],[34,66],[45,65],[36,56],[34,45],[38,54],[40,63],[47,53],[47,42],[48,53],[49,63],[58,55],[59,45],[58,55],[57,64],[67,60],[69,51],[66,60],[64,67]],
   heart: [[50,95],[40,84],[42,66],[42,47],[34,30],[38,56],[30,45],[35,35],[46,26],[49,54],[50,44],[50,54],[50,63],[59,56],[60,46],[59,56],[58,64],[68,61],[69,52],[67,60],[65,67]],
+  snap: [[50,95],[38,86],[32,76],[40,68],[52,69],[37,56],[31,39],[27,26],[23,13],[48,53],[52,36],[55,23],[59,10],[59,56],[61,47],[59,57],[57,66],[67,61],[70,52],[66,61],[64,68]],
   photo: [[50,95],[36,84],[25,74],[19,62],[24,50],[37,57],[26,48],[21,46],[24,49],[48,53],[48,34],[49,21],[50,9],[59,55],[62,38],[65,26],[67,16],[69,61],[75,49],[79,40],[83,32]],
 };
 const handG = k => { const p = POSE[k], l = a => 'M' + a.map(i => p[i].join(' ')).join('L'); return `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${l([0, 5, 9, 13, 17])}Z" fill="#ecc98d" stroke="#ecc98d" stroke-width="13"/>${[17, 13, 9, 5, 1].map(f => l([f, f + 1, f + 2, f + 3])).map(d => `<path d="${d}" stroke="#131b33" stroke-width="13.5"/><path d="${d}" stroke="#ecc98d" stroke-width="10.5"/>`).join('')}</g>`; };
 const handSvg = g => `<svg viewBox="-4 -2 108 112" aria-hidden="true">${g}</svg>`, arrows = d => handSvg(`<g transform="translate(24 24) scale(.52)">${handG('burst')}</g><path d="${d}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`);
-$('hands').innerHTML = [[handSvg(handG('gather')), '握拳', '星尘聚回原形'], [handSvg(handG('burst')), '张开手掌', '散成漫天星尘'], [handSvg(handG('heart')), '比心', '单手或双手都行'], [handSvg(handG('photo')), '捏合', '抓一张照片，再捏换下一张'], [arrows('M18 40L6 52l12 12M82 40l12 12-12 12'), '左右移动', '转动场景'], [arrows('M20 8H8v12M80 8h12v12M20 98H8V86M80 98h12V86'), '靠近或远离', '张开手时放大缩小']].map(([v, a, b]) => `<figure>${v}<b>${a}</b><span>${b}</span></figure>`).join('');
+$('hands').innerHTML = [[handSvg(handG('gather')), '握拳', '星尘聚回原形'], [handSvg(handG('burst')), '张开手掌', '散成漫天星尘'], [handSvg(handG('heart')), '比心', '单手或双手都行'], [handSvg(handG('photo')), '捏合', '抓一张照片，再捏换下一张'], [handSvg(handG('snap')), '比 V 字', '倒数三秒，给自己拍一张'], [arrows('M18 40L6 52l12 12M82 40l12 12-12 12'), '左右移动', '转动场景'], [arrows('M20 8H8v12M80 8h12v12M20 98H8V86M80 98h12V86'), '靠近或远离', '张开手时放大缩小']].map(([v, a, b]) => `<figure>${v}<b>${a}</b><span>${b}</span></figure>`).join('');
 
 // ---------- 主循环 ----------
 let last = 0, slow = .016, tAuto = 2, T0 = 0, started = 0;
@@ -1451,7 +1498,7 @@ function thumb(id) {
   cv.style.opacity = 0; // 预览图画好之前先藏起画布
   const kf = kuaiLe(); if (kf && kf.status !== 'loaded') { await Promise.race([kf.load().catch(() => {}), new Promise(r => setTimeout(r, 2500))]); kf.loaded.then(() => { for (const k in GLYPH) delete GLYPH[k]; }, () => {}); } // 光点拼的数字也用快乐体：等它下载完再画预览图，最多等 2.5 秒；更晚才到的话，之后的数字换成新字体
   for (const id in SCENES) { thumb(id); await new Promise(r => setTimeout(r, 0)); }
-  [Q, lite] = q0; cam.zoom = 1; started = 1; last = performance.now(); requestAnimationFrame(tick); cv.style.opacity = ''; if (wanted) { $('toast').classList.remove('on'); enter(wanted); } else readGift();
+  [Q, lite] = q0; cam.zoom = 1; started = 1; last = performance.now(); requestAnimationFrame(tick); cv.style.opacity = ''; if (wanted) { $('toast').classList.remove('on'); enter(wanted); } else readGift(); warmHands();
   const b = await DB.get('photos'); if (Array.isArray(b)) for (const x of b) try { await addPhoto(x); } catch (e) {} if (!photos.length) demoPhotos();
   const g = await DB.get('bg'); if (g) try { await setBg(g); if (S) drawDress(); } catch (e) {}
 })();

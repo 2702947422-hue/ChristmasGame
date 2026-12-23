@@ -73,6 +73,10 @@ a.pill { color: inherit; text-decoration: none; }
 #clock { position: absolute; top: calc(var(--t) + 74px); left: calc(50% + var(--cx, 0px)); transform: translateX(-50%); text-align: center; white-space: nowrap; text-shadow: 0 2px 12px #000; }
 #clock b { display: block; font: 400 clamp(24px, 3.6vw, 40px)/1.25 var(--serif); font-variant-numeric: tabular-nums; color: #ffe9c4; }
 #show { position: fixed; right: calc(var(--r) + 16px); top: calc(var(--t) + 14px); opacity: .55; }
+#snap { position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 25; padding: 12px 12px 48px; background: #fbf7ee; border-radius: 4px; box-shadow: 0 18px 60px rgba(0,0,0,.55); pointer-events: none; } #snap[hidden] { display: none; }
+#snap canvas { display: block; max-width: min(78vw, 720px); max-height: 58vh; background: #000; }
+#snap b { position: absolute; left: 0; right: 0; top: calc(50% - 18px); transform: translateY(-50%); text-align: center; font: 400 clamp(90px, 20vh, 180px)/1 var(--serif); color: #fff; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
+#snap.flash::after { content: ""; position: fixed; inset: -100vh -100vw; background: #fff; animation: snapflash .26s ease-out forwards; } @keyframes snapflash { from { opacity: .9; } to { opacity: 0; } }
 #toast { position: fixed; left: 50%; top: 22%; transform: translate(-50%, -8px); max-width: 86vw; padding: 10px 20px; border-radius: 16px; background: rgba(10,14,27,.92); border: 1px solid var(--line); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; text-align: center; z-index: 30; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 
