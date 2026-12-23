@@ -24,6 +24,7 @@ if (window.XM) { // 音乐：在这里选了，所有游戏都跟着变
     $('bestTree').textContent = t.length ? `已点亮\u00a0${t.length}/24 · ⭐\u00a0${t.reduce((a, b) => a + (b || 0), 0)}` : '';
     const kb = get('xmas-kart-best', 0), kf = Math.floor(kb / 60), ks = (kb - kf * 60).toFixed(1).padStart(4, '0');
     $('bestKart').textContent = kb ? `最快\u00a0${kf}:${ks} · 最好第\u00a0${get('xmas-kart-rank', 0)}\u00a0名` : '';
+    const w = get('xmas-snow', 0) || {}; $('bestSnow').textContent = w.best ? `最久\u00a0${Math.floor(w.best / 60)}:${String(w.best % 60).padStart(2, '0')}${w.wins ? ` · 通关\u00a0${w.wins}\u00a0次` : ''}` : '';
     $('bestSki').textContent = k ? `最高分\u00a0${k} · 最远\u00a0${get('xmas-ski-dist', 0)}\u00a0米` : '';
   }
   window.addEventListener('pageshow', bests); bests();

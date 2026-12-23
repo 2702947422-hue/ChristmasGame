@@ -12,9 +12,9 @@ main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20p
 .card:hover { transform: translateY(-4px); border-color: #ffd54a; }
 .card:active { transform: scale(.985); }
 .card:focus-visible { outline: 3px solid #ffd54a; outline-offset: 4px; }
-.catch { background: #14305a; } .merge { background: #4a1a28; } .tree { background: #123f33; } .ski { background: #4a3470; } .kart { background: #3a1f6b; } .wonder { background: #0c1530; border-color: rgba(236,201,141,.55); }
+.catch { background: #14305a; } .merge { background: #4a1a28; } .tree { background: #123f33; } .ski { background: #4a3470; } .kart { background: #3a1f6b; } .snow { background: #233b85; } .wonder { background: #0c1530; border-color: rgba(236,201,141,.55); }
 .wonder { grid-column: 1 / -1; flex-direction: row; } .card.wonder svg { flex: none; width: 50%; height: auto; min-height: 100%; } .wonder .go { background: #e2b566; color: #2a1a04; box-shadow: 0 4px 0 #a37a35; }
-.kart { grid-column: 1 / -1; flex-direction: row; } .card.kart svg { flex: none; width: 50%; height: auto; min-height: 100%; } .kart .go { background: #ff4d8d; box-shadow: 0 4px 0 #a3245a; }
+.kart .go { background: #ff4d8d; box-shadow: 0 4px 0 #a3245a; }
 .card svg { display: block; width: 100%; height: auto; }
 .info { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 18px; }
 h2 { font-size: 23px; line-height: 1.3; }
@@ -43,7 +43,7 @@ header p { font-size: 17px; opacity: 1; text-shadow: 0 1px 6px #0a1536; }
   #sound { gap: 8px; } #sound > button { padding: 0 13px; font-size: 15px; }
   main { grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 460px; }
   .card { flex-direction: row; }
-  .card svg, .card.wonder svg, .card.kart svg { flex: none; width: 34%; height: auto; min-height: 100%; }
+  .card svg, .card.wonder svg { flex: none; width: 34%; height: auto; min-height: 100%; }
   .info { padding: 10px 12px 12px 14px; gap: 3px; min-width: 0; }
   h2 { font-size: 20px; }
   .info p { font-size: 14px; line-height: 1.5; }

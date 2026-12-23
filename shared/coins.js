@@ -11,6 +11,7 @@
     tree: r => r.daily ? (r.first ? 30 + Math.min(r.streak, 7) * 3 : 0) : r.gain * 8 || 1, // 闯关按新拿到的星星给，重玩只给 1 个
     ski: r => Math.min(80, r.score / 60),
     kart: r => [40, 30, 22, 16, 12, 8][r.rank - 1],
+    snow: r => Math.min(120, (r.t / 14 + r.kills / 110 + r.bosses * 6 + (r.win ? 12 : 0)) * (1 + r.cold * .1)), // 撑得越久越多，寒冷每级多一成
     wonder: r => r.first ? 10 : 0,
   };
 
@@ -31,11 +32,14 @@
     { id: 'kart-n', game: 'kart', t: '跑完 2 场比赛', stat: 'done', goal: 2, pay: 30 },
     { id: 'kart-3', game: 'kart', t: '跑进前三名', stat: 'top3', goal: 1, pay: 35 },
     { id: 'kart-gift', game: 'kart', t: '捡 20 个礼物', stat: 'gifts', goal: 20, pay: 30 },
+    { id: 'snow-k', game: 'snow', t: '打倒 400 个捣蛋鬼', stat: 'kills', goal: 400, pay: 30 },
+    { id: 'snow-t', game: 'snow', t: '一局撑过 4 分钟', stat: 'min', goal: 4, max: true, pay: 35 },
+    { id: 'snow-b', game: 'snow', t: '打败 2 个首领', stat: 'bosses', goal: 2, pay: 35 },
     { id: 'wonder', game: 'wonder', t: '在场景里待满 1 分钟', stat: 'visit', goal: 1, pay: 20 },
   ];
   const GAMES = {
     catch: { n: '圣诞接礼物', url: 'catch.html' }, merge: { n: '圣诞大合成', url: 'merge.html' }, tree: { n: '点亮圣诞树', url: 'tree.html' },
-    ski: { n: '雪橇滑雪', url: 'ski.html' }, kart: { n: '抽象赛车', url: 'kart.html' }, wonder: { n: '指尖星河', url: 'wonderland.html' },
+    ski: { n: '雪橇滑雪', url: 'ski.html' }, kart: { n: '抽象赛车', url: 'kart.html' }, snow: { n: '雪球大作战', url: 'snow.html' }, wonder: { n: '指尖星河', url: 'wonderland.html' },
   };
   const ALL_PAY = 50;                              // 三个任务全做完再给一份
   const SIGN = [10, 15, 20, 25, 30, 35, 60];       // 连续签到第 1 到 7 天，之后从头再来
@@ -48,6 +52,7 @@
     { id: 'torch', type: 'item', game: 'tree', e: '🔦', n: '备用提示', d: '圣诞树：3 次提示用完后还能再用', price: 20 },
     { id: 'rocket', type: 'item', game: 'ski', e: '🚀', n: '起步火箭', d: '滑雪：一出发就极速冲刺', price: 30 },
     { id: 'nitro', type: 'item', game: 'kart', e: '⚡', n: '满格加速', d: '赛车：起步就有 3 次加速', price: 30 },
+    { id: 'kit', type: 'item', game: 'snow', e: '🎁', n: '起步礼包', d: '雪球大作战：开局先升 3 级', price: 30 },
     { id: 'ice', type: 'sled', n: '冰晶雪橇', d: '接礼物和滑雪都会换上', price: 150, c: ['#a8e8ff', '#3b9fd8', '#14507c'] },
     { id: 'aurora', type: 'sled', n: '极光雪橇', d: '接礼物和滑雪都会换上', price: 300, c: ['#7df0c0', '#3f7fe0', '#6a2fb0'] },
     { id: 'gold', type: 'sled', n: '黄金雪橇', d: '接礼物和滑雪都会换上', price: 500, c: ['#fff0a8', '#e8a92c', '#8a5208'] },
@@ -143,6 +148,7 @@
       else { if (s.own.includes(id)) return false; s.own.push(id); if (g.type === 'sled') s.on.sled = id; else if (g.type === 'deco') s.on[id] = true; }
       s.n -= g.price; save(s); return true;
     },
+    spend(n) { const s = load(); if (!(n > 0) || s.n < n) return false; s.n -= n; save(s); return true; }, // 游戏里自己的永久强化用
     full(id) { return (load().items[id] || 0) >= MAX_ITEM; },
     toggle(id) { const g = good(id), s = load(); if (g.type === 'sled') s.on.sled = s.on.sled === id ? '' : id; else s.on[id] = !s.on[id]; save(s); },
 
