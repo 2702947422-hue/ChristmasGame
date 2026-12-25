@@ -165,7 +165,7 @@ const P = {
   uniform mat4 uVP; uniform float uPx,uT,uLoose,uGain,uMir,uTrail,uWave,uWaveA,uTintA,uMax,uBend,uScr,uF,uCull; uniform vec3 uTint; uniform vec4 uClip,uG,uBeat; out vec4 vC; out float vK;
   ${BEND}
   void main(){ float g=float(gl_InstanceID),sd=aS.y,hs=step(1.5,aS.w); /* aS.w 里加了 2 的是心形上的光点，跟着心跳动 */ vec3 p=aP-aV*g*uTrail; p+=(p-uBeat.xyz)*uBeat.w*hs; p.y-=g*g*uTrail*uTrail*.6*step(.001,uTrail);
-    p+=uLoose*vec3(sin(uT*.7+sd*40.),sin(uT*.6+sd*77.),cos(uT*.8+sd*53.))*.14;
+    p+=uLoose*vec3(sin(uT*.7+sd*40.),sin(uT*.6+sd*77.),cos(uT*.8+sd*53.))*.14*(1.-hs*uTintA); // 比心时心形上的光点几乎不飘，停顿才看得出来
     float br=1.+uBeat.w*hs*2.5; if(uWaveA>0.){ float d=length(p)-uWave; float w=exp(-d*d*2.2)*uWaveA; p+=normalize(p+1e-4)*w*.55; br+=w*3.; }
     if(uMir>-90.){ p.y=2.*uMir-p.y; if(uClip.w<=0.) p.x+=sin(p.y*7.+uT*2.4+p.z)*.10; else { vec3 q=uClip.xyz+(p-uClip.xyz)*((uMir-uClip.y)/(p.y-uClip.y)); if(length(q.xz)>uClip.w||p.y>uMir) br=0.; } }
     if(uBend>.5&&aS.y>-.5){ if(uCull>.5&&p.y<8.){ float dd=mod(uF*p.z-uScr+60.,120.)-60.; if(abs(p.x)>abs(dd)+.3) br=0.; } vec2 b=bnd(p.z); float cs=inversesqrt(1.+b.y*b.y); p=vec3(b.x+p.x*cs,p.y,p.z-p.x*b.y*cs); p.xz=vec2(uG.x*p.x-uG.y*p.z,uG.y*p.x+uG.x*p.z)+uG.zw; } gl_Position=uVP*vec4(p,1.); float sz=aS.x*uPx/gl_Position.w*(1.-g*.11); float a=min(1.,sz/1.6); a*=a; gl_PointSize=clamp(sz,1.6,uMax);
@@ -1043,9 +1043,9 @@ function meshes(V, E, t, k, main) {
 }
 function signs(t) { if (uS < .05) return; const d = S.drive, Sw = WS(d); for (let c = 0; c < 3; c++) { let z = d.F * ([-30, -174, -334][c] + Sw); z = ((z + 240) % 480 + 480) % 480 - 240; if (z > 130 || z < -130) continue; (S.board = S.board || []).push([c, z, 9.4 * uS]); } }
 function board() { const L = S.board, d = S.drive; S.board = null; if (!L || uS < .05 || d.signA < .02) return; for (const b of L) { const [c, z, y] = b, [bx, sl] = bndA(z, d.F, -WS(d)), cs = 1 / Math.hypot(1, sl), sn = sl * cs, G = S.wu.uG, T = (x, h, q) => [G[0] * x - G[1] * q, h, G[1] * x + G[0] * q], at = (x, h) => add(T(bx + x * cs, h, z - x * sn), [G[2], 0, G[3]]), fl = T(cs, 0, -sn)[0] < 0 ? -1 : 1, R = k => T(k * cs * fl, 0, -k * sn * fl), A = d.signA; gl.enable(gl.BLEND); for (const e of [-1, 1]) quad({ uM: 0, uP: at(e * 11.4, y / 2 + 1), uR: R(.14), uU: [0, y / 2 + 1, 0], uAl: A, uLin: .25 }); quad({ uM: 0, uP: at(0, y + 1.95), uR: R(11.5), uU: [0, .1, 0], uAl: A, uLin: .25 }); gl.bindTexture(gl.TEXTURE_2D, sign(...CITY[c])); quad({ uM: 0, uP: at(0, y), uR: R(5.4), uU: [0, 1.8, 0], uAl: A, uLin: 1 }); gl.disable(gl.BLEND); } }
-// 心跳：每分钟约 70 下，每下是「咚、哒」两声，先重后轻，再歇一会儿；返回 0..1
-const thump = (x, a) => x > 0 ? x / a * Math.exp(1 - x / a) : 0;
-function heartBeat(t) { const x = t % .86; return thump(x, .065) + .6 * thump(x - .27, .06); }
+// 心跳：一秒一下。0.09 秒猛地胀开，0.28 秒收回去，剩下 0.6 秒完全停住，这样才是一下一下的；返回 0..1
+const BEAT = 1, BUP = .09, BDOWN = .28;
+function heartBeat(t) { const x = t % BEAT; return x < BUP ? Math.sin(x / BUP * Math.PI / 2) : x < BUP + BDOWN ? .5 + .5 * Math.cos((x - BUP) / BDOWN * Math.PI) : 0; }
 function render(w, h, t, bgKey) {
   const cw = w, ch = h; w = Math.max(2, Math.round(w * Q)); h = Math.max(2, Math.round(h * Q)); uTm = t; buffers(w, h);
   gl.bindFramebuffer(gl.FRAMEBUFFER, RT.ms); gl.viewport(0, 0, w, h); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -1477,7 +1477,7 @@ function tick(now) {
   tuneQuality(raw);
   cam.shift += (panelW - cam.shift) * (1 - Math.exp(-dt * 4));
   if (S) {
-    idle += dt; if (S.city) { cam.tyaw = clamp(cam.tyaw, -.4, .4); cam.tpitch = clamp(cam.tpitch, .01, .3); } else { cam.tpitch = clamp(cam.tpitch, -.12, 1.1); if (!calm && !ptr.size && focus < 0 && idle > .4) { if (S.drive) { if (idle > 4) cam.tyaw += (Math.round(cam.tyaw / TAU) * TAU + Math.sin(T0 * .16) * .22 - cam.tyaw) * (1 - Math.exp(-dt * .9)); } else if (state === 'heart' || (S.river && state === 'burst')) cam.tyaw += (Math.round(cam.tyaw / TAU) * TAU + Math.sin(T0 * .5) * .4 - cam.tyaw) * (1 - Math.exp(-dt * 1.6)); else cam.tyaw += dt * .13; } }
+    idle += dt; if (S.city) { cam.tyaw = clamp(cam.tyaw, -.4, .4); cam.tpitch = clamp(cam.tpitch, .01, .3); } else { cam.tpitch = clamp(cam.tpitch, -.12, 1.1); if (!calm && !ptr.size && focus < 0 && idle > .4) { if (S.drive) { if (idle > 4) cam.tyaw += (Math.round(cam.tyaw / TAU) * TAU + Math.sin(T0 * .16) * .22 - cam.tyaw) * (1 - Math.exp(-dt * .9)); } else if (state === 'heart' || (S.river && state === 'burst')) cam.tyaw += (Math.round(cam.tyaw / TAU) * TAU + (state === 'heart' ? Math.sin(T0 * .35) * .16 : Math.sin(T0 * .5) * .4) - cam.tyaw) * (1 - Math.exp(-dt * 1.6)); else cam.tyaw += dt * .13; } }
     cam.tzoom = clamp(cam.tzoom, .55, 2.6); const e = 1 - Math.exp(-dt * 6); cam.yaw += (cam.tyaw - cam.yaw) * e; cam.pitch += (cam.tpitch - cam.pitch) * e; cam.zoom += (cam.tzoom - cam.zoom) * e;
     if (S.hold && T0 > S.hold) { S.hold = 0; over = null; say(); } focT = clamp(focT + (focus >= 0 ? dt / .7 : -dt / .5)); cdTick(); hush -= dt; tAuto -= dt; if (S.city && tAuto < 0) { const m = S.opt.auto; tAuto = S.id === 'lights' && state === 'burst' ? rnd(.16, .42) : m === 'many' ? rnd(.25, .8) : rnd(1.6, 3.4); if (m !== 'off' && hush < 0 && !cd) launch(rnd(-6.5, 6.5), rnd(1.2, 4.9)); }
     setCam(cv.width, cv.height, cam.shift); step(dt, T0); render(cv.width, cv.height, T0, S.opt.bg);
