@@ -12,7 +12,7 @@
   let eng = null;
   const sfx = {
     beep: hi => seq([hi ? 988 : 494], .14, 'square', .07),
-    gift: () => seq([784, 1175], .05, 'triangle', .13),
+    gift: n => seq([440 * Math.pow(2, ([72, 74, 76, 79, 81, 84][Math.min(n, 5)] - 69) / 12)], .07), // 连着吃，音一个比一个高（和雪橇滑雪一样）
     bump: () => slide(160, 70, .18, 'square', .1),
     crash: () => { seq([260, 196, 147, 110], .06, 'square', .1); slide(900, 120, .4, 'sawtooth', .05); },
     boost: () => { seq([330, 440, 587, 784, 1047], .04, 'sawtooth', .06); slide(200, 1200, .6, 'sine', .08); },
@@ -80,16 +80,44 @@
     moon: { n: '重力请假了', d: '一蹦一蹦的，蹦起来能躲开障碍', ic: '🌙' },
   };
   const FXK = Object.keys(FX), FX_T = 7.5;
+  // 弹幕文案：{n} 换成对手的名字，{c} 换成你开的车
   const DM = {
-    pass: ['超！', '这波超车很抽象', '对手：？', '不讲武德', '666', '让一让让一让', '超了，但没完全超', '泰裤辣'],
-    passed: ['被超了家人们', '急了急了', '稳住别急', '他开的是冰箱啊', '这都能被超？', '不急，下一圈'],
-    crash: ['人没事，车也没事，路有事', '这是战术碰撞', '啊？', '刚才发生了什么', '物理引擎下班了', '雪人：我站着也有错？'],
-    boost: ['起飞', '芜湖', '油门焊死', '冲冲冲', '这就是浴缸的速度吗', '风好大'],
-    gift: ['礼物 +1', '谢谢老板', '拆开是加速', '圣诞老人发的'],
-    steal: ['礼物被{n}抢了', '手慢无', '{n}：谢谢你的礼物', '那是我的！', '{n}你礼貌吗'],
-    rboost: ['{n}开加速了', '{n}也会加速？', '后面有车起飞了', '{n}：芜湖'],
-    fx: ['？？？', '又来？', '这很抽象', '策划出来挨打', '我愿称之为艺术', '我眼睛呢', '好好好', '经典抽象'],
-    idle: ['我是谁我在哪', '赛车，但不完全是赛车', '圣诞老人表示看不懂', '这游戏有规则吗', '方向盘呢', '雪人在开冰箱？', '打卡', '前排围观', '好家伙', '弹幕护体', '主播开慢点', '这是什么车', '画面很高级（大概）'],
+    start: ['来了来了', '前排', '开始了开始了', '{c}也能上赛道？', '我压{c}赢', '我压雪人赢', '系好安全带（没有）', '这起跑我给满分', '坐稳了家人们', '驾照呢？', '主播今天开{c}', '赛前检查：没检查'],
+    pass: ['超！', '这波超车很抽象', '对手：？', '不讲武德', '666', '让一让让一让', '超了，但没完全超', '泰裤辣', '过去了过去了', '{c}超车，建议载入史册', '对手陷入沉思', '后视镜里见', '就这？', '借过一下谢谢', '名次 +1，头发 -1', '有点东西'],
+    passed: ['被超了家人们', '急了急了', '稳住别急', '这都能被超？', '不急，下一圈', '让他先跑一会儿', '他是不是开挂', '战术性落后', '礼让行人（车）', '主播：我故意的', '后面的别挤', '追啊！', '没事，风景不错'],
+    crash: ['人没事，车也没事，路有事', '这是战术碰撞', '啊？', '刚才发生了什么', '物理引擎下班了', '雪人：我站着也有错？', '保险公司已读不回', '{c}：疼', '这也能撞上', '刹车是摆设吗', '精准命中', '交警正在赶来', '眼睛：我看见了 手：我没有', '哈哈哈哈哈', '路障：又是你', '碰瓷现场'],
+    boost: ['起飞', '芜湖', '油门焊死', '冲冲冲', '这就是{c}的速度吗', '风好大', '发型没了', '别眨眼', '推背感来了', '{c}：我也不想这么快', '超速了超速了', '尾气都追不上'],
+    gift: ['礼物 +1', '谢谢老板', '拆开是加速', '圣诞老人发的', '又白嫖一个', '里面是袜子吧', '见者有份', '全都要', '快递签收'],
+    steal: ['礼物被{n}抢了', '手慢无', '{n}：谢谢你的礼物', '那是我的！', '{n}你礼貌吗', '{n}连吃带拿', '报警了，{n}抢东西', '{n}：先到先得'],
+    rboost: ['{n}开加速了', '{n}也会加速？', '后面有车起飞了', '{n}：芜湖', '{n}急了', '小心{n}', '{n}踩的是火箭吧'],
+    lap: ['才第二圈？', '天怎么换颜色了', '第二圈了，方向感还在吗', '刚才那棵树我见过', '绕回来了', '熟悉的弯道，熟悉的撞', '进度条过半（大概）'],
+    last: ['最后一圈！！！', '冲啊！！！', '决战时刻', '加速别省了', '我不敢看了', '心跳比车快', '快到了，这次没骗你', '全体起立'],
+    win: ['冠军！！！', '{c}夺冠，合理吗', '泪目', '名场面', '恭喜恭喜', '已截图', '奖杯是空气', '这也能赢？'],
+    fin: ['到了到了', '重在参与', '下次一定', '虽败犹荣', '辛苦了{c}', '再来一局', '完赛就是胜利', '至少开回来了'],
+    first: ['第一！别回头', '前面没人了，好安静', '领跑的感觉如何', '主播别飘', '后面五个在骂你', '稳住，我们能赢', '第一名压力好大'],
+    tail: ['倒数第一也是第一', '后面没人，很安全', '主播在压轴', '慢慢开，不赶时间', '给对手一点面子', '从这里看风景最好', '逆袭剧本已就位'],
+    fx: ['？？？', '又来？', '这很抽象', '策划出来挨打', '我愿称之为艺术', '好好好', '经典抽象', '合理，非常合理', '谁写的代码', '我就眨了下眼', '这是正经比赛吗', '见怪不怪了', '救命哈哈哈哈'],
+    idle: ['我是谁我在哪', '赛车，但不完全是赛车', '圣诞老人表示看不懂', '这游戏有规则吗', '方向盘呢', '雪人在开冰箱？', '打卡', '前排围观', '好家伙', '弹幕护体', '主播开慢点', '这是什么车', '画面很高级（大概）',
+      '开{c}上路要驾照吗', '{c}百公里几个油', '{c}：我只是路过', '同款{c}哪里买', '{c}年检过了吗', '企鹅开的是拖鞋', '驯鹿坐沙发上了', '姜饼人别掉渣', '驯鹿不拉雪橇来赛车？', '圣诞老人今天不上班吗', '冰箱里有吃的吗',
+      '圣诞快乐！', '下雪了吗', '有人在看吗', '我妈问我在看什么', '路过，点个赞', '那棵树在看我', '那只眼睛什么意思', '广告牌说得对', '导航：请掉头', '导航已放弃治疗', '左转，不对，右转', '这弯是人修的？', '建议反复观看',
+      '主播手法很迷', '学会了，下次不学了', '看困了，又看醒了', '哈哈哈哈哈哈', '笑死', '绷不住了', '有一说一，挺快', '不懂就问，这是哪', '科学解释不了', '牛顿：别叫我', '遥遥领先（指弹幕）', '弹幕比车快', '前面的弹幕等等我', '我是弹幕，我也在赛车', '高能预警（骗你的）', '下次还来', '谁在按喇叭', '外卖到哪了', '电量 1%，坚持看完', '已经看了三遍'],
+  };
+  // 每种抽象事件自己的弹幕
+  const DM_FX = {
+    flip: ['左是右，右是左', '手和脑子打起来了', '我分不清左右了', '反着开就对了'],
+    roll: ['晕了晕了', '洗衣机模式', '扶我一下', '早饭要出来了'],
+    upside: ['血液冲上头', '澳大利亚赛道', '把手机倒过来看', '蝙蝠视角'],
+    cube: ['像素级还原', '显卡冒烟了', '回到 1995', '积木成精了'],
+    noodle: ['加个蛋', '这路煮过头了', '老板，不要香菜', '路：我扭一下'],
+    duck: ['嘎', '嘎嘎嘎', '鸭子先行', '好大一只鸭', '鸭：看什么看'],
+    gray: ['百年老片', '颜色欠费了', '梦回默片', '电视坏了？'],
+    rocket: ['起飞起飞起飞', '交警追不上', '地球再见', '集体超速'],
+    reverse: ['他们忘拿东西了？', '倒车，请注意', '对手：我回家了', '逆行扣几分'],
+    wire: ['贴图还在路上', '皇帝的新赛道', '网速不行啊', '省流版画面'],
+    giant: ['让开，大车来了', '{c}吃胖了', '巨型{c}降临', '车道：我装不下'],
+    tiny: ['车呢？', '蚂蚁视角', '洗缩水了', '迷你{c}好可爱'],
+    gifts: ['发财了！', '全都要全都要', '圣诞老人清仓', '捡不过来了'],
+    moon: ['一蹦一蹦', '牛顿请假了', '月球赛道', '我也想跳'],
   };
   const BOARDS = ['别急', '前方弯道（大概）', '请勿抽象驾驶', '你超速了 但没关系', '这里本来有广告', '左转是右', '加油 不是那个油', '圣诞快乐？', '路是直的 是你歪了', '注意 鸭子', '已读不回', '赢了也没奖', '真的有终点吗', '快到了（骗你的）'];
   const TITLES = ['抽象之王 👑', '抽象大师', '有点抽象', '略懂抽象', '还挺具象', '具象本象'];
@@ -147,7 +175,7 @@
     // 路上：礼物（攒加速）、路锥、雪人、问号箱（触发抽象事件）
     for (let n = 110; n < N - 20; n += 16 + (Math.random() * 16 | 0)) {
       const r = Math.random(), ln = pick(LN);
-      if (r < .36) { for (let k = 0; k < 3; k++) segs[n + k * 2].items.push({ t: 'gift', o: ln, w: .24 }); n += 4; }
+      if (r < .36) { for (let k = 0; k < 3; k++) segs[n + k * 6].items.push({ t: 'gift', o: ln, w: .24 }); n += 12; }
       else if (r < .58) segs[n].items.push({ t: 'cone', o: ln, w: .22, bad: 1 });
       else if (r < .74) segs[n].items.push({ t: 'snow', o: ln, w: .34, bad: 2 });
       else if (r < .87) segs[n].items.push({ t: 'q', o: ln, w: .3 });
@@ -174,22 +202,41 @@
   if (locked(carIdx)) carIdx = 0;
   function newRace() {
     build();
-    const P = { me: 1, n: '你', who: 'me', car: CARS[carIdx].id, d: 0, o: 0, v: 0, st: 0, boost: 0, charge: 1, spin: 0, hit: 0, air: 0, fin: 0, gifts: 0 };
+    const P = { me: 1, n: '你', who: 'me', car: CARS[carIdx].id, d: 0, o: 0, v: 0, st: 0, boost: 0, charge: 1, spin: 0, hit: 0, air: 0, fin: 0, gifts: 0, chain: 0, chainT: 0 };
     const ai = RIVALS.map((r, i) => ({ ...r, d: SEG * (3 + Math.floor((i + 1) / 2) * 3) + (4 - i) * SEG * .6, o: LN[[2, 0, 2, 0, 1][i]], lane: LN[[2, 0, 2, 0, 1][i]], v: 0, think: rnd(.3), stun: 0, charge: 0, boost: 0, fin: 0, seg: null }));
-    G = { P, ai, all: [P, ...ai], t: 0, lap: 1, rank: 6, rankCd: 0, fx: null, fxT: 0, fxId: '', fxNext: rnd(8, 11), fxLast: [], sky: 0, shake: 0, dmT: rnd(4, 7), fin: 0, count: 0 };
+    G = { P, ai, all: [P, ...ai], t: 0, lap: 1, rank: 6, rankCd: 0, fx: null, fxT: 0, fxId: '', fxNext: rnd(8, 11), fxLast: [], sky: 0, shake: 0, dmT: rnd(2, 3), fin: 0, count: 0, sparks: [] };
   }
 
   // ---------- 弹幕和横幅 ----------
   const DMC = ['#ffffff', '#ffd54a', '#5ef0d8', '#ff9ec4', '#b69cff', '#9dff8a'];
-  let dmRow = 0, dmCd = 0;
-  function dm(text, n = 1) {
+  let dmSaid = []; const dmRows = [];
+  // 从一组文案里挑一句最近没出现过的；全都说过就随便挑
+  function dmPick(pool, name) {
+    const ok = pool.filter(t => !dmSaid.includes(t)), t = pick(ok.length ? ok : pool);
+    dmSaid = [t, ...dmSaid].slice(0, 30); return t.replace('{n}', name || '').replace('{c}', CARS[carIdx].n);
+  }
+  // 这一行还要等多少毫秒才能再放一条：上一条得先整条进屏幕，新的一条也不能在半路追上它
+  function dmWait(r, w, dur) {
+    const p = dmRows[r]; if (!p || !p.el.isConnected) return 0;
+    const t = p.a.currentTime || 0;
+    return Math.max(p.delay + p.dur * (p.w + 50) / (p.W + p.w + 40), p.delay + p.dur - dur * W / (W + w + 40)) - t;
+  }
+  function dm(pool, n = 1, name) {
     if (state !== 'race' && state !== 'fin') return;
+    const box = $('dm'), rows = Math.max(3, Math.floor(box.clientHeight / 28)); let at = 0;
     for (let k = 0; k < n; k++) {
-      const s = document.createElement('span'), rows = Math.max(3, Math.floor($('dm').clientHeight / 28)); s.textContent = typeof text === 'string' && k === 0 ? text : pick(Array.isArray(text) ? text : DM.idle);
-      s.style.color = pick(DMC); s.style.top = ((dmRow = (dmRow + 1 + (Math.random() * 2 | 0)) % rows) * 28) + 'px'; $('dm').append(s);
-      const w = s.offsetWidth, a = s.animate([{ transform: `translateX(${W + 20}px)` }, { transform: `translateX(${-w - 20}px)` }], { duration: rnd(5200, 7600), delay: k * rnd(250, 600), easing: 'linear', fill: 'both' });
-      a.onfinish = () => s.remove();
+      const el = document.createElement('span'); el.textContent = dmPick(pool, name); el.style.color = pick(DMC); box.append(el);
+      const w = el.offsetWidth, dur = rnd(5200, 7600), wait = Array.from({ length: rows }, (_, r) => dmWait(r, w, dur));
+      const free = wait.map((_, r) => r).filter(r => wait[r] <= at), row = free.length ? pick(free) : wait.indexOf(Math.min(...wait)), delay = Math.max(at, wait[row]);
+      if (delay > at + 1800) { el.remove(); continue; } // 屏幕满了就不挤了
+      el.style.top = row * 28 + 'px';
+      const a = el.animate([{ transform: `translateX(${W + 20}px)` }, { transform: `translateX(${-w - 20}px)` }], { duration: dur, delay, easing: 'linear', fill: 'both' });
+      a.onfinish = () => el.remove(); dmRows[row] = { el, a, w, W, dur, delay }; at += rnd(150, 450);
     }
+  }
+  function dmIdle() { // 没事也有人说话：领跑和垫底时会聊到你的名次
+    G.dmT = W < 520 ? rnd(1.3, 2.5) : rnd(.9, 1.9);
+    dm(G.t > 8 && Math.random() < .2 ? (G.rank === 1 ? DM.first : G.rank === 6 ? DM.tail : DM.idle) : DM.idle, Math.random() < .3 ? 2 : 1);
   }
   let bannerT = 0;
   function banner(t, sub, dur = 2.2) { const b = $('banner'); b.querySelector('b').textContent = t; b.querySelector('span').textContent = sub || ''; b.querySelector('span').classList.toggle('hidden', !sub); b.classList.remove('hidden', 'pop'); void b.offsetWidth; b.classList.add('pop'); bannerT = dur; }
@@ -199,7 +246,7 @@
     const P = G.P; if (!id) { const ok = FXK.filter(k => !G.fxLast.includes(k)); id = pick(ok); }
     if (G.fxId) endFx(); G.fxLast = [id, ...G.fxLast].slice(0, 4);
     G.fxId = id; G.fx = { [id]: 1 }; G.fxT = FX_T; const f = FX[id];
-    banner(`${f.ic} ${f.n}`, f.d); sfx.boing(); dm(DM.fx, 2);
+    banner(`${f.ic} ${f.n}`, f.d); sfx.boing(); dm(DM_FX[id], 2); dm(DM.fx, 2);
     const at = k => segs[(idxAt(P.d) + k) % N];
     if (id === 'gifts') for (let k = 14; k < 130; k += 5) at(k).items.push({ t: 'gift', o: pick(LN), w: .24, temp: 1 });
     if (id === 'duck') for (const [k, s] of [[34, 1], [62, -1], [92, 1], [125, -1]]) at(k).items.push({ t: 'duck', o: -1.3 * s, vx: .75 * s, w: .7, bad: 2, temp: 1 });
@@ -249,24 +296,29 @@
 
   function boost() {
     const P = G && G.P; if (state !== 'race' || !P || P.boost > 0 || P.charge < 1) return;
-    P.charge -= 1; P.boost = 2.2 * CARS[carIdx].bt; sfx.boost(); if (Math.random() < .6) dm(pick(DM.boost));
+    P.charge -= 1; P.boost = 2.2 * CARS[carIdx].bt; sfx.boost(); dm(DM.boost, 2);
   }
 
   // ---------- 每一帧的移动和碰撞 ----------
   const spin = (P, t) => { P.spin = P.spin0 = t; };
+  // 吃到礼物：在车跟前蹦出一把金色火花，跳起来再落下去
+  function burst(it) {
+    const u = K / camH * RW, x = W / 2 + (it.o - G.P.o) * u, y = Y0 + K - it.w * u, k = clamp(u * CW / 130, .8, 1.6);
+    for (let i = 0; i < 14; i++) { const a = rnd(TAU), v = 300 * k * rnd(.25, 1.25); G.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 190 * k, life: 1, r: rnd(2, 6) * k }); }
+  }
   // 玩家下一次开过 r 现在所在位置时的路程；被拿走的东西要等玩家这样开过一次（空一圈）才回来
   function nextPass(r) { const P = G.P, dz = wrapDz(r.d - P.d); return P.d + dz + (dz > 0 ? 0 : L); }
   function hitItem(r, it, P) {
-    if (it.t === 'gift') { it.gone = now; it.backAt = nextPass(r);
-      if (!P) { r.charge = Math.min(3, r.charge + .34); r.giftCd = now + 10; const dz = wrapDz(r.d - G.P.d); if (dz > 0 && dz < SEG * 60 && now - (G.stealT || 0) > 6) { G.stealT = now; dm(pick(DM.steal).replace('{n}', r.n)); } return; }
-      P.charge = Math.min(3, P.charge + .34 * CARS[carIdx].gift); P.gifts++; sfx.gift(); if (Math.random() < .18) dm(pick(DM.gift)); return; }
+    if (it.t === 'gift') { it.gone = now; it.mine = 0; it.backAt = nextPass(r);
+      if (!P) { r.charge = Math.min(3, r.charge + .34); r.giftCd = now + 10; const dz = wrapDz(r.d - G.P.d); if (dz > 0 && dz < SEG * 60 && now - (G.stealT || 0) > 6) { G.stealT = now; dm(DM.steal, 1, r.n); } return; }
+      P.charge = Math.min(3, P.charge + .34 * CARS[carIdx].gift); P.gifts++; it.mine = 1; P.chain = P.chainT > 0 ? P.chain + 1 : 0; P.chainT = 1.2; sfx.gift(P.chain); burst(it); if (Math.random() < .3) dm(DM.gift); return; }
     if (it.t === 'q') { if (!P) return; it.gone = now; it.backAt = nextPass(P); sfx.q(); startFx(); return; }
     it.gone = now; it.fly = Math.sign(it.o - r.o || 1);
     if (!P) { if (r.boost > 0) return; r.v *= it.bad > 1 ? .45 : .7; r.stun = .6; return; } // 对手加速时也能把路障撞飞
     if (P.boost > 0) { sfx.bump(); G.shake = .15; return; } // 加速时直接撞飞
     if (it.t === 'duck') sfx.quack(); else if (it.bad > 1) sfx.crash(); else sfx.bump();
     P.v *= it.bad > 1 ? .32 : .62; G.shake = it.bad > 1 ? .45 : .2; if (it.bad > 1) { spin(P, .75); P.hit = 1; } else P.hit = .5;
-    if (it.bad > 1 || Math.random() < .4) dm(pick(DM.crash));
+    if (it.bad > 1) dm(DM.crash, 2); else if (Math.random() < .6) dm(DM.crash);
   }
   function passItems(r, d0, d1, P) {
     const a = Math.floor(d0 / SEG), b = Math.floor(d1 / SEG), w = P ? CW * (fxOn('giant') ? 2.1 : fxOn('tiny') ? .45 : 1) : CW;
@@ -290,6 +342,8 @@
     if (fx) { G.fxT -= dt; if (G.fxT <= 0) endFx(); else { $('fxChip').textContent = `${FX[G.fxId].ic} ${FX[G.fxId].n} · ${Math.ceil(G.fxT)}`; $('fxChip').classList.remove('hidden'); } }
     else if (race && G.t > 3) { G.fxNext -= dt; if (G.fxNext <= 0) startFx(); }
     const rocket = fxOn('rocket') ? 1 + .4 * fxA() : 1;
+    if (P.chainT > 0) P.chainT -= dt;
+    if (G.sparks.length) { for (const s of G.sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 620 * dt; s.life -= dt * 1.7; } G.sparks = G.sparks.filter(s => s.life > 0); }
     // 玩家
     const ps = segAt(P.d), pct = P.v / MAXV;
     let top = MAXV * car.top * rocket * (P.boost > 0 ? 1.38 : 1), steer = 0, brake = false;
@@ -301,7 +355,7 @@
     if (brake) P.v -= MAXV * dt; else if (P.v < top) P.v += MAXV * car.acc * .42 * (1 - pct * .45) * dt * (P.boost > 0 ? 3 : 1); else P.v = Math.max(top, P.v - MAXV * .7 * dt);
     if (Math.abs(P.o) > 1 && !fxOn('moon')) { if (P.v > MAXV / 4) P.v -= MAXV * 1.05 * dt; }
     if (Math.abs(P.o) > 1.05) for (const sp of ps.sprites) if (sp.t !== 'gate' && sp.t !== 'candy' && Math.abs(P.o - sp.o) < .45 && Math.sign(P.o) === Math.sign(sp.o)) { // 撞上路边的东西
-      if (P.v > MAXV * .25) { P.v = MAXV * .2; spin(P, .6); G.shake = .35; sfx.crash(); if (Math.random() < .5) dm(pick(DM.crash)); }
+      if (P.v > MAXV * .25) { P.v = MAXV * .2; spin(P, .6); G.shake = .35; sfx.crash(); dm(DM.crash); }
       P.o -= Math.sign(P.o) * .25; break;
     }
     P.o = clamp(P.o, -2.4, 2.4); P.v = clamp(P.v, 0, MAXV * 1.9);
@@ -327,7 +381,7 @@
         const near = wrapDz(r.d - P.d) < SEG * 30; // 只在你附近或落在你后面时才用加速，跑远的对手把加速攒着
         if (race && G.t > 3 && !r.fin && near && r.charge >= 1 && r.boost <= 0 && Math.random() < .12 && !blocked(r.lane, r)) {
           r.charge -= 1; r.boost = 2.2; const dz = wrapDz(r.d - P.d);
-          if (Math.abs(dz) < SEG * 40 && now - (G.rbT || 0) > 8 && Math.random() < .5) { G.rbT = now; dm(pick(DM.rboost).replace('{n}', r.n)); }
+          if (Math.abs(dz) < SEG * 40 && now - (G.rbT || 0) > 8 && Math.random() < .5) { G.rbT = now; dm(DM.rboost, 1, r.n); }
         }
       }
       r.o += clamp(r.lane - r.o, -dt * 1.2, dt * 1.2);
@@ -336,7 +390,7 @@
       // 和玩家相撞
       const dz = wrapDz(r.d - P.d);
       if (race && Math.abs(dz) < SEG * 1.1 && Math.abs(r.o - P.o) < (CW * (fxOn('giant') ? 2.1 : fxOn('tiny') ? .45 : 1) + CW) / 2 * .85 && P.air < .25) {
-        if (r.v < 0) { P.v *= .4; spin(P, .6); r.lane = pick(LN.filter(l => Math.abs(l - P.o) > .3)) ?? r.lane; r.stun = .5; r.d -= SEG; G.shake = .4; sfx.crash(); dm(pick(DM.crash)); }
+        if (r.v < 0) { P.v *= .4; spin(P, .6); r.lane = pick(LN.filter(l => Math.abs(l - P.o) > .3)) ?? r.lane; r.stun = .5; r.d -= SEG; G.shake = .4; sfx.crash(); dm(DM.crash, 2); }
         else if (dz > 0 && P.v > r.v) { P.v = r.v * .9; P.d += dz - SEG * 1.1; P.o += Math.sign(P.o - r.o || 1) * .12; G.shake = .15; sfx.bump(); }
         else if (dz <= 0 && r.v > P.v) { r.v = P.v * .9; r.d -= SEG * 1.1 + dz; r.o += Math.sign(r.o - P.o || 1) * .1; }
         else if (P.boost > 0) { r.o += Math.sign(r.o - P.o || 1) * .3; r.stun = .4; }
@@ -353,12 +407,12 @@
     if (race) {
       const rank = 1 + G.ai.filter(r => r.d > P.d).length;
       G.rankCd -= dt;
-      if (rank !== G.rank && G.t > 2) { if (G.rankCd <= 0) { dm(pick(rank < G.rank ? DM.pass : DM.passed)); G.rankCd = 1.8; if (rank < G.rank) seq([660, 880], .06, 'square', .05); } }
+      if (rank !== G.rank && G.t > 2) { if (G.rankCd <= 0) { dm(rank < G.rank ? DM.pass : DM.passed, 2); G.rankCd = 1.8; if (rank < G.rank) seq([660, 880], .06, 'square', .05); } }
       G.rank = rank;
       const lap = Math.min(LAPS, Math.floor(P.d / L) + 1);
-      if (lap > G.lap) { G.lap = lap; sfx.lap(); banner(lap === LAPS ? '最后一圈！' : `第 ${lap} 圈`, lap === LAPS ? '天又换颜色了' : '天换颜色了'); }
+      if (lap > G.lap) { G.lap = lap; sfx.lap(); banner(lap === LAPS ? '最后一圈！' : `第 ${lap} 圈`, lap === LAPS ? '天又换颜色了' : '天换颜色了'); lap === LAPS ? dm(DM.last, 4) : dm(DM.lap, 2); }
       if (P.d >= LAPS * L) finish();
-      if ((G.dmT -= dt) <= 0) { G.dmT = rnd(5, 9); dm(null, Math.random() < .3 ? 2 : 1); }
+      if ((G.dmT -= dt) <= 0) dmIdle();
     }
     if (state === 'fin' && now > G.fin + 1.6) results();
     if (G.countHide && now > G.countHide) { $('count').classList.add('hidden'); G.countHide = 0; }
@@ -678,13 +732,29 @@
       if (w > 60) { g.font = `${w * .05}px "ZCOOL QingKe HuangYou","PingFang SC","Microsoft YaHei",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd54a'; g.fillText('抽象大奖赛 · 起点（也是终点）', x, y - h - w * .035); }
       return; }
   }
+  // 礼物和它身后的金光先画成贴图，和雪橇滑雪的一个样
+  const stamp = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); return c; };
+  const HALO = stamp(128, (q, n) => { const l = q.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); l.addColorStop(0, '#ffd65acc'); l.addColorStop(1, '#ffd65a00'); q.fillStyle = l; q.fillRect(0, 0, n, n); });
+  const GIFT = stamp(256, (q, n) => { // 金盒子、红丝带；不用表情符号，每台设备上才都长一样
+    q.scale(n, n); const R = (c, x, y, w, h, r = 0) => { q.fillStyle = c; q.beginPath(); q.roundRect ? q.roundRect(x, y, w, h, r) : q.rect(x, y, w, h); q.fill(); };
+    const box = q.createLinearGradient(0, .4, 0, .9); box.addColorStop(0, '#ffc02e'); box.addColorStop(1, '#f5960f');
+    R(box, .16, .42, .68, .47, .04); R('rgba(190,95,0,.28)', .16, .46, .68, .045); R('#d92626', .425, .42, .15, .47);
+    R('#ffcf4a', .11, .3, .78, .16, .035); R('#ee3a34', .415, .3, .17, .16);
+    for (const d of [-1, 1]) { q.save(); q.translate(.5, .3); q.scale(d, 1); // 蝴蝶结
+      q.fillStyle = '#e02d2d'; q.beginPath(); q.moveTo(0, .01); q.bezierCurveTo(.05, -.22, .3, -.26, .29, -.1); q.bezierCurveTo(.28, 0, .12, .02, 0, .01); q.fill();
+      q.fillStyle = '#a81a20'; q.beginPath(); q.ellipse(.17, -.085, .065, .035, -.45, 0, TAU); q.fill(); q.restore(); }
+    R('#f7524a', .44, .225, .12, .1, .035);
+  });
   function drawItem(it, x, y, s) {
     const w = it.w * RW * s; let lift = 0, rot = 0, a = 1;
+    if (it.gone && it.mine) return; // 自己吃到的礼物马上消失，换成火花
     if (it.gone) { const t = now - it.gone; if (it.t === 'gift' || it.t === 'q') { if (t > .35) return; a = 1 - t / .35; lift = t * w * 4; } else { if (t > .9) return; lift = Math.sin(Math.min(t, .9) * 3.4) * w * 2.5; x += it.fly * t * w * 3.5; rot = t * 9 * it.fly; a = 1 - t / .9; } }
     if (fxOn('cube')) { g.globalAlpha = a; cubeGuy(x, y - lift, w, { gift: '#ff4d6d', cone: '#ff8a1f', snow: '#ffffff', q: '#b69cff', duck: '#ffd23f' }[it.t]); g.globalAlpha = 1; return; }
     g.save(); g.globalAlpha = a; g.translate(x, y - lift); if (rot) g.rotate(rot);
     if (it.back && now - it.back < .5) { const t = (now - it.back) / .5, k = 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2); g.scale(k, k); } // 重新出现时弹一下
-    if (it.t === 'gift') { const b = Math.sin(now * 5 + it.o * 3) * w * .08; g.fillStyle = 'rgba(255,230,120,.35)'; circ(0, -w * .5, w * .8); g.fill(); rr(-w / 2, -w * .95 - b, w, w * .8, w * .08); fill('#ff4d6d'); g.fillStyle = '#ffd23f'; g.fillRect(-w * .08, -w * .95 - b, w * .16, w * .8); g.fillRect(-w / 2, -w * .62 - b, w, w * .14); circ(-w * .14, -w * 1.02 - b, w * .13); fill('#ffd23f'); circ(w * .14, -w * 1.02 - b, w * .13); fill('#ffd23f'); }
+    if (it.t === 'gift') { const c = -w * (.7 + Math.sin(now * 4 + it.o * 3) * .08), h = w * 1.27, e = w * .69;
+      g.fillStyle = 'rgba(20,10,40,.18)'; g.beginPath(); g.ellipse(0, 0, w * .36, w * .07, 0, 0, TAU); g.fill();
+      g.drawImage(HALO, -h, c - h, h * 2, h * 2); g.drawImage(GIFT, -e, c - e, e * 2, e * 2); }
     else if (it.t === 'cone') { rr(-w * .55, -w * .1, w * 1.1, w * .1, w * .03); fill('#3b2a4a'); poly(-w * .42, -w * .1, w * .42, -w * .1, w * .06, -w * 1.25, -w * .06, -w * 1.25); fill('#ff8a1f'); poly(-w * .3, -w * .45, w * .3, -w * .45, w * .2, -w * .75, -w * .2, -w * .75); fill('#ffffff'); }
     else if (it.t === 'snow') { circ(0, -w * .45, w * .48); fill('#ffffff'); circ(0, -w * 1.18, w * .34); fill('#ffffff'); g.fillStyle = '#e8394a'; g.fillRect(-w * .36, -w * .92, w * .72, w * .12); g.fillRect(w * .16, -w * .92, w * .12, w * .38); head('snowman', 0, -w * 1.18, w * .34, it.gone ? 'hit' : ''); }
     else if (it.t === 'q') { const b = Math.sin(now * 4 + it.o) * w * .1, hue = (now * 140 + it.o * 90) % 360; g.rotate(Math.sin(now * 2 + it.o) * .15); rr(-w / 2, -w * 1.1 - b, w, w, w * .15); fill(`hsl(${hue},85%,62%)`); g.strokeStyle = '#fff'; g.lineWidth = w * .07; g.stroke(); if (w > 10) { g.font = `${w * .78}px "ZCOOL QingKe HuangYou",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('?', 0, -w * .58 - b); } }
@@ -764,6 +834,7 @@
     const py = Y0 + K - P.air * K * .55 - (Math.abs(P.o) > 1 && P.v > 100 ? rnd(pw * .03) : Math.abs(Math.sin(now * 11)) * pw * .012 * P.v / MAXV);
     if (P.air > 0) { g.fillStyle = 'rgba(20,10,40,.18)'; g.beginPath(); g.ellipse(W / 2, Y0 + K, pw * .5, pw * .07, 0, 0, TAU); g.fill(); }
     drawCar(W / 2, py, pw, P.car, null, 'me', { rot: P.spin > 0 ? (1 - P.spin / P.spin0) * TAU : P.st * .1, mood: P.hit > 0 ? 'hit' : P.boost > 0 ? 'boost' : '', flame: P.boost > 0 });
+    for (const s of G.sparks) { g.globalAlpha = s.life; circ(s.x, s.y, s.r); fill('#ffd54a'); } g.globalAlpha = 1;
     // 速度线
     if (P.boost > 0 || fxOn('rocket')) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.beginPath(); for (let k = 0; k < 16; k++) { const an = rnd(TAU), r1 = Math.min(W, H) * rnd(.35, .5), r2 = r1 + rnd(60, 160); g.moveTo(W / 2 + Math.cos(an) * r1, Y0 + Math.sin(an) * r1 * .7); g.lineTo(W / 2 + Math.cos(an) * r2, Y0 + Math.sin(an) * r2 * .7); } g.stroke(); }
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -810,7 +881,7 @@
     panel.classList.remove('hidden'); previews(); markLocked(); chooseCar(carIdx);
   }
   function start() {
-    endRace(); newRace(); state = 'count'; G.count = 3; G.half = Math.random() < .25; panel.classList.add('hidden'); showHud(true); hud(); touches.clear();
+    endRace(); newRace(); state = 'count'; G.count = 3; G.half = Math.random() < .25; panel.classList.add('hidden'); $('dm').textContent = ''; showHud(true); hud(); touches.clear();
     if (Coins.use('nitro')) G.P.charge = 3;
     $('count').classList.remove('hidden'); $('count').querySelector('span').textContent = matchMedia('(pointer: coarse)').matches ? '按住屏幕左边 / 右边转向' : '← → 转向，空格加速'; lastCount = '';
   }
@@ -819,7 +890,7 @@
     G.count -= dt; const go = G.half ? -.8 : 0;
     const label = G.count > 0 ? String(Math.ceil(G.count)) : G.count > go ? '0.5？' : '冲！';
     if (label === lastCount) return; lastCount = label; $('count').querySelector('b').textContent = label;
-    if (label === '冲！') { sfx.beep(true); state = 'race'; G.countHide = now + .7; } else sfx.beep(false);
+    if (label === '冲！') { sfx.beep(true); state = 'race'; G.countHide = now + .7; dm(DM.start, 4); } else sfx.beep(false);
   }
   function pause() {
     if (state !== 'race' && state !== 'count') return; G.paused = state; state = 'pause'; engine(false); touches.clear(); for (const k in keys) keys[k] = false;
@@ -829,7 +900,7 @@
   function resume() { if (state !== 'pause') return; state = G.paused; panel.classList.add('hidden'); last = performance.now(); document.getAnimations?.().forEach(a => a.play()); }
   function finish() {
     const P = G.P; state = 'fin'; G.fin = now; P.fin = G.t; G.final = 1 + G.ai.filter(r => r.fin && r.fin <= G.t).length;
-    banner(G.final === 1 ? '🏆 第一！' : `第 ${G.final} 名`, TITLES[G.final - 1], 1.6); G.final <= 3 ? sfx.win() : sfx.lose(); if (G.fxId) endFx();
+    banner(G.final === 1 ? '🏆 第一！' : `第 ${G.final} 名`, TITLES[G.final - 1], 1.6); G.final <= 3 ? sfx.win() : sfx.lose(); if (G.fxId) endFx(); dm(G.final === 1 ? DM.win : DM.fin, 5);
   }
   function results() {
     state = 'over'; const P = G.P, rank = G.final, best = store.get('xmas-kart-best', 0), br = store.get('xmas-kart-rank', 0), nb = !best || P.fin < best;
