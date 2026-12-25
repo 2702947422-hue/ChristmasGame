@@ -43,7 +43,7 @@ function qMul(a, b) { return [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b
 
 // ---------- WebGL ----------
 const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-if (!gl) { $('cards').innerHTML = '<p style="grid-column:1/-1;text-align:center;font-size:17px">这个浏览器不支持 WebGL2，画不出场景。请换新版的 Chrome、Edge 或 Safari 打开。</p>'; throw new Error('no webgl2'); }
+if (!gl) { $('cards').innerHTML = '<p style="grid-column:1/-1;text-align:center;font-size:17px">这个浏览器不支持 WebGL2，画不出场景。请换新版的 Chrome、Edge 或 Safari 打开。</p>'; Loading.show(); throw new Error('no webgl2'); }
 let F11 = !!gl.getExtension('EXT_color_buffer_float'); // 11 位浮点：比 16 位省一半带宽，看不出差别
 let HDR = !!(F11 || gl.getExtension('EXT_color_buffer_half_float')), noMS = false;
 const PTMAX = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) || [1, 64])[1] || 64; // 光点最大尺寸，各家显卡不一样
@@ -1509,9 +1509,11 @@ function thumb(id) {
 (async () => {
   if (quality !== 'auto') setQuality(quality); const q0 = [Q, lite]; Q = 1; lite = false;
   cv.style.opacity = 0; // 预览图画好之前先藏起画布
+  const frame = () => new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0); }); }); // 让进度条先画出来，再去忙
+  Loading.set(44); await frame();
   const kf = kuaiLe(); if (kf && kf.status !== 'loaded') { await Promise.race([kf.load().catch(() => {}), new Promise(r => setTimeout(r, 2500))]); kf.loaded.then(() => { for (const k in GLYPH) delete GLYPH[k]; }, () => {}); } // 光点拼的数字也用快乐体：等它下载完再画预览图，最多等 2.5 秒；更晚才到的话，之后的数字换成新字体
-  for (const id in SCENES) { thumb(id); await new Promise(r => setTimeout(r, 0)); }
-  [Q, lite] = q0; cam.zoom = 1; started = 1; last = performance.now(); requestAnimationFrame(tick); cv.style.opacity = ''; if (wanted) { $('toast').classList.remove('on'); enter(wanted); } else readGift(); warmHands();
+  { const ids = Object.keys(SCENES); for (let i = 0; i < ids.length; i++) { Loading.set(44 + (i + 1) / ids.length * 54, `正在布置：${SCENES[ids[i]].n}`); await frame(); thumb(ids[i]); } }
+  [Q, lite] = q0; cam.zoom = 1; started = 1; last = performance.now(); requestAnimationFrame(tick); await Loading.end(); cv.style.opacity = ''; cv.animate([{ opacity: 0 }, { opacity: 1 }], 700); if (wanted) { $('toast').classList.remove('on'); enter(wanted); } else readGift(); warmHands();
   const b = await DB.get('photos'); if (Array.isArray(b)) for (const x of b) try { await addPhoto(x); } catch (e) {} if (!photos.length) demoPhotos();
   const g = await DB.get('bg'); if (g) try { await setBg(g); if (S) drawDress(); } catch (e) {}
 })();

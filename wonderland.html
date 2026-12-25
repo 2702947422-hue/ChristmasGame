@@ -19,8 +19,12 @@
 <body>
 <canvas id="gl" aria-label="可以拖动旋转的节日场景"></canvas>
 
-<div id="home">
+<div id="home" class="loading">
   <header class="hero"><h1>指尖星河</h1><p>张开手，满树灯光散成漫天星河；握紧拳，星光又落回枝头。</p></header>
+  <div id="load" role="progressbar" aria-label="加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="track"><div class="fill"><i class="run"></i></div><div class="run"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.9 7 7.6.6-5.8 4.9 1.8 7.4-6.5-4-6.5 4 1.8-7.4L1.5 9.1l7.6-.6z"/></svg><u></u><u></u><u></u><u></u></div></div>
+    <p><span>正在点亮星河</span><b>0%</b></p>
+  </div>
   <main class="cards" id="cards"></main>
   <div class="homefoot"><button class="pill" data-open="guide">手势怎么用</button><button class="pill" data-open="album">放进我的照片</button><button class="pill" data-open="music">音乐和音效</button><a class="pill" href="index.html">更多圣诞小游戏</a></div>
 </div>
@@ -79,6 +83,23 @@
 <dialog id="gift"><header><h2 id="gTitle">有人送你一片星河</h2></header>
   <p>点开它，把声音也打开。</p><div class="rowx"><button class="pill gold" id="openGift">打开看看</button></div>
 </dialog>
+<script>
+// 加载进度条：脚本还没下载完就要能动，所以写在页面里。画每个场景的预览图时由 wonderland.js 往前推
+window.Loading = (() => {
+  const q = s => document.querySelector(s), box = q('#load'), run = document.querySelectorAll('#load .run'), num = q('#load b'), msg = q('#load span'); let p = 0, over = false;
+  const set = (v, t) => { if (over) return; p = Math.max(p, v); run.forEach(e => e.style.transform = `translateX(${p - 100}%)`); num.textContent = Math.round(p) + '%'; box.setAttribute('aria-valuenow', Math.round(p)); if (t) msg.textContent = t; };
+  const slow = setInterval(() => p < 38 ? set(p + (40 - p) * .05) : clearInterval(slow), 120); // 脚本下载没有准确进度，先慢慢靠近 40%
+  const fail = e => { if (!over && (e.message || (e.target && e.target.tagName === 'SCRIPT'))) { clearInterval(slow); box.classList.add('bad'); msg.textContent = '没加载出来，刷新页面再试一次'; } };
+  addEventListener('error', fail, true); addEventListener('unhandledrejection', () => fail({ message: 1 }));
+  function show() { // 收起进度条，标题滑到新位置，卡片依次浮上来
+    if (over) return; over = true; clearInterval(slow); const mv = [q('.hero'), q('.homefoot')], y = mv.map(e => e.getBoundingClientRect().top);
+    q('#home').classList.remove('loading'); box.hidden = true;
+    mv.forEach((e, i) => { const d = y[i] - e.getBoundingClientRect().top; if (d) e.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+    [...q('#cards').children].forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 90 + i * 55, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+  }
+  return { set, show, async end() { box.classList.remove('bad'); set(100, '好了'); await new Promise(r => setTimeout(r, 420)); box.classList.add('out'); await new Promise(r => setTimeout(r, 240)); show(); } };
+})();
+</script>
 <script src="shared/music.js"></script>
 <script src="shared/kit.js"></script>
 <script src="shared/coins.js"></script>

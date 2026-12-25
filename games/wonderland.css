@@ -25,6 +25,22 @@ a.pill { color: inherit; text-decoration: none; }
 .hero { text-align: center; }
 .hero h1 { font: 400 clamp(38px, min(9vw, 14vh), 104px)/1.1 var(--serif); letter-spacing: .06em; padding-left: .06em; background: linear-gradient(100deg, #fbe3b5 10%, #f0bf82 48%, #e8b8c4 72%, #d3cdf5); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero p { margin-top: 10px; font-size: 17px; color: #d5d8e4; }
+/* 加载进度条：动的都是 transform 和 opacity，画预览图卡住主线程时也不会停 */
+.loading .cards { display: none; }
+#home > #load { max-width: min(560px, 84vw); margin-top: clamp(30px, 6vh, 64px); transition: opacity .24s, transform .24s !important; } #load.out { opacity: 0; transform: translateY(-8px); }
+#load .track { position: relative; height: 12px; border-radius: 99px; background: rgba(236,226,206,.12); box-shadow: inset 0 0 0 1px var(--line); }
+#load .fill { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; border-radius: 99px; }
+#load .run { position: absolute; top: 0; right: 0; bottom: 0; left: 0; transform: translateX(-100%); transition: transform .8s cubic-bezier(.25,.7,.3,1) !important; will-change: transform; }
+#load i { overflow: hidden; border-radius: 99px; background: linear-gradient(90deg, #d3cdf5, #e8b8c4 30%, #f0bf82 65%, #ffe7b0); }
+#load i::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: linear-gradient(100deg, transparent 38%, rgba(255,255,255,.85) 50%, transparent 62%); animation: loadflow 1.5s linear infinite; }
+#load svg { position: absolute; right: -17px; top: 50%; width: 34px; height: 34px; margin-top: -17px; fill: #fff3cf; filter: drop-shadow(0 0 7px #ffc95e) drop-shadow(0 0 16px rgba(255,190,90,.8)); animation: loadstar 1.6s ease-in-out infinite; }
+#load u { position: absolute; right: 2px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #ffe9b8; box-shadow: 0 0 8px 2px rgba(255,205,120,.8); opacity: 0; animation: loaddust 1.5s ease-out infinite; }
+#load u:nth-of-type(1) { --x: -58px; --y: -24px; } #load u:nth-of-type(2) { --x: -84px; --y: 18px; animation-delay: .38s; } #load u:nth-of-type(3) { --x: -44px; --y: 27px; animation-delay: .75s; } #load u:nth-of-type(4) { --x: -100px; --y: -14px; animation-delay: 1.12s; }
+#load p { display: flex; justify-content: space-between; margin-top: 20px; font-size: 17px; color: #d5d8e4; } #load b { font-weight: 400; color: var(--gold); }
+#load.bad i::after, #load.bad svg, #load.bad u { animation: none; }
+@keyframes loadflow { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes loadstar { 0%, 100% { transform: rotate(-12deg) scale(.92); } 50% { transform: rotate(12deg) scale(1.14); } }
+@keyframes loaddust { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.2); } }
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: clamp(20px, 4vh, 40px); }
 .card { display: flex; flex-direction: column; text-align: left; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: #0b1122; transition: border-color .25s, transform .25s; }
 .card:hover { border-color: var(--gold); transform: translateY(-3px); }
