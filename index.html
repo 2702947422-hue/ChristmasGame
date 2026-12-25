@@ -26,8 +26,9 @@
   <div id="songs" hidden></div>
 </section>
 <section id="daily" aria-label="圣诞币和每日任务">
-  <div class="d-top"><span id="coinN" role="status"></span><button id="signBtn"></button><button id="shopBtn">圣诞商店</button></div>
-  <h2>今天的任务<small id="taskTip"></small></h2>
+  <div class="d-top"><span id="coinN" role="status"></span><button id="signBtn"></button><button id="shopBtn"><span class="wide">圣诞</span>商店</button></div>
+  <button id="taskBtn" aria-expanded="false" aria-controls="tasks"></button>
+  <h2><span class="wide">今天的任务</span><small id="taskTip"></small></h2>
   <ul id="tasks"></ul>
 </section>
 <dialog id="shop" aria-labelledby="shopT">

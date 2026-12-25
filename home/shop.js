@@ -4,8 +4,9 @@
   const TYPES = [['item', '开局道具', '买了放进背包，开局自动用上；也可以在游戏菜单里先留着'], ['sled', '雪橇颜色', ''], ['car', '抽象赛车新车', ''], ['deco', '首页装饰', '']];
 
   function drawDaily() {
-    const s = Coins.sign, tasks = Coins.tasks, all = tasks.every(t => t.ok);
-    $('coinN').innerHTML = `${icon}<b>${Coins.n}</b> 圣诞币`;
+    const s = Coins.sign, tasks = Coins.tasks, all = tasks.every(t => t.ok), open = $('daily').classList.contains('open');
+    $('taskBtn').innerHTML = `<b>今天的任务</b><span>完成 ${tasks.filter(t => t.ok).length}/${tasks.length}</span><i aria-hidden="true">${open ? '▴' : '▾'}</i>`; $('taskBtn').setAttribute('aria-expanded', open);
+    $('coinN').innerHTML = `${icon}<b>${Coins.n}</b><span class="wide"> 圣诞币</span>`;
     $('signBtn').disabled = s.ok; $('signBtn').innerHTML = s.ok ? `已签到 ${s.run} 天` : `签到 ${icon}+${s.pay}`;
     $('tasks').innerHTML = tasks.map(t => `<li><a class="task${t.ok ? ' ok' : ''}" href="${GAMES[t.game].url}"><span class="t-game">${GAMES[t.game].n}</span><span class="t-pay">${t.ok ? '✓ 完成' : icon + t.pay}</span><b>${t.t}</b><span class="t-bar"><i style="width:${t.cur / t.goal * 100}%"></i></span><span class="t-num">${t.cur}/${t.goal}</span></a></li>`).join('');
     $('taskTip').innerHTML = all ? `今天的任务全做完了，已经多给你 ${ALL_PAY} 个。明天换三个新的` : `三个都做完，再多给 ${ALL_PAY} 个`;
@@ -26,6 +27,7 @@
   Coins.on(() => { drawDaily(); if ($('shop').open) drawShop(); });
 
   $('signBtn').onclick = () => { const n = Coins.signIn(); if (n) Coins.toast(`<div class="earn"><span class="earn-n">${icon}<b>+${n}</b> 签到成功</span><span class="earn-task">明天再来能领 ${SIGN[Coins.sign.day % 7]} 个</span></div>`); };
+  $('taskBtn').onclick = () => { $('daily').classList.toggle('open'); drawDaily(); }; // 手机上任务默认收成一条，别把游戏挤到下一屏
   $('shopBtn').onclick = () => { drawShop(); $('shop').showModal(); document.body.style.overflow = 'hidden'; };
   $('shop').addEventListener('close', () => { document.body.style.overflow = ''; });
   $('shopX').onclick = () => $('shop').close();
