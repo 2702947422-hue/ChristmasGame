@@ -14,6 +14,7 @@
     snow: r => Math.min(120, (r.t / 14 + r.kills / 110 + r.bosses * 6 + (r.win ? 12 : 0)) * (1 + r.cold * .1)), // 撑得越久越多，寒冷每级多一成
     gomoku: r => r.win ? [8, 16, 30][r.level] : r.len >= 20 ? 3 : 0,
     go: r => r.win ? [12, 25, 40][r.level] * { 9: 1, 13: 1.4, 19: 2 }[r.size] * (1 - r.give * .06) : r.done ? 5 : 0, // 棋盘越大越多，让子越多越少，认输不给
+    park: r => r.gain * 8 || 1, // 按新拿到的星星给，重玩只给 1 个
     wonder: r => r.first ? 10 : 0,
   };
 
@@ -42,12 +43,15 @@
     { id: 'gomoku-hard', game: 'gomoku', t: '赢课代表或数学老师一盘', stat: 'hard', goal: 1, pay: 35 },
     { id: 'go-n', game: 'go', t: '和电脑下完 1 盘', stat: 'done', goal: 1, pay: 35 },
     { id: 'go-cap', game: 'go', t: '提掉 10 颗子', stat: 'cap', goal: 10, pay: 30 },
+    { id: 'park-n', game: 'park', t: '停好 3 次车', stat: 'win', goal: 3, pay: 30 },
+    { id: 'park-clean', game: 'park', t: '一下不碰，停好 2 次', stat: 'clean', goal: 2, pay: 35 },
+    { id: 'park-3', game: 'park', t: '停车拿一次三颗星', stat: 'three', goal: 1, pay: 35 },
     { id: 'wonder', game: 'wonder', t: '在场景里待满 1 分钟', stat: 'visit', goal: 1, pay: 20 },
   ];
   const GAMES = {
     catch: { n: '圣诞接礼物', url: 'catch.html' }, merge: { n: '圣诞大合成', url: 'merge.html' }, tree: { n: '点亮圣诞树', url: 'tree.html' },
     ski: { n: '雪橇滑雪', url: 'ski.html' }, kart: { n: '抽象赛车', url: 'kart.html' }, snow: { n: '雪球大作战', url: 'snow.html' },
-    gomoku: { n: '课间五子棋', url: 'gomoku.html' }, go: { n: '池边围棋', url: 'go.html' }, wonder: { n: '指尖星河', url: 'wonderland.html' },
+    gomoku: { n: '课间五子棋', url: 'gomoku.html' }, go: { n: '池边围棋', url: 'go.html' }, park: { n: '小镇停车场', url: 'park.html' }, wonder: { n: '指尖星河', url: 'wonderland.html' },
   };
   const ALL_PAY = 50;                              // 三个任务全做完再给一份
   const SIGN = [10, 15, 20, 25, 30, 35, 60];       // 连续签到第 1 到 7 天，之后从头再来

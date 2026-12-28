@@ -28,6 +28,7 @@ if (window.XM) { // 音乐：在这里选了，所有游戏都跟着变
     const g = (get('xmas-gomoku', 0) || {}).win, o = (get('xmas-go', 0) || {}).win, sum = v => Object.values(v || {}).reduce((a, b) => a + (+b || 0), 0);
     $('bestGomoku').textContent = sum(g) ? `赢过电脑\u00a0${sum(g)}\u00a0盘` : ''; $('bestGo').textContent = sum(o) ? `赢过电脑\u00a0${sum(o)}\u00a0盘` : '';
     $('bestSki').textContent = k ? `最高分\u00a0${k} · 最远\u00a0${get('xmas-ski-dist', 0)}\u00a0米` : '';
+    const p = [].concat((get('xmas-park', 0) || {}).st || []); $('bestPark').textContent = p.length ? `已停好\u00a0${p.length}/20 · ⭐\u00a0${p.reduce((a, b) => a + (b || 0), 0)}` : '';
     const n = get('book-night', 0) || {}; $('bestBook').textContent = n.best ? `最远守住第\u00a0${n.best}\u00a0波` : '';
   }
   window.addEventListener('pageshow', bests); bests();

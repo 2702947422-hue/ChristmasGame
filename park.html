@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#46517a">
+<meta name="format-detection" content="telephone=no">
+<title>小镇停车场</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2346517a'/%3E%3Cpath d='M14 58V8M50 58V8' stroke='%23fff' stroke-width='4'/%3E%3Crect x='20' y='12' width='24' height='42' rx='9' fill='%23dc3440'/%3E%3Cpath d='M24 26q8-5 16 0l-2 6H26zM26 44h12l1 5q-7 3-14 0z' fill='%2326344e'/%3E%3Cpath d='M23 14h6v4h-6zM35 14h6v4h-6z' fill='%23fff6c9'/%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/coins.css">
+<link rel="stylesheet" href="games/park.css">
+</head>
+<body>
+<canvas id="c" aria-label="小镇停车场游戏画面"></canvas>
+
+<div id="top" class="hidden">
+  <div id="name"></div>
+  <div class="ctl"><button id="pauseBtn" title="暂停 (P)" aria-label="暂停">⏸</button><button id="musBtn" title="背景音乐 (M)" aria-label="背景音乐">🎵</button><button id="mute" title="音效" aria-label="音效">🔊</button></div>
+  <div class="info"><span id="time"></span><span id="hits" role="img"></span></div>
+  <div class="tools"><button id="againBtn" title="重新开始这一关 (R)">↺ 重来</button></div>
+</div>
+<div id="pad" class="hidden">
+  <div id="wheel" aria-label="方向盘"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="rgba(22,32,60,.35)" stroke="#16203c" stroke-width="17"/><circle cx="60" cy="60" r="50" fill="none" stroke="#3a486f" stroke-width="11"/><path d="M14 56h92v11H78q-6 10-12 12v28H54V79q-6-2-12-12H14z" fill="#16203c"/><circle cx="60" cy="62" r="15" fill="#d8323c"/><path d="M56 70V55h5.500a4.500 4.500 0 0 1 0 9H56" fill="none" stroke="#fff" stroke-width="3.200"/><path d="M54 7h12v7H54z" fill="#ffd24a"/></svg></div>
+  <div id="pedals"><button id="back" class="pedal"><i>▼</i>后退</button><button id="go" class="pedal"><i>▲</i>前进</button></div>
+</div>
+<div id="panel" class="overlay"></div>
+
+<script src="shared/music.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/coins.js"></script>
+<script src="games/park-core.js"></script>
+<script src="games/park-art.js"></script>
+<script src="games/park.js"></script>
+</body>
+</html>
