@@ -1,0 +1,60 @@
+html, body { background: #3a2a78; }
+#c { touch-action: none; }
+#top, #dock { position: fixed; left: 50%; transform: translateX(-50%); width: min(100%, 540px); }
+#top.off, #dock.off { visibility: hidden; }
+
+/* 上面：铜板、第几波、速度和暂停 */
+#top { top: 0; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 0; }
+#coins { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; font-size: 21px; color: #ffe14d; text-shadow: 0 2px 0 #2a1b3d; font-variant-numeric: tabular-nums; }
+#coins i { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #2a1b3d; background: radial-gradient(circle, #8a4b12 0 22%, #ff9d2e 26% 100%); }
+#wave { position: relative; overflow: hidden; flex: none; min-width: 104px; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 3px solid #2a1b3d; background: #5a45b0; color: #fff; font-size: 17px; white-space: nowrap; }
+#wave i { position: absolute; left: 0; bottom: 0; height: 6px; background: #35d0c0; }
+#wave small { margin-left: 6px; font-size: 13px; }
+#wave.go { background: #ff4d5e; cursor: pointer; animation: call 1.1s ease-in-out infinite; }
+@keyframes call { 50% { transform: scale(1.06); background: #ff7a3d; } }
+#top .ctl { flex: 1 1 0; justify-content: flex-end; gap: 5px; }
+#top .ctl button { width: 34px; height: 36px; font-size: 16px; border-radius: 10px; background: rgba(255,255,255,.18); }
+#fast { color: #ffe14d !important; }
+
+/* 下面：说明条和文具卡片 */
+#dock { bottom: 0; padding: 0 8px calc(env(safe-area-inset-bottom, 0px) + 8px); }
+#bar { display: flex; align-items: center; gap: 6px; height: 50px; margin-bottom: 6px; padding: 0 8px 0 12px; border-radius: 12px; border: 3px solid #2a1b3d; background: #fff8df; color: #2a1b3d; }
+.tip { flex: 1; min-width: 0; line-height: 1.25; } .tip b { display: block; font-size: 15px; font-weight: 400; } .tip small { display: block; font-size: 12px; opacity: .8; }
+.tip.warn { font-size: 16px; color: #c4203a; }
+.mini { flex: none; min-height: 40px; padding: 2px 9px; border-radius: 10px; border: 2.5px solid #2a1b3d; background: #ffd23e; color: #2a1b3d; font-size: 14px; line-height: 1.15; cursor: pointer; }
+.mini small { display: block; font-size: 12px; } .mini.go { background: #ff8a1f; } .mini.soft { background: #e3ddf7; } .mini:disabled { opacity: .45; }
+.full { font-size: 14px; color: #c4203a; }
+#cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.card { position: relative; display: flex; flex-direction: column; align-items: center; padding: 3px 0 4px; border-radius: 12px; border: 3px solid #2a1b3d; background: #ffe9a3; color: #2a1b3d; cursor: grab; touch-action: none; transition: transform .1s; }
+.card canvas { width: 100%; max-width: 62px; height: auto; pointer-events: none; }
+.card b { font-size: 14px; font-weight: 400; line-height: 1.1; } .card span { font-size: 14px; line-height: 1.2; color: #a34a00; }
+.card.on { background: #ff8fc0; transform: translateY(-5px); } .card.poor { filter: grayscale(.8); opacity: .6; }
+
+/* 面板 */
+.overlay { background: rgba(42,27,94,.93); }
+.overlay h1, .overlay h2 { color: #ffe14d; text-shadow: 0 4px 0 #2a1b3d; } .overlay h3 { font-size: 20px; font-weight: 400; color: #8ff0e2; }
+#cast { width: min(100%, 460px); height: auto; border-radius: 18px; border: 4px solid #2a1b3d; background: linear-gradient(#ffe9a3 0 74%, #ffbf69 74%); }
+.btn { background: #ff4d5e; box-shadow: 0 4px 0 #9c1f35; } .btn.alt { background: #22a55b; box-shadow: 0 4px 0 #12663a; } .btn.blue { background: #3b7bff; box-shadow: 0 4px 0 #1f4bb0; } .btn.home { background: #7a5be0; box-shadow: 0 4px 0 #47319a; }
+.btn { font-weight: 400; padding: 12px 26px; }
+.rec { color: #ffe14d; } .overlay .big { font-size: 36px; color: #fff; line-height: 1.2; }
+.perks { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; max-width: 640px; }
+.perk { flex: 1 1 170px; display: grid; justify-items: center; gap: 4px; padding: 16px 12px; border-radius: 18px; border: 4px solid #2a1b3d; background: #fff8df; color: #2a1b3d; cursor: pointer; }
+.perk i { font-style: normal; font-size: 40px; line-height: 1.1; } .perk b { font-size: 21px; font-weight: 400; } .perk span { font-size: 15px; } .perk small { font-size: 13px; color: #a34a00; }
+.perk:hover, .perk:focus-visible { background: #ffe14d; } .perk:active { transform: scale(.97); }
+.have { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; } .have span { font-size: 14px; line-height: 1.5; padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.14); }
+.sum { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; list-style: none; } .sum li { min-width: 74px; padding: 8px 6px; border-radius: 14px; background: rgba(255,255,255,.12); font-size: 13px; } .sum b { display: block; font-size: 24px; font-weight: 400; color: #ffe14d; }
+.dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; width: 100%; max-width: 760px; list-style: none; }
+.dex li { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px 12px; border-radius: 16px; border: 3px solid #2a1b3d; background: #fff8df; color: #2a1b3d; text-align: left; font-size: 14px; line-height: 1.5; }
+.dex canvas { width: 100%; max-width: 130px; height: auto; align-self: center; } .dex b { font-size: 18px; font-weight: 400; } .dex b small { margin-left: 6px; font-size: 13px; opacity: .75; } .dex em { display: block; margin-top: 4px; font-style: normal; color: #a34a00; }
+
+/* 窄屏把地方留给铜板，音乐和音效在暂停菜单里开关 */
+@media (max-width: 480px) { #top #musBtn, #top #mute { display: none; } }
+/* 矮一点的手机：卡片收紧，棋盘留大 */
+@media (max-height: 720px) and (orientation: portrait) { #bar { height: 44px; margin-bottom: 4px; } .card canvas { max-width: 44px; } .card b { display: none; } .card { padding: 1px 0 2px; } }
+/* 手机横屏：两边放按钮，中间是棋盘 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #top { left: 0; transform: none; width: 150px; flex-direction: column; align-items: stretch; padding: 12px 0 0 calc(env(safe-area-inset-left, 0px) + 12px); } #top > * { flex: none; } #top .ctl { justify-content: flex-start; flex-wrap: wrap; }
+  #dock { left: auto; right: 0; top: 0; transform: none; width: 280px; padding: 12px calc(env(safe-area-inset-right, 0px) + 12px) 12px 0; } #bar { height: auto; min-height: 92px; flex-wrap: wrap; padding: 6px 8px; } .tip { flex: 1 0 100%; }
+  #cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } .card canvas { max-width: 54px; }
+}
+@media (prefers-reduced-motion: reduce) { #wave.go { animation: none; } .card { transition: none; } }
