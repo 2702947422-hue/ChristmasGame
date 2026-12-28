@@ -1,0 +1,27 @@
+/* 池边围棋：锦鲤、荷叶、木棋盘 */
+html, body { background: #0e3f45; }
+#ui { color: #eef7f2; }
+.ctl button { background: rgba(4,30,34,.6); }
+.seat { background: rgba(4,30,34,.62); } .seat small { color: #b9d6cf; }
+.seat .face { position: relative; } .seat .stone { position: absolute; right: -5px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.5); } /* 执什么棋，贴在头像角上 */ .stone.b { background: radial-gradient(circle at 34% 28%, #6a737d, #1b2026 46%, #0a0c0f); } .stone.w { background: radial-gradient(circle at 34% 28%, #fff, #efeee6 55%, #c6c4b8); }
+.seat.on { background: #f2c14e; color: #2b1d05; } .seat.on small { color: #4d3808; }
+#say { text-shadow: 0 1px 4px rgba(0,24,28,.8); }
+#acts button { background: #f3efe2; color: #23312f; box-shadow: 0 3px 0 #052a2f; } #acts button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #052a2f; }
+#acts button.main, #acts button[aria-pressed=true] { background: #f2c14e; }
+:focus-visible { outline-color: #f2c14e; }
+@media (orientation: portrait) { #acts button { flex-basis: 78px; } }
+
+.overlay { background: rgba(5,38,43,.66); } #ui:not(.hidden) ~ .overlay { background: rgba(5,38,43,.93); } /* 下棋时弹出来的，盖住棋盘 */
+.overlay h1, .overlay h2 { color: #fff; font-weight: 400; text-shadow: none; } .overlay h1 { font-size: clamp(38px, 10vw, 62px); }
+.overlay p { font-size: 16px; }
+.overlay .pick button[aria-pressed=true] { background: #f2c14e; border-color: #f2c14e; color: #2b1d05; }
+.foe button { display: grid; justify-items: center; width: 104px; } .foe button i { font-style: normal; font-size: 34px; line-height: 1.2; }
+.btn { background: #f2c14e; color: #2b1d05; box-shadow: 0 4px 0 #8f6812; font-weight: 400; }
+.btn.alt { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.55); box-shadow: none; }
+.big { font-size: 22px !important; line-height: 1.5 !important; }
+.score { border-collapse: collapse; font-size: 18px; } .score td, .score th { padding: 5px 16px; font-weight: 400; } .score th { font-size: 15px; opacity: .85; } .score td { font-variant-numeric: tabular-nums; } .score tr + tr { border-top: 1px solid rgba(255,255,255,.25); }
+
+.how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: 100%; max-width: 680px; text-align: left; list-style: none; }
+.how li { display: flex; gap: 14px; padding: 12px; border-radius: 16px; background: rgba(4,30,34,.7); } .how svg { flex: none; width: 108px; height: 108px; border-radius: 8px; }
+.how b { display: block; font-size: 18px; font-weight: 400; color: #f7d583; } .how span { font-size: 15px; line-height: 1.55; }
+@media (max-width: 620px) { .how { grid-template-columns: minmax(0, 1fr); gap: 10px; } .foe button { width: 94px; } }

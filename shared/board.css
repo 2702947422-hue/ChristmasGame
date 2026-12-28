@@ -1,0 +1,30 @@
+/* 五子棋和围棋共用的布局：棋盘画在 #slot 占的地方。竖屏上下排，横屏和电脑上把按钮放到右边。颜色由各自的 css 定。 */
+#ui { position: fixed; inset: 0; pointer-events: none; display: grid; grid-template: "bar" auto "slot" minmax(0, 1fr) "say" auto "acts" auto / minmax(0, 1fr); gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 8px) calc(env(safe-area-inset-bottom, 0px) + 12px) calc(env(safe-area-inset-left, 0px) + 8px); }
+#ui.hidden { display: grid !important; visibility: hidden; } /* 菜单后面也要量得到棋盘的位置 */
+#ui button { pointer-events: auto; }
+#bar { grid-area: bar; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #bar .ctl { grid-column: 1 / -1; justify-content: flex-end; }
+.ctl button { width: 40px; height: 40px; }
+.seat { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 54px; padding: 6px 12px 6px 8px; border-radius: 14px; }
+.seat > div { min-width: 0; } .seat b { display: block; font-size: 17px; font-weight: 400; line-height: 1.25; white-space: nowrap; } .seat small { display: block; font-size: 13px; line-height: 1.35; white-space: nowrap; }
+.face { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 28px; line-height: 1; } .face svg { width: 100%; height: 100%; }
+#slot { grid-area: slot; min-width: 0; min-height: 0; }
+#say { grid-area: say; min-height: 44px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16px; line-height: 1.35; }
+#acts { grid-area: acts; min-height: 48px; display: flex; justify-content: center; gap: 8px; }
+#acts button { flex: 0 1 112px; min-width: 0; min-height: 48px; padding: 4px 6px; border: 0; border-radius: 14px; font-size: 16px; cursor: pointer; white-space: nowrap; } #acts button:disabled { cursor: default; opacity: .5; }
+
+.pick { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; } .pick > span { font-size: 15px; opacity: .85; }
+.pick > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pick button { min-height: 46px; min-width: 60px; padding: 6px 16px; border-radius: 14px; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.07); color: #fff; font-size: 17px; line-height: 1.25; cursor: pointer; }
+.pick button small { display: block; font-size: 13px; opacity: .8; }
+
+@media (orientation: landscape) and (min-width: 560px) {
+  #ui { grid-template: "slot bar" auto "slot say" 1fr "slot acts" auto / minmax(0, 1fr) clamp(200px, 27vw, 300px); gap: 14px; padding: calc(env(safe-area-inset-top, 0px) + 14px) calc(env(safe-area-inset-right, 0px) + 18px) calc(env(safe-area-inset-bottom, 0px) + 14px) calc(env(safe-area-inset-left, 0px) + 14px); }
+  #bar { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #say { align-items: flex-start; justify-content: flex-start; text-align: left; font-size: 17px; line-height: 1.5; padding: 4px 6px; overflow: hidden; }
+  #acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #acts button { width: 100%; } #acts button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (orientation: landscape) and (max-height: 460px) { /* 手机横过来 */
+  #ui { gap: 6px 12px; padding-top: 6px; padding-bottom: 6px; } #bar { gap: 6px; } .seat { min-height: 42px; padding-top: 2px; padding-bottom: 2px; } .face { width: 32px; height: 32px; font-size: 22px; }
+  #say { font-size: 14px; line-height: 1.35; min-height: 0; } #acts { gap: 6px; } #acts button { min-height: 42px; font-size: 15px; } .ctl button { width: 36px; height: 36px; }
+}

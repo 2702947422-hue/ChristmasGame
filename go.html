@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e3f45">
+<meta name="format-detection" content="telephone=no">
+<title>池边围棋</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23dca95a'/%3E%3Cpath d='M20 0v64M44 0v64M0 20h64M0 44h64' stroke='%23533410' stroke-width='2.500'/%3E%3Ccircle cx='20' cy='44' r='13' fill='%2314181d'/%3E%3Ccircle cx='44' cy='20' r='13' fill='%23f7f6f0'/%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/coins.css">
+<link rel="stylesheet" href="shared/board.css">
+<link rel="stylesheet" href="games/go.css">
+</head>
+<body>
+<canvas id="c" aria-label="围棋棋盘"></canvas>
+<div id="ui" class="hidden">
+  <div id="bar">
+    <div class="ctl"><button id="pauseBtn" title="暂停 (P)" aria-label="暂停">⏸</button><button id="musBtn" title="背景音乐 (M)" aria-label="背景音乐">🎵</button><button id="mute" title="音效" aria-label="音效">🔊</button></div>
+    <div class="seat" id="seat1"></div><div class="seat" id="seat2"></div>
+  </div>
+  <div id="slot"></div>
+  <p id="say" role="status"></p>
+  <div id="acts"></div>
+</div>
+<div id="panel" class="overlay"></div>
+
+<script src="shared/music.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/coins.js"></script>
+<script src="shared/board.js"></script>
+<script src="games/go-ai.js"></script>
+<script src="games/go.js"></script>
+</body>
+</html>

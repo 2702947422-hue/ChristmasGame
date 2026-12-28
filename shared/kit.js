@@ -69,7 +69,7 @@
       audio, seq, slide, toggleHtml, toggleMusic, toggleSfx,
       // 面板按钮的 data-act 交给它处理
       click(act) { if (act === 'music') toggleMusic(); else if (act === 'sfx') toggleSfx(); else if (act === 'track') XM.next(); },
-      open(i) { XM.on(sync); XM.open(i); },
+      open(i, o) { XM.on(sync); XM.open(i, o); },
       rate(r) { if (XM.setRate) XM.setRate(r); },
     };
   }

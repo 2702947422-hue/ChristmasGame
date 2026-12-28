@@ -12,6 +12,8 @@
     ski: r => Math.min(80, r.score / 60),
     kart: r => [40, 30, 22, 16, 12, 8][r.rank - 1],
     snow: r => Math.min(120, (r.t / 14 + r.kills / 110 + r.bosses * 6 + (r.win ? 12 : 0)) * (1 + r.cold * .1)), // 撑得越久越多，寒冷每级多一成
+    gomoku: r => r.win ? [8, 16, 30][r.level] : r.len >= 20 ? 3 : 0,
+    go: r => r.win ? [12, 25, 40][r.level] * { 9: 1, 13: 1.4, 19: 2 }[r.size] * (1 - r.give * .06) : r.done ? 5 : 0, // 棋盘越大越多，让子越多越少，认输不给
     wonder: r => r.first ? 10 : 0,
   };
 
@@ -35,11 +37,17 @@
     { id: 'snow-k', game: 'snow', t: '打倒 400 个捣蛋鬼', stat: 'kills', goal: 400, pay: 30 },
     { id: 'snow-t', game: 'snow', t: '一局撑过 4 分钟', stat: 'min', goal: 4, max: true, pay: 35 },
     { id: 'snow-b', game: 'snow', t: '打败 2 个首领', stat: 'bosses', goal: 2, pay: 35 },
+    { id: 'gomoku-n', game: 'gomoku', t: '和电脑下完 3 盘', stat: 'done', goal: 3, pay: 30 },
+    { id: 'gomoku-win', game: 'gomoku', t: '赢 2 盘', stat: 'win', goal: 2, pay: 30 },
+    { id: 'gomoku-hard', game: 'gomoku', t: '赢课代表或数学老师一盘', stat: 'hard', goal: 1, pay: 35 },
+    { id: 'go-n', game: 'go', t: '和电脑下完 1 盘', stat: 'done', goal: 1, pay: 35 },
+    { id: 'go-cap', game: 'go', t: '提掉 10 颗子', stat: 'cap', goal: 10, pay: 30 },
     { id: 'wonder', game: 'wonder', t: '在场景里待满 1 分钟', stat: 'visit', goal: 1, pay: 20 },
   ];
   const GAMES = {
     catch: { n: '圣诞接礼物', url: 'catch.html' }, merge: { n: '圣诞大合成', url: 'merge.html' }, tree: { n: '点亮圣诞树', url: 'tree.html' },
-    ski: { n: '雪橇滑雪', url: 'ski.html' }, kart: { n: '抽象赛车', url: 'kart.html' }, snow: { n: '雪球大作战', url: 'snow.html' }, wonder: { n: '指尖星河', url: 'wonderland.html' },
+    ski: { n: '雪橇滑雪', url: 'ski.html' }, kart: { n: '抽象赛车', url: 'kart.html' }, snow: { n: '雪球大作战', url: 'snow.html' },
+    gomoku: { n: '课间五子棋', url: 'gomoku.html' }, go: { n: '池边围棋', url: 'go.html' }, wonder: { n: '指尖星河', url: 'wonderland.html' },
   };
   const ALL_PAY = 50;                              // 三个任务全做完再给一份
   const SIGN = [10, 15, 20, 25, 30, 35, 60];       // 连续签到第 1 到 7 天，之后从头再来

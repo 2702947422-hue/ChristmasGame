@@ -14,6 +14,7 @@ main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20p
 .card:focus-visible { outline: 3px solid #ffd54a; outline-offset: 4px; }
 .catch { background: #14305a; } .merge { background: #4a1a28; } .tree { background: #123f33; } .ski { background: #4a3470; } .kart { background: #3a1f6b; } .snow { background: #233b85; } .wonder { background: #0c1530; border-color: rgba(236,201,141,.55); }
 .wonder { grid-column: 1 / -1; flex-direction: row; } .card.wonder svg { flex: none; width: 50%; height: auto; min-height: 100%; } .wonder .go { background: #e2b566; color: #2a1a04; box-shadow: 0 4px 0 #a37a35; }
+.gomoku { background: #1f5f86; } .go-game { background: #0f474d; } .card.gomoku::before, .card.go-game::before { display: none; } .gomoku .go { background: #ffd83d; color: #33290a; box-shadow: 0 4px 0 #a9820f; } .go-game .go { background: #f2c14e; color: #2b1d05; box-shadow: 0 4px 0 #8f6812; } /* 两款棋不下雪 */
 .kart .go { background: #ff4d8d; box-shadow: 0 4px 0 #a3245a; }
 .card svg { display: block; width: 100%; height: auto; }
 .info { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 18px; }
