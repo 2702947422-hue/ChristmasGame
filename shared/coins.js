@@ -15,6 +15,7 @@
     gomoku: r => r.win ? [8, 16, 30][r.level] : r.len >= 20 ? 3 : 0,
     go: r => r.win ? [12, 25, 40][r.level] * { 9: 1, 13: 1.4, 19: 2 }[r.size] * (1 - r.give * .06) : r.done ? 5 : 0, // 棋盘越大越多，让子越多越少，认输不给
     park: r => r.gain * 8 || 1, // 按新拿到的星星给，重玩只给 1 个
+    moto: r => r.out ? 3 : [36, 28, 20, 13, 10, 8, 6, 5][r.rank - 1] * (1 + r.level * .3) + Math.min(12, r.kos * 2), // 名次加上打翻的人，没到终点只给 3 个
     wonder: r => r.first ? 10 : 0,
   };
 
@@ -46,12 +47,15 @@
     { id: 'park-n', game: 'park', t: '停好 3 次车', stat: 'win', goal: 3, pay: 30 },
     { id: 'park-clean', game: 'park', t: '一下不碰，停好 2 次', stat: 'clean', goal: 2, pay: 35 },
     { id: 'park-3', game: 'park', t: '停车拿一次三颗星', stat: 'three', goal: 1, pay: 35 },
+    { id: 'moto-n', game: 'moto', t: '跑完 2 场', stat: 'done', goal: 2, pay: 30 },
+    { id: 'moto-ko', game: 'moto', t: '打翻 5 个对手', stat: 'kos', goal: 5, pay: 35 },
+    { id: 'moto-3', game: 'moto', t: '跑进前三名', stat: 'top3', goal: 1, pay: 35 },
     { id: 'wonder', game: 'wonder', t: '在场景里待满 1 分钟', stat: 'visit', goal: 1, pay: 20 },
   ];
   const GAMES = {
     catch: { n: '圣诞接礼物', url: 'catch.html' }, merge: { n: '圣诞大合成', url: 'merge.html' }, tree: { n: '点亮圣诞树', url: 'tree.html' },
     ski: { n: '雪橇滑雪', url: 'ski.html' }, kart: { n: '抽象赛车', url: 'kart.html' }, snow: { n: '雪球大作战', url: 'snow.html' },
-    gomoku: { n: '课间五子棋', url: 'gomoku.html' }, go: { n: '池边围棋', url: 'go.html' }, park: { n: '小镇停车场', url: 'park.html' }, wonder: { n: '指尖星河', url: 'wonderland.html' },
+    gomoku: { n: '课间五子棋', url: 'gomoku.html' }, go: { n: '池边围棋', url: 'go.html' }, park: { n: '小镇停车场', url: 'park.html' }, moto: { n: '暴力摩托', url: 'moto.html' }, wonder: { n: '指尖星河', url: 'wonderland.html' },
   };
   const ALL_PAY = 50;                              // 三个任务全做完再给一份
   const SIGN = [10, 15, 20, 25, 30, 35, 60];       // 连续签到第 1 到 7 天，之后从头再来
@@ -65,6 +69,7 @@
     { id: 'rocket', type: 'item', game: 'ski', e: '🚀', n: '起步火箭', d: '滑雪：一出发就极速冲刺', price: 30 },
     { id: 'nitro', type: 'item', game: 'kart', e: '⚡', n: '满格加速', d: '赛车：起步就有 3 次加速', price: 30 },
     { id: 'kit', type: 'item', game: 'snow', e: '🎁', n: '起步礼包', d: '雪球大作战：开局先升 3 级', price: 30 },
+    { id: 'bat', type: 'item', game: 'moto', e: '🏏', n: '开局球棒', d: '暴力摩托：出发时手里就有球棒', price: 30 },
     { id: 'ice', type: 'sled', n: '冰晶雪橇', d: '接礼物和滑雪都会换上', price: 150, c: ['#a8e8ff', '#3b9fd8', '#14507c'] },
     { id: 'aurora', type: 'sled', n: '极光雪橇', d: '接礼物和滑雪都会换上', price: 300, c: ['#7df0c0', '#3f7fe0', '#6a2fb0'] },
     { id: 'gold', type: 'sled', n: '黄金雪橇', d: '接礼物和滑雪都会换上', price: 500, c: ['#fff0a8', '#e8a92c', '#8a5208'] },

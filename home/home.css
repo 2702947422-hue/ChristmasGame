@@ -17,6 +17,7 @@ main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20p
 .gomoku { background: #1f5f86; } .go-game { background: #0f474d; } .card.gomoku::before, .card.go-game::before { display: none; } .gomoku .go { background: #ffd83d; color: #33290a; box-shadow: 0 4px 0 #a9820f; } .go-game .go { background: #f2c14e; color: #2b1d05; box-shadow: 0 4px 0 #8f6812; } /* 两款棋不下雪 */
 .book { background: #4a35a0; } .card.book::before { display: none; } .book .go { background: #ffd23e; color: #2a1b3d; box-shadow: 0 4px 0 #a97a0a; }
 .park { background: #35549c; } .card.park::before { display: none; } .park .go { background: #ffd24a; color: #16203c; box-shadow: 0 4px 0 #a37a18; } /* 画里自己有雪边 */
+.moto { grid-column: 1 / -1; flex-direction: row; background: #26272e; } .card.moto::before { display: none; } .card.moto svg { flex: none; width: 50%; height: auto; min-height: 100%; } .moto .go { background: #ff3b2f; box-shadow: 0 4px 0 #9c1a12; }
 .kart .go { background: #ff4d8d; box-shadow: 0 4px 0 #a3245a; }
 .card svg { display: block; width: 100%; height: auto; }
 .info { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 18px; }
@@ -46,7 +47,7 @@ header p { font-size: 17px; opacity: 1; text-shadow: 0 1px 6px #0a1536; }
   #sound { gap: 8px; } #sound > button { padding: 0 13px; font-size: 15px; }
   main { grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 460px; }
   .card { flex-direction: row; }
-  .card svg, .card.wonder svg, .card.book svg, .card.park svg { flex: none; width: 34%; height: auto; min-height: 100%; }
+  .card svg, .card.wonder svg, .card.book svg, .card.park svg, .card.moto svg { flex: none; width: 34%; height: auto; min-height: 100%; }
   .info { padding: 10px 12px 12px 14px; gap: 3px; min-width: 0; }
   h2 { font-size: 20px; }
   .info p { font-size: 14px; line-height: 1.5; }
