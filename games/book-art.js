@@ -1,6 +1,6 @@
 // 旧书店夜战的角色：全部原创，用画布现画，没有图片文件。
 // 每个角色 draw(c, t, s)：原点在脚底中间，高约 80；t 是秒；s.act 动作进度 0→1，s.hurt 挨打 1→0，s.hp 剩余 1→0
-// s.g 为真是在游戏里（敌人在上方）：朝上出招，飞出去的东西由 book.js 画；s.one 是只画逗号帮里的第几个
+// s.g 为真是在游戏里（敌人在右边）：飞出去的东西由 book.js 画；s.one 是只画逗号帮里的第几个
 (() => {
   'use strict';
   const INK = '#2a1b3d', TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
@@ -44,7 +44,7 @@
       draw(c, t, s) {
         const p = s.act, back = bump(seg(p, 0, .4)), snap = bump(seg(p, .38, .62)), a = -.1 - back * .5 + snap * .12 + sin(t * 3) * .025;
         shadow(c, 38);
-        at(c, 0, 0, s.hurt * sin(t * 40) * .06 - (s.g && p ? bump(seg(p, .2, 1)) * .6 : 0), () => {
+        at(c, 0, 0, s.hurt * sin(t * 40) * .06, () => {
           foot(c, -20, -3, '#ffb52e'); foot(c, 18, -3, '#ffb52e');
           box(c, -36, -22, 74, 15, 7, '#8b2fc9'); box(c, -30, -28, 66, 9, 3, '#dfe6f5', 3.4);
           for (let i = 0; i < 7; i++) line(c, [[-20 + i * 8, -27], [-20 + i * 8, -21]], '#8d9ab8', 2);
@@ -120,10 +120,10 @@
         }, k * back);
       },
     },
-    lamp: { // 台灯：平时打瞌睡，来活了瞪眼照一整列
-      n: '亮哥', what: '台灯', role: '照一整列', col: '#33c26b', d: '平时打瞌睡，鼻泡一鼓一鼓。猛一睁眼，一道强光照穿整列。', say: '谁？！',
+    lamp: { // 台灯：平时打瞌睡，来活了瞪眼照一整排
+      n: '亮哥', what: '台灯', role: '照一整排', col: '#33c26b', d: '平时打瞌睡，鼻泡一鼓一鼓。猛一睁眼，一道强光照穿整排。', say: '谁？！',
       draw(c, t, s) {
-        const p = s.act, on = p > .3 && p < .9 ? 1 : 0, nod = on ? 0 : (sin(t * 1.6) + 1) * .5, a = on ? (s.g ? -1.1 : -.14) : .12 + nod * .2;
+        const p = s.act, on = p > .3 && p < .9 ? 1 : 0, nod = on ? 0 : (sin(t * 1.6) + 1) * .5, a = on ? -.14 : .12 + nod * .2;
         shadow(c, 30); oval(c, -8, -6, 24, 8, '#8b2fc9'); line(c, [[-10, -8], [-24, -34], [-6, -58]], INK, 11); line(c, [[-10, -8], [-24, -34], [-6, -58]], '#ffc21a', 5); oval(c, -24, -34, 5.5, 5.5, '#ff4d5e', 3);
         at(c, -4 + s.hurt * sin(t * 40) * 3, -58 + (on ? -5 : nod * 5), a, () => {
           if (on && !s.g) { const g = c.createLinearGradient(20, 0, 110, 0); g.addColorStop(0, 'rgba(255,240,130,.95)'); g.addColorStop(1, 'rgba(255,240,130,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(26, -17); c.lineTo(112, -34 + sin(t * 30) * 2); c.lineTo(112, 38 + sin(t * 30) * 2); c.lineTo(26, 21); c.fill(); }

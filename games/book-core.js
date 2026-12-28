@@ -1,9 +1,12 @@
 // 旧书店夜战的规则：格子、文具、墨水怪、波次和强化。只算数，不画画，画面在 book.js。
-// 坐标以格子为单位：x 是第几列，y 从上往下，0 是书页边，ROWS 是柜台。要调难度，改前面几张表。
+// 坐标以格子为单位：x 是第几排（从上往下），y 是离大书多远，0 是书页边，ROWS 是柜台；画面上大书在右、柜台在左。
+// 要调难度，改 LEVEL；要细调，改后面几张表。
 (() => {
   'use strict';
-  const COLS = 5, ROWS = 7, MAX_LV = 9;
-  const START = { coins: 5000, hp: 10 };
+  const COLS = 5, ROWS = 8, MAX_LV = 9;
+  const START = { coins: 3000, hp: 10 };
+  // 难度：hp 墨水怪整体多硬，bite 啃得多疼，v 走多快，grow 每波硬多少，rich 每波赏钱多多少，n0、n1 第一波几个和每波加几个，fix 一波打完文具修好几成
+  const LEVEL = { hp: 2, bite: 1.8, v: 1.35, grow: 1.27, rich: 1.13, n0: 14, n1: 4, max: 90, fix: .3 };
 
   // ---------- 文具：price 价格，hp 耐久，d 伤害，cd 隔几秒出一次手 ----------
   const TOOLS = {
@@ -11,8 +14,8 @@
     eraser: { price: 60, hp: 620, d: 0, cd: 0, tip: '挡在前面挨啃', up: '会自己慢慢长回来' },
     glue: { price: 90, hp: 110, d: 9, cd: 2.4, r: 1.2, reach: 3.6, tip: '打喷嚏，把一片敌人粘慢', up: '喷得更远，粘得更大片' },
     pins: { price: 140, hp: 180, d: 60, cd: 4.6, r: 1.6, tip: '敌人靠近就炸一圈，炸完再憋', up: '憋气更快' },
-    lamp: { price: 160, hp: 110, d: 46, cd: 3.2, tip: '强光照穿一整列', up: '左右两列也照到一半' },
-    ruler: { price: 120, hp: 240, d: 34, cd: 3.4, knock: 2.4, tip: '把身前的敌人弹回去', up: '左右两列的也一起弹' },
+    lamp: { price: 160, hp: 110, d: 46, cd: 3.2, tip: '强光照穿一整排', up: '上下两排也照到一半' },
+    ruler: { price: 120, hp: 240, d: 34, cd: 3.4, knock: 2.4, tip: '把身前的敌人弹回去', up: '上下两排的也一起弹' },
   };
   const lvD = lv => Math.pow(2.12, lv - 1), lvH = lv => Math.pow(2, lv - 1);
   const SP = 3; // 升到这一级解锁 up 里写的本事
@@ -21,16 +24,16 @@
   const FOES = {
     blot: { hp: 42, v: .36, d: 14, pay: 8, leak: 1, r: .34 }, comma: { hp: 17, v: .66, d: 7, pay: 4, leak: 1, r: .24 },
     dict: { hp: 190, v: .27, d: 24, pay: 20, leak: 1, r: .38 }, plane: { hp: 40, v: .46, d: 0, pay: 12, leak: 1, r: .34, fly: true },
-    quest: { hp: 66, v: .4, d: 14, pay: 14, leak: 1, r: .32 }, king: { hp: 620, v: .12, d: 60, pay: 500, leak: 5, r: .7 },
+    quest: { hp: 66, v: .4, d: 14, pay: 14, leak: 1, r: .32 }, king: { hp: 250, v: .12, d: 60, pay: 500, leak: 5, r: .7 },
   };
   // 从第几波开始出现什么，数字是出现的比重；逗号一来就是一串
   const WAVES = [
-    [1, { blot: 1 }], [2, { blot: 4, comma: 1 }], [4, { blot: 4, comma: 1, dict: 1 }], [6, { blot: 3, comma: 1.4, plane: 1.4, dict: 1 }],
-    [8, { blot: 3, comma: 1.4, quest: 2, plane: 1, dict: 1.2 }], [13, { blot: 2, comma: 2, quest: 2, plane: 1.8, dict: 2 }],
+    [1, { blot: 1 }], [2, { blot: 4, comma: 1 }], [3, { blot: 4, comma: 1, dict: 1 }], [5, { blot: 3, comma: 1.4, plane: 1.4, dict: 1 }],
+    [7, { blot: 3, comma: 1.4, quest: 2, plane: 1.2, dict: 1.4 }], [11, { blot: 2, comma: 2, quest: 2, plane: 1.8, dict: 2 }],
   ];
   const BOSS = 10, PICK = 3, REST = 7;                 // 每 10 波一个首领，每 3 波选一次强化，两波之间歇几秒
-  const hard = n => Math.pow(1.27, n - 1) * (1 + Math.max(0, n - 25) * .03);
-  const count = n => Math.min(78, 12 + n * 3), rich = n => Math.pow(1.13, n - 1);
+  const hard = n => Math.pow(LEVEL.grow, n - 1) * (1 + Math.max(0, n - 25) * .03);
+  const count = n => Math.min(LEVEL.max, LEVEL.n0 + (n - 1) * LEVEL.n1), rich = n => Math.pow(LEVEL.rich, n - 1);
 
   // ---------- 强化：每次三选一，可以重复拿；n 是已经拿了几次 ----------
   const PERKS = [
@@ -100,13 +103,13 @@
 
     // ---------- 波次 ----------
     const mix = n => { let m = WAVES[0][1]; for (const [w, x] of WAVES) if (n >= w) m = x; let s = 0; for (const k in m) s += m[k]; let q = rand() * s; for (const k in m) if ((q -= m[k]) <= 0) return k; return 'blot'; };
-    function plan(n) { // 排好这一波谁、什么时候、从哪一列出来
+    function plan(n) { // 排好这一波谁、什么时候、从哪一排出来
       const q = [], len = 15 + Math.min(n, 20) * .5; let left = count(n);
       while (left > 0) {
         const k = mix(n), c = ri(COLS), burst = rand() < .3, at = burst ? len * (Math.floor(rand() * 3) + 1) / 4 + rand() * 1.2 : rand() * len;
         if (k === 'comma') { const m = Math.min(left, 4 + ri(3)); for (let i = 0; i < m; i++) q.push({ k, c, at: at + i * .28, v: i % 3 }); left -= m; } else { q.push({ k, c, at }); left -= k === 'dict' ? 2 : 1; }
       }
-      if (n % BOSS === 0) for (let i = 0; i < Math.min(3, Math.ceil(n / 30)); i++) q.push({ k: 'king', c: i ? ri(COLS) : 2, at: 5 + i * 6 });
+      if (n % BOSS === 0) for (let i = 0; i < Math.min(3, Math.ceil(n / 30)); i++) q.push({ k: 'king', c: i ? 1 + ri(COLS - 1) : 2, at: 5 + i * 6 });
       return q.sort((a, b) => a.at - b.at);
     }
     G.start = () => {
@@ -114,13 +117,13 @@
       G.queue = plan(G.wave); G.total = G.queue.length; G.qt = 0; G.state = 'fight'; emit('wave', { n: G.wave, boss: G.wave % BOSS === 0 });
     };
     function spawn(k, c, y, v = 0) {
-      const b = FOES[k], hp = b.hp * hard(G.wave) * (k === 'king' ? 1 + (G.wave / BOSS - 1) * .1 : 1);
-      const f = { id: ++uid, k, c, x: c, y, jx: k === 'king' ? 0 : (rand() - .5) * .42, hp, max: hp, v: b.v * (.9 + rand() * .2), var: v, slow: 0, sf: 1, stun: 0, hurt: 0, act: 0, eat: false, pushed: 0, tick: 2 + rand() * 2, ph: rand() * 6.28 };
+      const b = FOES[k], hp = b.hp * LEVEL.hp * hard(G.wave) * (k === 'king' ? 1 + (G.wave / BOSS - 1) * .5 : 1);
+      const f = { id: ++uid, k, c, x: c, y, jx: k === 'king' ? 0 : (rand() - .5) * .42, hp, max: hp, v: b.v * LEVEL.v * (.9 + rand() * .2), var: v, slow: 0, sf: 1, stun: 0, hurt: 0, act: 0, eat: false, pushed: 0, tick: 2 + rand() * 2, ph: rand() * 6.28 };
       G.foes.push(f); return f;
     }
     function clear() {
       const n = G.wave, pay = Math.round((160 + n * 40) * rich(n) * .8); G.coins += pay; emit('clear', { n, p: pay });
-      for (const [i, u] of G.grid.entries()) if (u) { const m = G.stat(u.k, u.lv).hp; if (u.hp < m) { u.hp = Math.min(m, u.hp + m * .5); emit('fix', { c: i % COLS, r: Math.floor(i / COLS) }); } }
+      for (const [i, u] of G.grid.entries()) if (u) { const m = G.stat(u.k, u.lv).hp; if (u.hp < m) { u.hp = Math.min(m, u.hp + m * LEVEL.fix); emit('fix', { c: i % COLS, r: Math.floor(i / COLS) }); } }
       G.wave++; G.shots.length = 0; G.rest = REST;
       if (n % PICK === 0) { const pool = PERKS.filter(p => !(p.max && has(p.id) >= p.max)); G.picks = []; while (G.picks.length < 3) G.picks.push(pool.splice(ri(pool.length), 1)[0].id); G.state = 'pick'; } else G.state = 'rest';
     }
@@ -146,7 +149,7 @@
     // 弹得越多次越弹不动，不会一直僵着
     const back = (f, k, stun = .35) => { f.y = Math.max(-.6, f.y - k * (f.k === 'king' ? .1 : 1) * Math.pow(.84, f.pushed++)); f.stun = Math.max(f.stun, f.k === 'king' ? 0 : stun); f.eat = false; };
     G.flip = () => { // 翻页：把所有敌人掀回去
-      if (G.charge < 100 || G.state !== 'fight') return false; G.charge = 0; G.flips++; const d = 48 * hard(G.wave) * (1 + .5 * has('page'));
+      if (G.charge < 100 || G.state !== 'fight') return false; G.charge = 0; G.flips++; const d = 48 * LEVEL.hp * hard(G.wave) * (1 + .5 * has('page'));
       for (const f of G.foes) { hit(f, d); back(f, 3, 1.2); } emit('flip', {}); return true;
     };
     function boom(u, c, r, st) { for (const f of G.foes) if (f.y > OUT - .4 && near(f, c, r + .5, st.r)) hit(f, st.d); emit('boom', { c, r, rad: st.r }); }
@@ -180,7 +183,7 @@
       if (f.stun > 0) { f.stun -= dt; return; }
       const k = f.slow > 0 ? (f.k === 'king' ? .72 : .42) : 1, r = Math.floor(f.y + .42), u = b.fly || f.y < OUT + .05 ? null : get(f.c, r); // 爬出来以前够不着人
       f.eat = !!u && f.y < r + .5;
-      if (f.eat) { const d = b.d * hard(G.wave) * .62 * dt * k; u.hp -= d; if (u.hurt <= 0) u.hurt = 1; if (u.hp <= 0) { if (u.k === 'pins') boom(u, f.c, r, G.stat(u.k, u.lv)); G.grid[idx(f.c, r)] = null; emit('gone', { c: f.c, r, k: u.k }); } return; }
+      if (f.eat) { const d = b.d * LEVEL.bite * hard(G.wave) * .62 * dt * k; u.hp -= d; if (u.hurt <= 0) u.hurt = 1; if (u.hp <= 0) { if (u.k === 'pins') boom(u, f.c, r, G.stat(u.k, u.lv)); G.grid[idx(f.c, r)] = null; emit('gone', { c: f.c, r, k: u.k }); } return; }
       if (f.tick <= 0 && f.y > .2) {
         if (f.k === 'blot') { f.tick = 5 + rand() * 7; f.act = 1; f.stun = 1; return; }             // 自己绊倒
         if (f.k === 'quest') { f.tick = 2 + rand() * 1.6; f.act = .8; const q = rand(); if (q < .75) f.c = f.c === 0 ? 1 : f.c === COLS - 1 ? COLS - 2 : f.c + (rand() < .5 ? -1 : 1); else f.rev = 1; }

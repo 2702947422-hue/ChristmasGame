@@ -1,6 +1,6 @@
 html, body { background: #3a2a78; }
 #c { touch-action: none; }
-#top, #dock { position: fixed; left: 50%; transform: translateX(-50%); width: min(100%, 540px); }
+#top, #dock { position: fixed; left: 50%; transform: translateX(-50%); width: min(100%, 760px); }
 #top.off, #dock.off { visibility: hidden; }
 
 /* 上面：铜板、第几波、速度和暂停 */
@@ -51,10 +51,10 @@ html, body { background: #3a2a78; }
 @media (max-width: 480px) { #top #musBtn, #top #mute { display: none; } }
 /* 矮一点的手机：卡片收紧，棋盘留大 */
 @media (max-height: 720px) and (orientation: portrait) { #bar { height: 44px; margin-bottom: 4px; } .card canvas { max-width: 44px; } .card b { display: none; } .card { padding: 1px 0 2px; } }
-/* 手机横屏：两边放按钮，中间是棋盘 */
+/* 手机横屏：上下各留窄窄一条，中间全给棋盘 */
 @media (orientation: landscape) and (max-height: 520px) {
-  #top { left: 0; transform: none; width: 150px; flex-direction: column; align-items: stretch; padding: 12px 0 0 calc(env(safe-area-inset-left, 0px) + 12px); } #top > * { flex: none; } #top .ctl { justify-content: flex-start; flex-wrap: wrap; }
-  #dock { left: auto; right: 0; top: 0; transform: none; width: 280px; padding: 12px calc(env(safe-area-inset-right, 0px) + 12px) 12px 0; } #bar { height: auto; min-height: 92px; flex-wrap: wrap; padding: 6px 8px; } .tip { flex: 1 0 100%; }
-  #cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } .card canvas { max-width: 54px; }
+  #top, #dock { width: min(100%, 900px); } #top { padding: calc(env(safe-area-inset-top, 0px) + 4px) calc(env(safe-area-inset-right, 0px) + 10px) 0 calc(env(safe-area-inset-left, 0px) + 10px); } #wave { min-height: 34px; } #top .ctl button { height: 34px; }
+  #dock { display: flex; flex-direction: row-reverse; gap: 6px; padding: 0 calc(env(safe-area-inset-right, 0px) + 8px) calc(env(safe-area-inset-bottom, 0px) + 4px) calc(env(safe-area-inset-left, 0px) + 8px); }
+  #bar { flex: 1; min-width: 0; height: 56px; margin: 0; gap: 4px; } .mini { padding: 2px 6px; } #cards { flex: 0 0 46%; gap: 4px; } .card { height: 56px; padding: 0; justify-content: center; } .card canvas { max-width: 36px; } .card b { display: none; } .card.on { transform: translateY(-3px); }
 }
 @media (prefers-reduced-motion: reduce) { #wave.go { animation: none; } .card { transition: none; } }

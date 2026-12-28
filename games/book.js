@@ -8,19 +8,20 @@
   // ---------- 存档：rec 最好成绩，save 没打完的一局（每波开始前存一次） ----------
   const KEY = 'book-night', obj = v => v && typeof v === 'object' ? v : {};
   const rec = Object.assign({ best: 0, kills: 0, top: 0, runs: 0 }, obj(store.get(KEY, null)));
-  const loadRun = () => { const s = store.get(KEY + '-run', null); return s && s.wave > 0 && Array.isArray(s.grid) && s.grid.length === COLS * ROWS ? s : null; };
+  const loadRun = () => { const s = store.get(KEY + '-run', null); return s && s.wave > 0 && Array.isArray(s.grid) && s.grid.length <= COLS * ROWS ? s : null; };
   const saveRun = () => { if (G && (G.state === 'rest' || G.state === 'pick') && state !== 'menu') store.set(KEY + '-run', { ...G.dump(), was }); };
   const dropRun = () => store.set(KEY + '-run', null);
 
-  // ---------- 画面尺寸：棋盘用 360×616 的坐标，按屏幕缩放 ----------
-  const BW = 360, BH = 616, CW = 66, BX = 15, BY = 74, CY = BY + ROWS * CW; // CY 柜台上沿
-  const X = c => BX + (c + .5) * CW, Y = r => BY + r * CW, BTN = { x: 238, y: CY + 6, w: 112, h: 68 };
+  // ---------- 画面尺寸：棋盘用 686×360 的坐标，按屏幕缩放。左边柜台，右边大书，敌人从右往左走 ----------
+  const BW = 686, BH = 360, CW = 66, BX = 84, BY = 15, BE = BX + ROWS * CW; // BX 柜台边，BE 书页边
+  const PX = d => BE - d * CW, LY = c => BY + (c + .5) * CW, BTN = { x: 7, y: 262, w: 72, h: 90 }; // PX 离大书 d 格的横坐标，LY 第 c 排正中的纵坐标
+  // 转 90 度画：里面的「上」就是屏幕的右，横坐标 0 到 BH，纵坐标 0 是大书那边，BW 是柜台那边
+  const turn = c => { c.translate(BW, 0); c.rotate(Math.PI / 2); };
   let W, H, DPR, S = 1, OX = 0, OY = 0, back = null, G = null, state = 'menu', speed = 1;
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-    const side = matchMedia('(orientation: landscape) and (max-height: 520px)').matches, a = $('top').getBoundingClientRect(), b = $('dock').getBoundingClientRect();
-    const x0 = side ? a.right : 0, x1 = side ? b.left : W, y0 = side ? 6 : a.bottom + 4, y1 = side ? H - 6 : b.top - 4;
-    S = Math.max(.3, Math.min((x1 - x0) / BW, (y1 - y0) / BH, 1.5)); OX = (x0 + x1 - BW * S) / 2; OY = y0 + (y1 - y0 - BH * S) / 2; back = paintBack(); cache.clear();
+    const y0 = $('top').getBoundingClientRect().bottom + 4, y1 = $('dock').getBoundingClientRect().top - 4;
+    S = Math.max(.3, Math.min((W - 6) / BW, (y1 - y0) / BH, 2)); OX = (W - BW * S) / 2; OY = y0 + (y1 - y0 - BH * S) / 2; back = paintBack(); cache.clear();
   }
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
   const ink = (c, fill, w = 3) => { if (fill) { c.fillStyle = fill; c.fill(); } if (w) { c.strokeStyle = INK; c.lineWidth = w; c.lineJoin = c.lineCap = 'round'; c.stroke(); } };
@@ -31,18 +32,21 @@
     c.fillStyle = '#3a2a78'; c.fillRect(0, 0, W, H); const cols = ['#ff6b6b', '#ffb52e', '#35d0c0', '#5b8cff', '#a04be0', '#ff8fc0', '#7bd35a'];
     for (let y = 0; y < H; y += 92) { c.fillStyle = '#2b1d5c'; c.fillRect(0, y + 78, W, 14); for (let x = -4; x < W;) { const w = 13 + r() * 15, h = 46 + r() * 28; c.fillStyle = cols[r() * 7 | 0]; c.globalAlpha = .42; rr(c, x, y + 78 - h, w, h, 3); c.fill(); c.globalAlpha = .28; c.fillStyle = '#fff'; c.fillRect(x + 3, y + 78 - h * .8, w - 6, 4); c.globalAlpha = 1; x += w + 2; } }
     c.translate(OX, OY); c.scale(S, S);
-    rr(c, 1, 34, BW - 2, BH - 36, 18); ink(c, '#ffb85c', 5); c.save(); c.clip(); c.strokeStyle = '#ef9a3c'; c.lineWidth = 2; for (let y = 60; y < BH; y += 23) { c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(120, y + r() * 8 - 4, 240, y + r() * 8 - 4, BW, y); c.stroke(); } c.restore();
+    rr(c, 1, 1, BW - 36, BH - 2, 18); ink(c, '#ffb85c', 5); c.save(); c.clip(); c.strokeStyle = '#ef9a3c'; c.lineWidth = 2; for (let y = 14; y < BH; y += 23) { c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(220, y + r() * 8 - 4, 440, y + r() * 8 - 4, BW, y); c.stroke(); } c.restore();
     for (let i = 0; i < ROWS; i++) for (let j = 0; j < COLS; j++) {
-      const x = BX + j * CW, y = Y(i), d = (i + j) % 2; rr(c, x + 1.5, y + 1.5, CW - 3, CW - 3, 8); c.fillStyle = d ? '#fff8df' : '#dff4ff'; c.fill(); c.strokeStyle = d ? '#f0dcae' : '#bfe0f2'; c.lineWidth = 1.5; c.stroke();
+      const x = BX + i * CW, y = BY + j * CW, d = (i + j) % 2; rr(c, x + 1.5, y + 1.5, CW - 3, CW - 3, 8); c.fillStyle = d ? '#fff8df' : '#dff4ff'; c.fill(); c.strokeStyle = d ? '#f0dcae' : '#bfe0f2'; c.lineWidth = 1.5; c.stroke();
       for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(x + 8, y + k * 16.5); c.lineTo(x + CW - 8, y + k * 16.5); c.stroke(); }
     }
     // 大书
+    c.save(); turn(c);
     c.beginPath(); c.moveTo(8, 22); c.quadraticCurveTo(95, -4, 180, 18); c.quadraticCurveTo(265, -4, 352, 22); c.lineTo(354, 70); c.quadraticCurveTo(265, 52, 180, 74); c.quadraticCurveTo(95, 52, 6, 70); c.closePath(); ink(c, '#e23b4e', 5);
     c.beginPath(); c.moveTo(16, 18); c.quadraticCurveTo(98, -8, 180, 14); c.quadraticCurveTo(262, -8, 344, 18); c.lineTo(345, 62); c.quadraticCurveTo(262, 44, 180, 66); c.quadraticCurveTo(98, 44, 15, 62); c.closePath(); ink(c, '#fffaea', 3.5);
     c.beginPath(); c.moveTo(180, 14); c.lineTo(180, 66); ink(c, null, 3); c.strokeStyle = '#d8cfae'; c.lineWidth = 2; for (let i = 0; i < 3; i++) for (const d of [-1, 1]) { c.beginPath(); c.moveTo(180 + d * 14, 24 + i * 12); c.quadraticCurveTo(180 + d * 82, 6 + i * 12, 180 + d * 150, 24 + i * 12); c.stroke(); }
-    for (let i = 0; i < COLS; i++) { c.beginPath(); c.ellipse(X(i), 44 - Math.abs(i - 2) % 2 * 6, 22, 9, 0, 0, TAU); c.fillStyle = '#4b35b0'; c.fill(); for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(X(i) - 24 + r() * 48, 34 + r() * 22, 1.5 + r() * 2.5, 0, TAU); c.fill(); } }
+    for (let i = 0; i < COLS; i++) { c.beginPath(); c.ellipse(LY(i), 44 - Math.abs(i - 2) % 2 * 6, 22, 9, 0, 0, TAU); c.fillStyle = '#4b35b0'; c.fill(); for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(LY(i) - 24 + r() * 48, 34 + r() * 22, 1.5 + r() * 2.5, 0, TAU); c.fill(); } }
+    c.restore();
     // 柜台
-    rr(c, 4, CY + 3, BW - 8, BH - CY - 7, 14); ink(c, '#8b2fc9', 4.5); rr(c, 4, CY + 3, BW - 8, 13, 7); ink(c, '#b565ea', 4);
+    rr(c, 3, 3, BX - 6, BH - 6, 14); ink(c, '#8b2fc9', 4.5); rr(c, BX - 16, 3, 13, BH - 6, 7); ink(c, '#b565ea', 4);
+    if (W < 560 && H > W && H - OY - BH * S > 150) { c.fillStyle = '#fff'; c.globalAlpha = .8; c.font = `${Math.round(15 / S)}px ${FONT}`; c.textAlign = 'center'; c.fillText('手机横过来，棋盘更大', BW / 2, BH + 26 / S); }
     return o;
   }
 
@@ -57,31 +61,31 @@
   const COL = { blot: ['#5b6cff', '#8f9bff'], comma: ['#ff5fb0', '#ffc21a', '#35d0c0'], dict: ['#a04be0', '#c78cff'], plane: ['#2fb4ff', '#fff'], quest: ['#ff8a1f', '#ffc21a'], king: ['#6a35d9', '#ffe14d', '#5b6cff'] };
 
   const ON = {
-    place: e => { bits(X(e.c), Y(e.r) + 50, 7, ['#fff', '#ffe14d'], 80); sound('place', 40, () => snd.slide(260, 420, .09, 'triangle', .13)); saveRun(); },
-    up: e => { fx.push({ k: 'ring', x: X(e.c), y: Y(e.r) + 36, r: 40, c: '#ffe14d', life: 1, sp: 2 }); bits(X(e.c), Y(e.r) + 30, 10, ['#ffe14d', '#ff8fc0', '#35d0c0'], 120); pop(X(e.c), Y(e.r) + 8, e.lv === SP ? '学会新本事！' : `${e.lv} 级`, '#fff'); sound('up', 60, () => snd.seq([523, 659, 784 + e.lv * 40], .06, 'triangle', .12)); saveRun(); },
-    sell: e => { pop(X(e.c), Y(e.r) + 24, `+${e.p}`); snd.seq([660, 440], .07); saveRun(); }, move: () => { snd.slide(320, 380, .08, 'triangle', .1); saveRun(); },
+    place: e => { bits(PX(e.r + .5), LY(e.c) + 17, 7, ['#fff', '#ffe14d'], 80); sound('place', 40, () => snd.slide(260, 420, .09, 'triangle', .13)); saveRun(); },
+    up: e => { fx.push({ k: 'ring', x: PX(e.r + .5), y: LY(e.c) + 3, r: 40, c: '#ffe14d', life: 1, sp: 2 }); bits(PX(e.r + .5), LY(e.c) - 3, 10, ['#ffe14d', '#ff8fc0', '#35d0c0'], 120); pop(PX(e.r + .5), LY(e.c) - 25, e.lv === SP ? '学会新本事！' : `${e.lv} 级`, '#fff'); sound('up', 60, () => snd.seq([523, 659, 784 + e.lv * 40], .06, 'triangle', .12)); saveRun(); },
+    sell: e => { pop(PX(e.r + .5), LY(e.c) - 9, `+${e.p}`); snd.seq([660, 440], .07); saveRun(); }, move: () => { snd.slide(320, 380, .08, 'triangle', .1); saveRun(); },
     tip: e => { pop(BW / 2, 110, `开得早，赏 ${e.p}`); },
     wave: e => { say(e.boss ? `第 ${e.n} 波：墨水大王来了！` : `第 ${e.n} 波`, e.boss ? 2.6 : 1.5); e.boss ? snd.seq([196, 185, 175, 131], .16, 'sawtooth', .07) : snd.seq([392, 523], .1); bar(); },
     clear: e => { say(`守住了！+${e.p} 铜板`, 2); snd.seq([523, 659, 784, 1047], .09); if (e.n > rec.best) { rec.best = e.n; store.set(KEY, rec); } saveRun(); if (G.state === 'pick') setTimeout(() => state === 'play' && G.state === 'pick' && showPick(), 750); },
-    fix: e => bits(X(e.c), Y(e.r) + 30, 2, ['#9cf0b0'], 50), perk: () => saveRun(),
-    nail: () => sound('nail', 85, () => snd.slide(900, 300, .045, 'square', .025)), tick: e => { if (fx.length < 120) fx.push({ k: 'spark', x: X(e.x), y: Y(e.y), life: 1, sp: 6, a: Math.random() * 3 }); },
+    fix: e => bits(PX(e.r + .5), LY(e.c) - 3, 2, ['#9cf0b0'], 50), perk: () => saveRun(),
+    nail: () => sound('nail', 85, () => snd.slide(900, 300, .045, 'square', .025)), tick: e => { if (fx.length < 120) fx.push({ k: 'spark', x: PX(e.y), y: LY(e.x), life: 1, sp: 6, a: Math.random() * 3 }); },
     sneeze: () => sound('sneeze', 260, () => { snd.slide(300, 520, .1, 'triangle', .05); snd.slide(700, 160, .14, 'sawtooth', .035, .1); }),
-    splat: e => { fx.push({ k: 'splat', x: X(e.x), y: Y(e.y) + 14, r: e.r * CW, life: 1, sp: .9, a: Math.random() * 6 }); },
+    splat: e => { fx.push({ k: 'splat', x: PX(e.y), y: LY(e.x) + 14, r: e.r * CW, life: 1, sp: .9, a: Math.random() * 6 }); },
     fuse: () => sound('fuse', 200, () => snd.slide(180, 640, .5, 'triangle', .05)),
-    boom: e => { fx.push({ k: 'boom', x: X(e.c), y: Y(e.r) + 33, r: (e.rad + .1) * CW, life: 1, sp: 2.4 }); shake = Math.min(7, shake + 2.4); sound('boom', 110, () => { snd.slide(210, 45, .26, 'square', .07); snd.slide(90, 40, .3, 'sine', .2); }); },
-    beam: e => { fx.push({ k: 'beam', x: X(e.c), y: Y(e.r) + 12, w: e.wide ? 1 : 0, life: 1, sp: 1.7 }); sound('beam', 160, () => snd.slide(1300, 620, .22, 'triangle', .05)); },
-    whip: e => { fx.push({ k: 'whip', x: X(e.c), y: Y(e.r) + 4, life: 1, sp: 3 }); sound('whip', 100, () => snd.slide(160, 760, .1, 'triangle', .13)); },
-    book: e => { flying.push({ k: 'bookfall', x: X(e.x), y: Y(e.y), vx: 90 * (Math.random() < .5 ? -1 : 1), vy: -170, a: 0, va: 8, life: 1.2 }); pop(X(e.x), Y(e.y) - 24, '？！', '#fff', 20); sound('book', 80, () => snd.seq([220, 165], .06, 'square', .05)); },
-    crit: e => pop(X(e.x), Y(e.y) - 10, '正中！', '#ff8a5c', 15),
+    boom: e => { fx.push({ k: 'boom', x: PX(e.r + .5), y: LY(e.c), r: (e.rad + .1) * CW, life: 1, sp: 2.4 }); shake = Math.min(7, shake + 2.4); sound('boom', 110, () => { snd.slide(210, 45, .26, 'square', .07); snd.slide(90, 40, .3, 'sine', .2); }); },
+    beam: e => { fx.push({ k: 'beam', x: LY(e.c) - 11, y: BW - PX(e.r + .5) - 14, w: e.wide ? 1 : 0, life: 1, sp: 1.7 }); sound('beam', 160, () => snd.slide(1300, 620, .22, 'triangle', .05)); },
+    whip: e => { fx.push({ k: 'whip', x: LY(e.c), y: BW - PX(e.r + .5) - 29, life: 1, sp: 3 }); sound('whip', 100, () => snd.slide(160, 760, .1, 'triangle', .13)); },
+    book: e => { flying.push({ k: 'bookfall', x: PX(e.y), y: LY(e.x), vx: 90 * (Math.random() < .5 ? -1 : 1), vy: -170, a: 0, va: 8, life: 1.2 }); pop(PX(e.y), LY(e.x) - 24, '？！', '#fff', 20); sound('book', 80, () => snd.seq([220, 165], .06, 'square', .05)); },
+    crit: e => pop(PX(e.y), LY(e.x) - 10, '正中！', '#ff8a5c', 15),
     die: e => {
-      const x = X(e.x), y = Y(e.y); bits(x, y, e.k === 'king' ? 50 : e.k === 'comma' ? 4 : 8, COL[e.k], e.k === 'king' ? 260 : 130); coinPop = 1;
+      const x = PX(e.y), y = LY(e.x); bits(x, y, e.k === 'king' ? 50 : e.k === 'comma' ? 4 : 8, COL[e.k], e.k === 'king' ? 260 : 130); coinPop = 1;
       if (decals.length > 40) decals.shift(); decals.push({ x, y: y + 16, r: e.k === 'king' ? 44 : 9 + Math.random() * 9, c: COL[e.k][e.k === 'comma' ? e.var : 0], a: Math.random() * 6, life: 1 });
       if (flying.length < 22) flying.push({ k: e.k, var: e.var, x, y: y + 20, vx: (Math.random() - .5) * 260, vy: -260 - Math.random() * 130, a: 0, va: (Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 7), life: 1.3 });
       if (e.k !== 'comma' || Math.random() < .3) pop(x, y - 16, `+${e.p}`); sound('die', 55, () => snd.slide(520 + Math.random() * 260, 150, .13, 'triangle', .085)); if (e.k === 'king') { shake = 12; say('墨水大王被打跑了！', 2.2); snd.seq([392, 523, 659, 784, 1047], .1, 'triangle', .16); }
     },
-    burp: e => { fx.push({ k: 'ring', x: X(e.x), y: Y(e.y), r: 90, c: '#8f9bff', life: 1, sp: 1.6 }); pop(X(e.x), Y(e.y) - 50, '嗝！', '#fff', 26); snd.slide(130, 62, .4, 'sawtooth', .13); },
-    gone: e => { bits(X(e.c), Y(e.r) + 36, 14, [BookArt.TOOLS[e.k].col, '#fff'], 150); shake = Math.min(6, shake + 2); if (pickU && pickU.c === e.c && pickU.r === e.r) { pickU = null; bar(); } sound('gone', 120, () => snd.slide(330, 80, .22, 'sawtooth', .07)); },
-    leak: e => { shake = 9; fx.push({ k: 'red', life: 1, sp: 1.6 }); bits(clamp(X(e.x), 20, 340), CY + 10, 16, COL[e.k]); pop(clamp(X(e.x), 40, 320), CY - 8, `柜台被弄脏 -${e.n}`, '#ff9d9d'); snd.seq([220, 165], .1, 'sawtooth', .08); },
+    burp: e => { fx.push({ k: 'ring', x: PX(e.y), y: LY(e.x), r: 90, c: '#8f9bff', life: 1, sp: 1.6 }); pop(PX(e.y), LY(e.x) - 50, '嗝！', '#fff', 26); snd.slide(130, 62, .4, 'sawtooth', .13); },
+    gone: e => { bits(PX(e.r + .5), LY(e.c) + 3, 14, [BookArt.TOOLS[e.k].col, '#fff'], 150); shake = Math.min(6, shake + 2); if (pickU && pickU.c === e.c && pickU.r === e.r) { pickU = null; bar(); } sound('gone', 120, () => snd.slide(330, 80, .22, 'sawtooth', .07)); },
+    leak: e => { shake = 9; fx.push({ k: 'red', life: 1, sp: 1.6 }); bits(BX - 8, LY(e.x), 16, COL[e.k]); pop(BX + 40, LY(e.x) - 8, `柜台被弄脏 -${e.n}`, '#ff9d9d'); snd.seq([220, 165], .1, 'sawtooth', .08); },
     flip: () => { flipT = 1; shake = 6; snd.slide(200, 900, .5, 'triangle', .14); snd.slide(120, 420, .5, 'sawtooth', .04); }, over: () => gameOver(),
   };
 
@@ -111,7 +115,7 @@
   }
 
   // ---------- 操作 ----------
-  const spot = e => { const x = (e.clientX - OX) / S, y = (e.clientY - OY) / S, c = Math.floor((x - BX) / CW), r = Math.floor((y - BY) / CW); return { x, y, c, r, ok: c >= 0 && c < COLS && r >= 0 && r < ROWS }; };
+  const spot = e => { const x = (e.clientX - OX) / S, y = (e.clientY - OY) / S, c = Math.floor((y - BY) / CW), r = Math.floor((BE - x) / CW); return { x, y, c, r, ok: c >= 0 && c < COLS && r >= 0 && r < ROWS }; };
   const WHY = { poor: '铜板不够了，打跑墨水怪就有', busy: '这里有别的文具了', max: '已经满级了' };
   const choose = k => { sel = sel === k ? null : k; pickU = null; msg = null; bar(); };
   function put(p, quietly) { const w = G.place(sel, p.c, p.r); if (w !== 'new' && w !== 'up' && !quietly) { tell(WHY[w] || ''); snd.seq([196], .08, 'square', .05); } return w; }
@@ -157,7 +161,7 @@
     G = BookCore.create(save); was = save ? Math.min(rec.best, save.was || 0) : rec.best; fx = []; decals = []; flying = []; pops = []; banner = null; msg = null; sel = null; pickU = null; drag = null; flipT = 0; shake = 0; go();
     if (!save) { dropRun(); rec.runs++; store.set(KEY, rec); say('铜板管够，随便摆！', 2.4); } if (G.state === 'pick') showPick();
   }
-  const rules = `<ul class="rules"><li>📖 墨水怪从大书里爬出来，往下冲向柜台</li><li>🖍️ 点文具再点格子就能摆，按住划过去能连着摆</li><li>⬆️ 点场上的文具能升级；拖到同种同级的上面就合并</li><li>⭐ 升到 ${SP} 级，每种文具都会学会一个新本事</li><li>🌪️ 打跑墨水怪攒「翻页」，攒满一点，全部掀回去</li><li>🃏 每 3 波选一个强化，每 10 波来一次墨水大王</li></ul>`;
+  const rules = `<ul class="rules"><li>📖 墨水怪从右边的大书里爬出来，往左冲向柜台</li><li>🖍️ 点文具再点格子就能摆，按住划过去能连着摆</li><li>⬆️ 点场上的文具能升级；拖到同种同级的上面就合并</li><li>⭐ 升到 ${SP} 级，每种文具都会学会一个新本事</li><li>🌪️ 打跑墨水怪攒「翻页」，攒满一点，全部掀回去</li><li>🃏 每 3 波选一个强化，每 10 波来一次墨水大王</li></ul>`;
   function showMenu() {
     state = 'menu'; hudOn(false); const s = loadRun();
     show(`<canvas id="cast" width="720" height="250" role="img" aria-label="守店的文具和捣乱的墨水怪"></canvas><h1>旧书店夜战</h1><p>打烊以后，旧书里的墨水怪全跑出来了！一桌子文具决定守住柜台。</p>${rec.best ? `<p class="rec">最远守住第 <b>${rec.best}</b> 波 · 一共打跑 <b>${rec.kills}</b> 个墨水怪</p>` : ''}
@@ -206,12 +210,12 @@
   }
   function heart(x, y, r, on) { ctx.beginPath(); ctx.moveTo(x, y + r * .9); ctx.bezierCurveTo(x - r * 1.6, y - r * .2, x - r * .8, y - r * 1.3, x, y - r * .45); ctx.bezierCurveTo(x + r * .8, y - r * 1.3, x + r * 1.6, y - r * .2, x, y + r * .9); ink(ctx, on ? '#ff4d5e' : '#5b1f86', 2.4); }
   function drawCounter(t) {
-    const m = G.maxHp(), per = Math.max(5, Math.ceil(m / 2)), gap = Math.min(34, 200 / per); for (let i = 0; i < m; i++) { const beat = G.hp <= 3 && i < G.hp ? 1 + Math.sin(t * 9) * .12 : 1; heart(28 + i % per * gap, CY + 33 + Math.floor(i / per) * 24, 8.5 * beat, i < G.hp); }
+    const m = G.maxHp(), rows = Math.ceil(m / 2), gap = Math.min(42, 236 / rows); for (let i = 0; i < m; i++) { const beat = G.hp <= 3 && i < G.hp ? 1 + Math.sin(t * 9) * .12 : 1; heart(i % 2 ? 50 : 22, 28 + Math.floor(i / 2) * gap, Math.min(8.5, gap * .3) * beat, i < G.hp); }
     const full = G.charge >= 100, k = G.charge / 100, { x, y, w, h } = BTN, b = full ? Math.sin(t * 7) * 2 : 0;
     ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.scale(1 + b * .012, 1 + b * .012); rr(ctx, -w / 2 + 3, -h / 2 + 4, w - 6, h - 8, 12); ink(ctx, full ? '#ffe14d' : '#4a2390', 3.4);
     if (!full) { ctx.save(); ctx.clip(); ctx.fillStyle = '#35b8c9'; ctx.fillRect(-w / 2, h / 2 - 4 - (h - 8) * k, w, h); ctx.restore(); rr(ctx, -w / 2 + 3, -h / 2 + 4, w - 6, h - 8, 12); ink(ctx, null, 3.4); }
-    ctx.beginPath(); ctx.moveTo(0, -10); ctx.quadraticCurveTo(-14, -21, -30, -15); ctx.lineTo(-30, 5); ctx.quadraticCurveTo(-14, 0, 0, 9); ctx.quadraticCurveTo(14, 0, 30, 5); ctx.lineTo(30, -15); ctx.quadraticCurveTo(14, -21, 0, -10); ctx.closePath(); ink(ctx, '#fffaea', 3); ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, 9); ink(ctx, null, 2.6);
-    ctx.font = `15px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = full ? INK : '#fff'; ctx.fillText(full ? '翻页！' : `翻页 ${Math.floor(G.charge)}%`, 0, 20); ctx.restore();
+    ctx.translate(0, -8); ctx.scale(.86, .86); ctx.beginPath(); ctx.moveTo(0, -10); ctx.quadraticCurveTo(-14, -21, -30, -15); ctx.lineTo(-30, 5); ctx.quadraticCurveTo(-14, 0, 0, 9); ctx.quadraticCurveTo(14, 0, 30, 5); ctx.lineTo(30, -15); ctx.quadraticCurveTo(14, -21, 0, -10); ctx.closePath(); ink(ctx, '#fffaea', 3); ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, 9); ink(ctx, null, 2.6);
+    ctx.font = `15px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = full ? INK : '#fff'; ctx.font = `18px ${FONT}`; ctx.fillText(full ? '翻页！' : `${Math.floor(G.charge)}%`, 0, 30); ctx.restore();
   }
   function drawFx(dt) {
     for (const f of fx) {
@@ -220,9 +224,9 @@
       else if (f.k === 'spark') { ctx.translate(f.x, f.y); ctx.rotate(f.a); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; for (let i = 0; i < 4; i++) { ctx.rotate(TAU / 4); ctx.beginPath(); ctx.moveTo(4 + q * 6, 0); ctx.lineTo(9 + q * 8, 0); ctx.stroke(); } }
       else if (f.k === 'ring') { ctx.globalAlpha = f.life; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (.3 + q * .7), 0, TAU); ctx.strokeStyle = f.c; ctx.lineWidth = 6 * f.life + 1; ctx.stroke(); }
       else if (f.k === 'boom') { const r = f.r * (.45 + Math.min(1, q * 2.2) * .55); ctx.globalAlpha = f.life * f.life; ctx.translate(f.x, f.y); for (const [m, c] of [[1, '#ff7a1a'], [.66, '#fff2a0']]) { ctx.beginPath(); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU + q * .4, d = r * m * (i % 2 ? .68 : 1); ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d); } ctx.closePath(); ink(ctx, c, m === 1 ? 3 : 0); } }
-      else if (f.k === 'beam') { const a = Math.min(1, f.life * 1.6); ctx.globalAlpha = a * .72; const top = 24, g = ctx.createLinearGradient(0, f.y, 0, top); g.addColorStop(0, '#fff6a0'); g.addColorStop(1, 'rgba(255,240,130,.35)'); ctx.fillStyle = g; const w1 = f.w ? CW * 1.45 : CW * .46; ctx.beginPath(); ctx.moveTo(f.x - 9, f.y); ctx.lineTo(Math.max(6, f.x - w1), f.w ? Math.max(top, f.y - 90) : top); ctx.lineTo(Math.max(6, f.x - w1), top); ctx.lineTo(Math.min(BW - 6, f.x + w1), top); ctx.lineTo(Math.min(BW - 6, f.x + w1), f.w ? Math.max(top, f.y - 90) : top); ctx.lineTo(f.x + 9, f.y); ctx.fill(); ctx.globalAlpha = a * .8; ctx.fillStyle = '#fff'; ctx.fillRect(f.x - 6 * f.life, top, 12 * f.life, f.y - top); }
-      else if (f.k === 'whip') { ctx.globalAlpha = f.life; ctx.strokeStyle = '#ff4d5e'; ctx.lineWidth = 5; ctx.lineCap = 'round'; for (let i = -1; i < 2; i++) { ctx.beginPath(); ctx.moveTo(f.x + i * 16, f.y - q * 40); ctx.lineTo(f.x + i * 24, f.y - 20 - q * 60); ctx.stroke(); } }
-      else if (f.k === 'red') { ctx.globalAlpha = f.life * .3; ctx.fillStyle = '#ff2a4a'; ctx.fillRect(0, 34, BW, BH - 36); }
+      else if (f.k === 'beam') { turn(ctx); const a = Math.min(1, f.life * 1.6); ctx.globalAlpha = a * (f.w ? .42 : .6); const top = 24, g = ctx.createLinearGradient(0, f.y, 0, top); g.addColorStop(0, '#fff6a0'); g.addColorStop(1, 'rgba(255,240,130,.35)'); ctx.fillStyle = g; const w1 = f.w ? CW * 1.45 : CW * .46; ctx.beginPath(); ctx.moveTo(f.x - 9, f.y); ctx.lineTo(Math.max(6, f.x - w1), f.w ? Math.max(top, f.y - 90) : top); ctx.lineTo(Math.max(6, f.x - w1), top); ctx.lineTo(Math.min(BH - 6, f.x + w1), top); ctx.lineTo(Math.min(BH - 6, f.x + w1), f.w ? Math.max(top, f.y - 90) : top); ctx.lineTo(f.x + 9, f.y); ctx.fill(); ctx.globalAlpha = a * .8; ctx.fillStyle = '#fff'; ctx.fillRect(f.x - 6 * f.life, top, 12 * f.life, f.y - top); }
+      else if (f.k === 'whip') { turn(ctx); ctx.globalAlpha = f.life; ctx.strokeStyle = '#ff4d5e'; ctx.lineWidth = 5; ctx.lineCap = 'round'; for (let i = -1; i < 2; i++) { ctx.beginPath(); ctx.moveTo(f.x + i * 16, f.y - q * 40); ctx.lineTo(f.x + i * 24, f.y - 20 - q * 60); ctx.stroke(); } }
+      else if (f.k === 'red') { ctx.globalAlpha = f.life * .3; ctx.fillStyle = '#ff2a4a'; ctx.fillRect(0, 0, BW, BH); }
       ctx.restore();
     }
     fx = fx.filter(f => f.life > 0);
@@ -231,43 +235,43 @@
     for (const d of decals) { d.life -= dt * .09; if (d.life <= 0) continue; ctx.globalAlpha = Math.min(.42, d.life); ctx.fillStyle = d.c; ctx.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * TAU, r = d.r * (.8 + .32 * Math.sin(i * 2.6 + d.a)); ctx.lineTo(d.x + Math.cos(a) * r, d.y + Math.sin(a) * r * .55); } ctx.fill(); } decals = decals.filter(d => d.life > 0); ctx.globalAlpha = 1;
     for (const f of fx) if (f.k === 'splat') { ctx.globalAlpha = Math.min(.75, f.life * 1.5); const r = f.r * Math.min(1, (1 - f.life) * 9 + .3); ctx.fillStyle = '#b9f5e0'; ctx.strokeStyle = '#5cc9b0'; ctx.lineWidth = 2.4; ctx.beginPath(); for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU, q = r * (.82 + .16 * Math.sin(i * 2.1 + f.a)); ctx.lineTo(f.x + Math.cos(a) * q, f.y + Math.sin(a) * q * .6); } ctx.closePath(); ctx.fill(); ctx.stroke(); } ctx.globalAlpha = 1;
   }
-  function drawFlip() { // 一张大书页从下往上翻过去
-    const q = 1 - flipT, y = CY + 20 - q * (CY + 60), h = 150 * Math.sin(Math.PI * clamp(q, .08, .95)) + 30; ctx.save(); rr(ctx, 1, 0, BW - 2, CY + 4, 18); ctx.clip();
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.quadraticCurveTo(BW / 2, y - 46, BW, y); ctx.lineTo(BW, y + h); ctx.quadraticCurveTo(BW / 2, y + h - 30, 0, y + h); ctx.closePath(); ctx.globalAlpha = .95; ink(ctx, '#fffaea', 5); ctx.clip(); ctx.strokeStyle = '#d8cfae'; ctx.lineWidth = 3; for (let i = 1; i < 8; i++) { ctx.beginPath(); ctx.moveTo(18, y + i * 22); ctx.quadraticCurveTo(BW / 2, y + i * 22 - 40, BW - 18, y + i * 22); ctx.stroke(); } ctx.restore();
+  function drawFlip() { // 一张大书页从柜台往大书翻过去
+    const edge = BW - BX, q = 1 - flipT, y = edge + 20 - q * (edge + 60), h = 150 * Math.sin(Math.PI * clamp(q, .08, .95)) + 30; ctx.save(); turn(ctx); rr(ctx, 1, 0, BH - 2, edge + 4, 18); ctx.clip();
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.quadraticCurveTo(BH / 2, y - 46, BH, y); ctx.lineTo(BH, y + h); ctx.quadraticCurveTo(BH / 2, y + h - 30, 0, y + h); ctx.closePath(); ctx.globalAlpha = .95; ink(ctx, '#fffaea', 5); ctx.clip(); ctx.strokeStyle = '#d8cfae'; ctx.lineWidth = 3; for (let i = 1; i < 8; i++) { ctx.beginPath(); ctx.moveTo(18, y + i * 22); ctx.quadraticCurveTo(BH / 2, y + i * 22 - 40, BH - 18, y + i * 22); ctx.stroke(); } ctx.restore();
   }
   function draw(dt) {
     const t = T, sx = calm ? 0 : (Math.random() - .5) * shake, sy = calm ? 0 : (Math.random() - .5) * shake;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(back, 0, 0); if (state === 'menu' || !G) return;
     ctx.setTransform(DPR * S, 0, 0, DPR * S, (OX + sx) * DPR, (OY + sy) * DPR); drawFloor(dt);
     // 选中卡片时标出能摆的格子
-    if (sel && state === 'play') for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const w = G.canPlace(sel, c, r); if (w === 'new' || w === 'up') { rr(ctx, BX + c * CW + 4, Y(r) + 4, CW - 8, CW - 8, 9); ctx.strokeStyle = w === 'up' ? '#ff8a1f' : '#35b86a'; ctx.globalAlpha = .55 + Math.sin(t * 5) * .15; ctx.lineWidth = 2.6; ctx.setLineDash(w === 'up' ? [] : [6, 6]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } }
-    if (pickU && G.at(pickU.c, pickU.r)) { rr(ctx, BX + pickU.c * CW + 2, Y(pickU.r) + 2, CW - 4, CW - 4, 10); ctx.strokeStyle = '#ff4d8d'; ctx.lineWidth = 4; ctx.stroke(); }
-    const dragU = drag && drag.moved && drag.u; if (dragU) for (let i = 0; i < G.grid.length; i++) { const u = G.grid[i]; if (u && u !== dragU && u.k === dragU.k && u.lv === dragU.lv && u.lv < MAX_LV) { rr(ctx, BX + i % COLS * CW + 3, Y(Math.floor(i / COLS)) + 3, CW - 6, CW - 6, 10); ctx.strokeStyle = '#ffb52e'; ctx.lineWidth = 4; ctx.stroke(); } }
-    // 按行从上往下画，下面的盖住上面的
-    const list = []; G.grid.forEach((u, i) => { if (u) { u.max = G.stat(u.k, u.lv).hp; list.push([Math.floor(i / COLS) + .5, () => { ctx.save(); if (u === dragU) ctx.globalAlpha = .35; drawTool(u, X(i % COLS), Y(Math.floor(i / COLS)) + 33, t); ctx.restore(); }]); } });
-    for (const f of G.foes) list.push([f.y + (FOES[f.k].fly ? 9 : .02), () => {
-      const up = clamp((f.y + .7) / .7, .25, 1), z = SIZE[f.k] * up, x = X(f.x + f.jx), y = Y(f.y) + 20 + (f.eat ? Math.abs(Math.sin(t * 14 + f.ph)) * -4 : 0); ctx.save(); ctx.translate(x, y);
+    if (sel && state === 'play') for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const w = G.canPlace(sel, c, r); if (w === 'new' || w === 'up') { rr(ctx, PX(r + 1) + 4, BY + c * CW + 4, CW - 8, CW - 8, 9); ctx.strokeStyle = w === 'up' ? '#ff8a1f' : '#35b86a'; ctx.globalAlpha = .55 + Math.sin(t * 5) * .15; ctx.lineWidth = 2.6; ctx.setLineDash(w === 'up' ? [] : [6, 6]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } }
+    if (pickU && G.at(pickU.c, pickU.r)) { rr(ctx, PX(pickU.r + 1) + 2, BY + pickU.c * CW + 2, CW - 4, CW - 4, 10); ctx.strokeStyle = '#ff4d8d'; ctx.lineWidth = 4; ctx.stroke(); }
+    const dragU = drag && drag.moved && drag.u; if (dragU) for (let i = 0; i < G.grid.length; i++) { const u = G.grid[i]; if (u && u !== dragU && u.k === dragU.k && u.lv === dragU.lv && u.lv < MAX_LV) { rr(ctx, PX(Math.floor(i / COLS) + 1) + 3, BY + i % COLS * CW + 3, CW - 6, CW - 6, 10); ctx.strokeStyle = '#ffb52e'; ctx.lineWidth = 4; ctx.stroke(); } }
+    // 按排从上往下画，下面的盖住上面的
+    const list = []; G.grid.forEach((u, i) => { if (u) { u.max = G.stat(u.k, u.lv).hp; list.push([i % COLS, () => { ctx.save(); if (u === dragU) ctx.globalAlpha = .35; drawTool(u, PX(Math.floor(i / COLS) + .5), LY(i % COLS), t); ctx.restore(); }]); } });
+    for (const f of G.foes) list.push([f.x + .3 + f.jx * .5 + (FOES[f.k].fly ? .4 : 0), () => {
+      const up = clamp((f.y + .7) / .7, .25, 1), z = SIZE[f.k] * up, x = PX(f.y), y = LY(f.x + f.jx) + (FOES[f.k].fly ? 12 : 26) + (f.eat ? Math.abs(Math.sin(t * 14 + f.ph)) * -4 : 0); ctx.save(); ctx.translate(x, y);
       if (f.slow > 0) { ctx.beginPath(); ctx.ellipse(0, 1, 26 * z + 6, 9, 0, 0, TAU); ink(ctx, '#b9f5e0', 2); }
-      ctx.save(); drawFoe(f.k, (f.slow > 0 ? .55 : 1) * t + f.ph, { g: 1, act: prog(f.k, f.act), hurt: f.hurt, hp: f.hp / f.max, one: f.k === 'comma' ? f.var : null }, z); ctx.restore();
+      ctx.save(); if (f.k === 'plane') ctx.scale(-1, 1); drawFoe(f.k, (f.slow > 0 ? .55 : 1) * t + f.ph, { g: 1, act: prog(f.k, f.act), hurt: f.hurt, hp: f.hp / f.max, one: f.k === 'comma' ? f.var : null }, z); ctx.restore();
       if (f.hp < f.max * .98 && f.k !== 'king' && f.max > 60) { const w = 30; rr(ctx, -w / 2, 5, w, 4, 2); ctx.fillStyle = 'rgba(42,27,61,.5)'; ctx.fill(); rr(ctx, -w / 2, 5, Math.max(2, w * f.hp / f.max), 4, 2); ctx.fillStyle = '#ff5fb0'; ctx.fill(); } ctx.restore();
     }]);
     list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
-    for (const s of G.shots) { ctx.save(); ctx.translate(X(s.x), Y(s.y) - (s.k === 'glue' ? Math.sin(Math.min(1, s.p) * Math.PI) * 34 : 0)); if (s.k === 'nail') { ctx.rotate(t * 16); ctx.beginPath(); ctx.moveTo(-6, 5); ctx.lineTo(-6, -4); ctx.lineTo(6, -4); ctx.lineTo(6, 5); ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = s.left > 1 ? '#ffe14d' : '#fff'; ctx.lineWidth = 3; ctx.stroke(); } else { ctx.beginPath(); ctx.arc(0, 0, 9, 0, TAU); ink(ctx, '#d6ffef', 3); } ctx.restore(); }
+    for (const s of G.shots) { ctx.save(); ctx.translate(PX(s.y), LY(s.x) + 6 - (s.k === 'glue' ? Math.sin(Math.min(1, s.p) * Math.PI) * 34 : 0)); if (s.k === 'nail') { ctx.rotate(t * 16); ctx.beginPath(); ctx.moveTo(-6, 5); ctx.lineTo(-6, -4); ctx.lineTo(6, -4); ctx.lineTo(6, 5); ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = s.left > 1 ? '#ffe14d' : '#fff'; ctx.lineWidth = 3; ctx.stroke(); } else { ctx.beginPath(); ctx.arc(0, 0, 9, 0, TAU); ink(ctx, '#d6ffef', 3); } ctx.restore(); }
     for (const f of flying) { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 620 * dt; f.a += f.va * dt; ctx.save(); ctx.globalAlpha = clamp(f.life * 2, 0, 1); ctx.translate(f.x, f.y - 20); ctx.rotate(f.a); if (f.k === 'bookfall') { rr(ctx, -17, -12, 34, 24, 3); ink(ctx, '#e23b4e', 3); ctx.fillStyle = '#ffd23e'; ctx.fillRect(-8, -7, 17, 9); } else { ctx.translate(0, 20); drawFoe(f.k, t, { g: 1, act: 0, hurt: .9, hp: .3, one: f.k === 'comma' ? f.var : null }, SIZE[f.k]); } ctx.restore(); } flying = flying.filter(f => f.life > 0);
     drawFx(dt); if (flipT > 0) { flipT -= dt * 1.7; if (flipT > 0) drawFlip(); } drawCounter(t);
-    const king = G.foes.find(f => f.k === 'king'); if (king) { rr(ctx, 10, CY + 1, 340, 17, 8); ink(ctx, '#2a1b3d', 3); rr(ctx, 12, CY + 3, Math.max(6, 336 * king.hp / king.max), 13, 6); ctx.fillStyle = '#ff5fb0'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('墨水大王', 180, CY + 10); }
+    const king = G.foes.find(f => f.k === 'king'); if (king) { rr(ctx, 178, 0, 340, 17, 8); ink(ctx, '#2a1b3d', 3); rr(ctx, 180, 2, Math.max(6, 336 * king.hp / king.max), 13, 6); ctx.fillStyle = '#ff5fb0'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('墨水大王', 348, 9); }
     if (drag && drag.moved && hover) { ctx.globalAlpha = .85; drawTool(dragU || { k: drag.card, lv: 1, id: 0, act: 0, hurt: 0, hp: 1, max: 1 }, hover.x, hover.y - 14, t, true); ctx.globalAlpha = 1; }
-    else if (sel && hover && hover.ok && !drag && state === 'play' && G.canPlace(sel, hover.c, hover.r) === 'new') { ctx.globalAlpha = .45; drawTool({ k: sel, lv: 1, id: 0, act: 0, hurt: 0, hp: 1, max: 1 }, X(hover.c), Y(hover.r) + 33, t, true); ctx.globalAlpha = 1; }
+    else if (sel && hover && hover.ok && !drag && state === 'play' && G.canPlace(sel, hover.c, hover.r) === 'new') { ctx.globalAlpha = .45; drawTool({ k: sel, lv: 1, id: 0, act: 0, hurt: 0, hp: 1, max: 1 }, PX(hover.r + .5), LY(hover.c), t, true); ctx.globalAlpha = 1; }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.strokeStyle = INK;
     for (const p of pops) { p.y -= 34 * dt; p.life -= dt * 1.15; ctx.globalAlpha = clamp(p.life * 2, 0, 1); ctx.font = `${p.z}px ${FONT}`; ctx.lineWidth = 4.5; const x = clamp(p.x, 44, BW - 44); ctx.strokeText(p.text, x, p.y); ctx.fillStyle = p.col; ctx.fillText(p.text, x, p.y); } pops = pops.filter(p => p.life > 0);
-    if (banner) { banner.life -= dt; const q = banner.t - banner.life, z = q < .2 ? .5 + q * 2.8 : 1.06; ctx.save(); ctx.globalAlpha = clamp(banner.life * 3, 0, 1); ctx.translate(BW / 2, 250); ctx.scale(z, z); ctx.rotate(-.03); ctx.font = `32px ${FONT}`; ctx.lineWidth = 8; ctx.strokeText(banner.text, 0, 0, BW - 30); ctx.fillStyle = '#ffe14d'; ctx.fillText(banner.text, 0, 0, BW - 30); ctx.restore(); if (banner.life <= 0) banner = null; }
+    if (banner) { banner.life -= dt; const q = banner.t - banner.life, z = q < .2 ? .5 + q * 2.8 : 1.06; ctx.save(); ctx.globalAlpha = clamp(banner.life * 3, 0, 1); ctx.translate(BX + ROWS * CW / 2, 150); ctx.scale(z, z); ctx.rotate(-.03); ctx.font = `32px ${FONT}`; ctx.lineWidth = 8; ctx.strokeText(banner.text, 0, 0, 500); ctx.fillStyle = '#ffe14d'; ctx.fillText(banner.text, 0, 0, 500); ctx.restore(); if (banner.life <= 0) banner = null; }
     ctx.globalAlpha = 1;
   }
 
   // ---------- 主循环 ----------
   let last = performance.now();
   function loop(now) {
-    const raw = (now - last) / 1000, dt = clamp(raw, 0, .05); last = now;
+    const raw = (now - last) / 1000, dt = clamp(raw, 0, .05); last = now; if (W !== innerWidth || H !== innerHeight) resize();
     if (state === 'play' || state === 'over') {
       T += dt; shake = Math.max(0, shake - dt * 22); if (msg && (msg.t -= dt) <= 0) { msg = null; bar(); }
       if (state === 'play') { let left = dt * speed; while (left > 1e-6 && state === 'play') { const s = Math.min(left, .025); G.step(s); left -= s; for (const e of G.ev.splice(0)) ON[e.t] && ON[e.t](e); } for (const e of G.ev.splice(0)) ON[e.t] && ON[e.t](e); hud(); }
