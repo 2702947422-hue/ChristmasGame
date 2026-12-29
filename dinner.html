@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#8f1f1c">
+<meta name="format-detection" content="telephone=no">
+<title>年夜饭保卫战</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c3312b'/%3E%3Cpath d='M8 30h48q-2 24-24 24T8 30z' fill='%232b2a33'/%3E%3Cpath d='M14 30q4-14 18-14t18 14z' fill='%23fff6e2'/%3E%3Cpath d='M20 27q4-6 8-1 4-7 8-1 4-6 8 2' stroke='%23d8a95a' stroke-width='3' fill='none'/%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/coins.css">
+<link rel="stylesheet" href="games/dinner.css">
+</head>
+<body>
+<div id="kitchen" class="hidden">
+  <header>
+    <div id="where"></div>
+    <div id="faceN" role="img"></div>
+    <div class="ctl"><button id="pauseBtn" title="暂停 (P)" aria-label="暂停">⏸</button><button id="musBtn" title="背景音乐 (M)" aria-label="背景音乐">🎵</button><button id="mute" title="音效" aria-label="音效">🔊</button></div>
+  </header>
+  <section id="orders" aria-label="菜单"></section>
+  <section id="room"><div id="deco" aria-hidden="true"></div><div id="desk" aria-hidden="true"></div><div id="talk" class="hidden" role="dialog" aria-live="polite"></div><div id="note" role="status"></div></section>
+  <section id="stoves" aria-label="灶台"></section>
+</div>
+<div id="panel" class="overlay"></div>
+
+<script src="shared/music.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/coins.js"></script>
+<script src="shared/faces.js"></script>
+<script src="games/dinner-data.js"></script>
+<script src="games/dinner.js"></script>
+</body>
+</html>

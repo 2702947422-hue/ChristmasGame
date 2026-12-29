@@ -1,0 +1,31 @@
+/* 本喵没有推：整屏是房间，上面一条是主人的动静，下面是手柄 */
+:root { --ink: #45281d; --cream: #fff3dc; --org: #f0963a; }
+html, body { background: #28414d; }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud button, #pad { pointer-events: auto; }
+header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 10px) 0 calc(env(safe-area-inset-left, 0px) + 12px); }
+#where { font-size: 18px; line-height: 1.2; text-shadow: 0 2px 0 rgba(0,0,0,.35); } #where small { display: block; font-size: 13px; }
+#clock { min-width: 62px; padding: 3px 12px; border-radius: 9px; background: var(--ink); color: #ffd98a; font-size: 24px; text-align: center; font-variant-numeric: tabular-nums; } #clock.low { background: #c3312b; color: #fff; }
+.ctl { justify-self: end; gap: 6px; } .ctl button { width: 36px; height: 36px; background: rgba(40,25,20,.55); }
+#card { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: min(100% - 20px, 460px); margin: 8px auto 0; padding: 6px 12px 6px 6px; border-radius: 14px; background: var(--cream); color: var(--ink); box-shadow: 0 4px 0 rgba(69,40,29,.45); transition: background .15s; }
+#who { width: 64px; height: 64px; border-radius: 10px; background: #8fb3b5; overflow: hidden; } #who svg { display: block; width: 100%; height: 100%; } #card.warn { background: #ffd15c; } #card.warn #who { animation: jig .12s infinite; } #card.look { background: #ff7d5e; } @keyframes jig { 50% { transform: translateX(2px) rotate(2deg); } }
+#say { font-size: 18px; line-height: 1.25; } #goal { font-size: 14px; line-height: 1.35; opacity: .85; } #goal b { font-weight: 400; } #goal .ok { color: #1d7a45; }
+#paws { display: flex; gap: 3px; } #paws svg { width: 22px; height: 22px; } #paws .no { opacity: .22; }
+#done { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); padding: 9px 22px; border: 0; border-radius: 999px; background: #2f7d4f; color: #fff; font-size: 17px; box-shadow: 0 4px 0 #1d5134; cursor: pointer; }
+#keys { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 14px); right: calc(env(safe-area-inset-right, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); display: flex; align-items: flex-end; gap: 12px; }
+#pad { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 164px; height: 84px; margin-right: auto; border-radius: 26px; background: rgba(69,40,29,.6); overflow: hidden; touch-action: none; } #pad i { display: grid; place-items: center; font-style: normal; font-size: 28px; font-family: "Segoe UI Symbol", system-ui, sans-serif; } #pad i.on { background: rgba(255,243,220,.35); }
+#paw, #jump { width: 84px; height: 84px; border: 0; border-radius: 50%; color: #fff; font-size: 28px; touch-action: none; cursor: pointer; } #paw { background: #d9572f; box-shadow: 0 5px 0 #94351a; } #jump { background: #2f7d8f; box-shadow: 0 5px 0 #1c5361; margin-bottom: 26px; } #paw.on, #jump.on { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+
+/* 面板 */
+.overlay { background: rgba(33,52,62,.9); } .overlay h1 { text-shadow: 0 4px 0 #a8501c; color: #ffb45a; } .overlay h2 { color: #ffc77a; } .btn { background: #d9572f; box-shadow: 0 4px 0 #94351a; } #panel canvas { width: min(82vw, 330px); height: auto; margin-bottom: -8px; }
+.lvs { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; width: min(100%, 600px); } .lv { display: grid; gap: 2px; justify-items: center; padding: 12px 6px 10px; min-height: 92px; border: 0; border-radius: 14px; background: var(--cream); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 4px 0 #b98a5a; } .lv b { font-weight: 400; font-size: 22px; line-height: 1.1; } .lv span { font-size: 16px; } .lv:disabled { opacity: .45; cursor: default; }
+.st { display: inline-flex; gap: 3px; } .st svg { width: 18px; height: 18px; }
+.bill { width: min(100%, 400px); padding: 14px 18px; border-radius: 6px; background: var(--cream); color: var(--ink); text-align: left; font-size: 16px; line-height: 1.6; list-style: none; transform: rotate(-.7deg); } .bill li { display: flex; align-items: center; gap: 10px; } .bill li svg { flex: none; width: 24px; height: 24px; } .bill .no { opacity: .5; } .bill .list { display: block; margin-top: 8px; padding-top: 8px; border-top: 2px dashed #d8bf97; font-size: 15px; }
+@media (min-width: 700px) { #card { margin-top: 0; } #done { bottom: 24px; } }
+@media (hover: hover) and (pointer: fine) { #keys { display: none; } #done { bottom: 24px; } }
+@media (max-height: 480px) {
+  header { grid-template-columns: auto 1fr auto; } #where small { display: none; } #where { font-size: 16px; } #clock { justify-self: end; font-size: 19px; }
+  #card { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%; transform: translateX(-50%); width: min(48vw, 380px); margin: 0; grid-template-columns: 44px minmax(0, 1fr) auto; padding: 4px 8px 4px 4px; gap: 8px; } #who { width: 44px; height: 44px; } #say { font-size: 14px; } #goal { font-size: 12px; } #paws svg { width: 16px; height: 16px; }
+  #pad { width: 144px; height: 68px; } #paw, #jump { width: 66px; height: 66px; margin: 0; font-size: 24px; } #keys { bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); } #pad { height: 62px !important; } #panel canvas { width: 190px; } #done { bottom: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { #card.warn #who { animation: none; } }

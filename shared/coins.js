@@ -16,6 +16,13 @@
     go: r => r.win ? [12, 25, 40][r.level] * { 9: 1, 13: 1.4, 19: 2 }[r.size] * (1 - r.give * .06) : r.done ? 5 : 0, // 棋盘越大越多，让子越多越少，认输不给
     park: r => r.gain * 8 || 1, // 按新拿到的星星给，重玩只给 1 个
     moto: r => r.out ? 3 : [36, 28, 20, 13, 10, 8, 6, 5][r.rank - 1] * (1 + r.level * .3) + Math.min(12, r.kos * 2), // 名次加上打翻的人，没到终点只给 3 个
+    mahjong: r => Math.min(60, r.rounds * 3) + (r.win ? 20 : 0), // 过一局 3 个，打通六圈再加 20
+    dinner: r => r.endless ? Math.min(60, r.served * 1.5) : r.gain * 8 || 1, // 流水席按上了几道菜
+    cat: r => r.gain * 8 || 1,
+    watch: r => (r.win ? [15, 20, 25, 30, 35][r.night] : 3) + Math.min(10, r.found), // 越往后的夜班越值钱
+    lion: r => [3, 8, 14, 20][r.grade] * (1 + r.level * .25), // 没跳完 3 个
+    duo: r => r.solo ? r.win ? 10 : 4 : 6,
+    salt: r => r.win ? [14, 24, 36][r.level] : r.min >= 5 ? 4 : 0, // 输了也打满 5 分钟的给 4 个
     wonder: r => r.first ? 10 : 0,
   };
 
@@ -50,12 +57,28 @@
     { id: 'moto-n', game: 'moto', t: '跑完 2 场', stat: 'done', goal: 2, pay: 30 },
     { id: 'moto-ko', game: 'moto', t: '打翻 5 个对手', stat: 'kos', goal: 5, pay: 35 },
     { id: 'moto-3', game: 'moto', t: '跑进前三名', stat: 'top3', goal: 1, pay: 35 },
+    { id: 'mahjong-n', game: 'mahjong', t: '一盘里过 4 局', stat: 'rounds', goal: 4, max: true, pay: 35 },
+    { id: 'mahjong-hu', game: 'mahjong', t: '胡 1 次牌', stat: 'hu', goal: 1, pay: 30 },
+    { id: 'dinner-n', game: 'dinner', t: '上 20 道菜', stat: 'served', goal: 20, pay: 30 },
+    { id: 'dinner-p', game: 'dinner', t: '做出 8 道火候正好的菜', stat: 'perfect', goal: 8, pay: 35 },
+    { id: 'cat-n', game: 'cat', t: '推下去 25 样东西', stat: 'broke', goal: 25, pay: 30 },
+    { id: 'cat-3', game: 'cat', t: '拿一次三颗星', stat: 'three', goal: 1, pay: 35 },
+    { id: 'watch-n', game: 'watch', t: '上报 8 处不对劲', stat: 'found', goal: 8, pay: 30 },
+    { id: 'watch-w', game: 'watch', t: '熬到一次天亮', stat: 'win', goal: 1, pay: 35 },
+    { id: 'lion-n', game: 'lion', t: '跳完 2 首', stat: 'win', goal: 2, pay: 30 },
+    { id: 'lion-c', game: 'lion', t: '一首里连续踩准 40 下', stat: 'combo', goal: 40, max: true, pay: 35 },
+    { id: 'duo-n', game: 'duo', t: '比完 1 场', stat: 'done', goal: 1, pay: 30 },
+    { id: 'salt-w', game: 'salt', t: '打赢 1 局', stat: 'win', goal: 1, pay: 35 },
+    { id: 'salt-k', game: 'salt', t: '打掉 40 个敌人', stat: 'kills', goal: 40, pay: 30 },
+    { id: 'salt-g', game: 'salt', t: '占下 5 次盐井或瞭望塔', stat: 'grabs', goal: 5, pay: 30 },
     { id: 'wonder', game: 'wonder', t: '在场景里待满 1 分钟', stat: 'visit', goal: 1, pay: 20 },
   ];
   const GAMES = {
     catch: { n: '圣诞接礼物', url: 'catch.html' }, merge: { n: '圣诞大合成', url: 'merge.html' }, tree: { n: '点亮圣诞树', url: 'tree.html' },
     ski: { n: '雪橇滑雪', url: 'ski.html' }, kart: { n: '抽象赛车', url: 'kart.html' }, snow: { n: '雪球大作战', url: 'snow.html' },
-    gomoku: { n: '课间五子棋', url: 'gomoku.html' }, go: { n: '池边围棋', url: 'go.html' }, park: { n: '小镇停车场', url: 'park.html' }, moto: { n: '暴力摩托', url: 'moto.html' }, wonder: { n: '指尖星河', url: 'wonderland.html' },
+    gomoku: { n: '课间五子棋', url: 'gomoku.html' }, go: { n: '池边围棋', url: 'go.html' }, park: { n: '小镇停车场', url: 'park.html' }, moto: { n: '暴力摩托', url: 'moto.html' },
+    mahjong: { n: '街坊麻将', url: 'mahjong.html' }, dinner: { n: '年夜饭保卫战', url: 'dinner.html' }, cat: { n: '本喵没有推', url: 'cat.html' }, watch: { n: '夜班监控室', url: 'watch.html' },
+    lion: { n: '舞狮鼓点', url: 'lion.html' }, duo: { n: '一屏两人', url: 'duo.html' }, salt: { n: '盐原烽火', url: 'salt.html' }, wonder: { n: '指尖星河', url: 'wonderland.html' },
   };
   const ALL_PAY = 50;                              // 三个任务全做完再给一份
   const SIGN = [10, 15, 20, 25, 30, 35, 60];       // 连续签到第 1 到 7 天，之后从头再来

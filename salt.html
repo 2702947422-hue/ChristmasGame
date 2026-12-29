@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2b2836">
+<meta name="format-detection" content="telephone=no">
+<title>盐原烽火</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c9677f'/%3E%3Cpath d='M0 40l18-8 20 7 26-9v20a14 14 0 0 1-14 14H14A14 14 0 0 1 0 50z' fill='%23f4f0e6'/%3E%3Cpath d='M22 48l-6-20 7-9 8 8 2 21z' fill='%2327b7bd' stroke='%232b2836' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M33 48l3-34 8-6 7 9-4 31z' fill='%239af2ea' stroke='%232b2836' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/coins.css">
+<link rel="stylesheet" href="games/salt.css">
+</head>
+<body>
+<canvas id="c" aria-label="盐原烽火战场"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="top">
+    <div id="bank"><span id="money" title="晶盐"></span><span id="pop" title="兵力"></span><span id="clock"></span></div>
+    <div class="ctl"><button id="speedBtn" title="快慢 (=)" aria-label="游戏快慢">1×</button><button id="pauseBtn" title="暂停 (P)" aria-label="暂停">⏸</button><button id="musBtn" title="背景音乐 (M)" aria-label="背景音乐">🎵</button><button id="mute" title="音效" aria-label="音效">🔊</button></div>
+  </div>
+  <button id="goal"></button>
+  <button id="up" class="hidden"></button>
+  <div id="news" role="status"></div>
+  <div id="dock">
+    <div id="mapbox"><canvas id="mini" aria-label="小地图"></canvas></div>
+    <div id="work">
+      <div id="sel"></div>
+      <div id="tabs" role="tablist"></div>
+      <div id="shelf"></div>
+    </div>
+  </div>
+  <div id="ok" class="hidden"><button id="okNo">算了</button><button id="okYes">放这里</button></div>
+</div>
+<div id="panel" class="overlay"></div>
+
+<script src="shared/music.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/coins.js"></script>
+<script src="games/salt-core.js"></script>
+<script src="games/salt-art.js"></script>
+<script src="games/salt.js"></script>
+</body>
+</html>

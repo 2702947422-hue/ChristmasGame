@@ -1,0 +1,80 @@
+/* 街坊麻将：绿绒桌面、木头桌沿、象牙白的牌。蓝色是底分，红色是番数。 */
+:root { --felt: #14594c; --deep: #0c3a32; --wood: #7a4526; --wood2: #a5653a; --ivory: #fffaf0; --blue: #2f7fd0; --red: #dc3a2f; --gold: #ffcf4a; }
+html, body { background: var(--deep); }
+#table { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 8px; max-width: 920px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 10px) calc(env(safe-area-inset-bottom, 0px) + 12px) calc(env(safe-area-inset-left, 0px) + 10px); }
+body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(90% 60% at 50% 55%, #1d7261, var(--felt) 45%, var(--deep)); }
+header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#where { font-size: 19px; line-height: 1.25; } #where small { display: block; font-size: 14px; opacity: .85; }
+.ctl button { background: rgba(0,0,0,.28); }
+
+/* 桌边的街坊：坐在木头长凳上 */
+#crew { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 7px; border-radius: 14px; background: linear-gradient(var(--wood2), var(--wood)); box-shadow: inset 0 -5px 0 rgba(0,0,0,.22), 0 5px 14px rgba(0,0,0,.25); }
+.seat { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 84px; padding: 2px 2px 5px; border: 0; border-radius: 10px; background: rgba(0,0,0,.2); color: #fff; font: inherit; font-size: 13px; line-height: 1.2; cursor: pointer; }
+.seat .face { width: min(100%, 64px); aspect-ratio: 1; margin-bottom: -4px; }
+.seat b { position: relative; padding: 1px 6px; border-radius: 6px; background: rgba(48,22,10,.82); font-weight: 400; white-space: nowrap; } .seat i { position: absolute; top: 3px; right: 3px; padding: 1px 6px; border-radius: 9px; font-style: normal; font-size: 12px; background: var(--red); }
+.seat.none { border: 2px dashed rgba(255,255,255,.22); background: none; opacity: .7; cursor: default; }
+.seat.hop { animation: hop .28s; } @keyframes hop { 40% { transform: translateY(-9px) rotate(-3deg) scale(1.06); } }
+
+#goal { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; font-size: 15px; }
+#goal b { font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; } #goal .to { text-align: right; } #goal .to b { color: var(--gold); }
+#goal .bar { height: 12px; border-radius: 9px; background: rgba(0,0,0,.35); overflow: hidden; } #goal .bar i { display: block; height: 100%; border-radius: 9px; background: var(--gold); transition: width .5s; }
+#goal .boss { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 2px 12px 2px 4px; border-radius: 12px; background: rgba(220,58,47,.28); } #goal .boss .face { width: 34px; height: 34px; }
+
+/* 中间：这一手是什么牌型、底分乘番数 */
+#mid { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+#mid .kind { font-size: clamp(26px, 7vw, 40px); line-height: 1.15; } #mid .kind small { font-size: 15px; opacity: .85; margin-left: 8px; }
+#mid .styles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 26px; } #mid .styles span { padding: 2px 12px; border-radius: 6px; background: var(--gold); color: #40280a; font-size: 15px; }
+.sum { display: flex; align-items: center; gap: 10px; font-size: 30px; } .sum span { min-width: 96px; padding: 5px 14px; border-radius: 10px; font-size: 34px; line-height: 1.2; font-variant-numeric: tabular-nums; background: var(--blue); } .sum span + i + span { background: var(--red); } .sum i { font-style: normal; opacity: .9; }
+.sum .hit { animation: hit .16s; } @keyframes hit { 50% { transform: scale(1.14); } }
+.sum.done { font-size: 46px; color: var(--gold); animation: slam .3s; } @keyframes slam { from { transform: scale(1.9); opacity: 0; } }
+.say { font-size: 16px; line-height: 1.6; opacity: .85; max-width: 420px; }
+#out { display: flex; justify-content: center; gap: 5px; min-height: 60px; } #out .gap { width: 8px; }
+
+/* 牌 */
+.tile { --w: 46px; position: relative; flex: none; width: var(--w); aspect-ratio: 46 / 62; padding: 0; border: 0; border-radius: 16%/12%; background: var(--ivory); box-shadow: 0 4px 0 #cfbf95, 0 8px 0 #2f8a5a, 0 10px 10px rgba(0,0,0,.35); cursor: pointer; transition: transform .12s; }
+.tile svg { display: block; width: 100%; height: 100%; } .tile[data-m]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.tile[data-m=gold] { background: linear-gradient(135deg, #fff3bd, #ffd24a 55%, #fff0b0); } .tile[data-m=red] { background: linear-gradient(#ffe0da, #ffb5a8); } .tile[data-m=jade] { background: linear-gradient(135deg, #e2fbe9, #9fe3bf); } .tile[data-m=coin]::after { inset: auto 6% 6% auto; width: 32%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#7a4a08 0 22%, #f2b632 26% 70%, #a86c10 74%); }
+.tile.dead { filter: grayscale(1) brightness(.72); } .tile.wild { outline: 3px solid var(--gold); outline-offset: -1px; }
+#hand { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 5px; padding: 14px 0 10px; }
+#hand .tile { --w: min(66px, (100% - 50px) / var(--row, 11)); } #hand .tile.on { transform: translateY(-13px); } #hand .tile.new { animation: deal .26s backwards; } @keyframes deal { from { transform: translateY(-60px) rotate(8deg); opacity: 0; } }
+#hand.busy { pointer-events: none; } #hand.busy .tile { opacity: .8; }
+#out .tile { --w: min(54px, (100vw - 80px) / 8); cursor: default; } #out .tile.off { opacity: .35; } #out .tile.hop { animation: hop .22s; }
+.fly { position: fixed; z-index: 8; transform: translate(-50%, -100%); padding: 1px 9px; border-radius: 8px; font-size: 17px; pointer-events: none; white-space: nowrap; background: var(--blue); animation: fly .7s forwards; } .fly.m { background: var(--red); } .fly.c { background: var(--gold); color: #40280a; } .fly.d { background: #555; } @keyframes fly { 0% { opacity: 0; margin-top: 12px; } 25% { opacity: 1; margin-top: 0; } 70% { opacity: 1; } 100% { opacity: 0; margin-top: -20px; } }
+
+#acts { position: relative; display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 10px; align-items: stretch; }
+#acts button, .big { min-height: 58px; border: 0; border-radius: 14px; color: #fff; font: inherit; font-size: 20px; line-height: 1.2; cursor: pointer; }
+#acts small { display: block; font-size: 13px; opacity: .9; } #acts button:disabled { opacity: .45; cursor: default; } #acts button:active:not(:disabled) { transform: translateY(3px); }
+#playB { background: var(--red); box-shadow: 0 5px 0 #8c1f17; } #swapB { background: #2b6cb0; box-shadow: 0 5px 0 #1a4675; } #helpB { background: #b0792a; box-shadow: 0 5px 0 #74490f; }
+.purse { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; } .cash { display: inline-block; flex: none; width: 1em; height: 1em; border-radius: 50%; vertical-align: -.1em; background: radial-gradient(#6b3f06 0 20%, #f2b632 24% 66%, #a86c10 72%); }
+
+/* 茶馆 */
+#shop { position: relative; flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; display: grid; align-content: start; gap: 10px; }
+.shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .ware { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border: 0; border-radius: 14px; background: #fff3dc; color: #3a2414; font: inherit; font-size: 14px; line-height: 1.4; text-align: center; cursor: pointer; }
+.ware .face, .ware .ico { width: 66px; height: 66px; } .ware b { font-size: 18px; font-weight: 400; line-height: 1.2; } .ware em { margin-top: auto; padding: 3px 14px; border-radius: 99px; font-style: normal; font-size: 16px; background: var(--red); color: #fff; } .ware.poor em { background: #a59a8b; } .ware:disabled { opacity: .3; cursor: default; } .ware.no { animation: no .3s; } @keyframes no { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.ware .tag { font-size: 13px; color: #9a6232; }
+.next { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: rgba(0,0,0,.25); font-size: 15px; line-height: 1.5; } .next .face { width: 48px; height: 48px; flex: none; } .next b { color: var(--gold); font-size: 19px; font-weight: 400; }
+
+/* 点街坊弹出的小纸条 */
+#tip { position: fixed; z-index: 20; width: min(300px, calc(100vw - 24px)); padding: 14px; border-radius: 14px; background: #fff3dc; color: #3a2414; box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 16px; line-height: 1.5; } #tip b { font-size: 19px; font-weight: 400; } #tip .btns { margin-top: 10px; gap: 8px; flex-wrap: nowrap; } #tip button { flex: 1; min-height: 42px; border: 0; border-radius: 10px; background: #2b6cb0; color: #fff; font: inherit; font-size: 15px; cursor: pointer; } #tip button.bad { background: var(--red); } #tip button:disabled { opacity: .35; }
+
+/* 面板 */
+.overlay { background: rgba(8,38,32,.93); } .overlay h1, .overlay h2 { color: var(--gold); text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.btn { background: var(--red); box-shadow: 0 4px 0 #8c1f17; } .btn.alt { background: #2b6cb0; box-shadow: 0 4px 0 #1a4675; }
+.cast { display: flex; justify-content: center; margin-bottom: -6px; } .cast .face { width: clamp(58px, 17vw, 96px); margin: 0 -5px; }
+.pay { list-style: none; width: min(100%, 320px); display: grid; gap: 6px; font-size: 17px; } .pay li { display: flex; justify-content: space-between; padding: 7px 16px; border-radius: 10px; background: rgba(255,255,255,.1); } .pay li:last-child { background: var(--gold); color: #40280a; }
+.six { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 10px; } .six .tile { --w: 62px; } .six .tile.on { transform: translateY(-10px); outline: 4px solid var(--gold); }
+.kinds { width: min(100%, 460px); border-collapse: collapse; font-size: 16px; text-align: left; } .kinds td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.14); } .kinds td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .kinds small { display: block; font-size: 13px; opacity: .8; } .kinds i { font-style: normal; color: #8cc6ff; } .kinds u { text-decoration: none; color: #ff9d92; }
+.wall { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; width: min(100%, 460px); } .wall span { position: relative; } .wall .tile { display: block; --w: 100%; box-shadow: none; cursor: default; } .wall .zero { opacity: .22; } .wall i { position: absolute; z-index: 1; right: -2px; bottom: -3px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--red); font-style: normal; font-size: 13px; line-height: 18px; text-align: center; }
+
+@media (max-width: 520px) { #hand { --row: 6; } }
+@media (min-width: 700px) and (min-height: 560px) { .seat { min-height: 104px; font-size: 15px; } .seat .face { width: 80px; } .shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 520px) and (max-height: 700px) { .seat { min-height: 66px; } .seat .face { width: 46px; } #hand { padding: 12px 0 8px; gap: 12px 5px; } #hand .tile { --w: min(50px, (100% - 50px) / 6); } .sum span { font-size: 28px; min-width: 80px; } #mid { gap: 5px; } .ware .face, .ware .ico { width: 52px; height: 52px; } }
+/* 手机横屏：街坊竖着坐左边，右边是牌 */
+@media (orientation: landscape) and (max-height: 480px) {
+  #table { display: grid; grid-template-columns: 148px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 4px 12px; padding-top: calc(env(safe-area-inset-top, 0px) + 6px); }
+  header { grid-column: 2; } #where { display: flex; gap: 10px; align-items: baseline; } #crew { grid-column: 1; grid-row: 1 / -1; grid-template-columns: 1fr; grid-template-rows: repeat(5, minmax(0, 1fr)); } .seat { flex-direction: row; justify-content: flex-start; gap: 6px; min-height: 0; padding: 0 4px; } .seat .face { width: 44px; margin: 0; }
+  #goal, #mid, #hand, #acts, #shop { grid-column: 2; } #goal .boss { grid-column: auto; grid-row: 1; order: -1; } #goal:has(.boss) { grid-template-columns: auto auto 1fr auto; }
+  #mid { gap: 4px; } #mid .kind { font-size: 22px; } #mid .styles { min-height: 0; } .sum span { font-size: 24px; min-width: 70px; padding: 2px 10px; } .sum { font-size: 22px; } .sum.done { font-size: 32px; } #out { min-height: 0; } #out .tile { --w: 34px; } .say { font-size: 14px; }
+  #hand { padding: 12px 0 8px; flex-wrap: nowrap; } #hand .tile { --w: min(48px, (100% - 60px) / 12); } #acts button, .big { min-height: 44px; } #acts small { display: inline; margin-left: 8px; } .shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } .ware { font-size: 12px; padding: 6px 4px; } .ware .face, .ware .ico { width: 44px; height: 44px; } .ware b { font-size: 15px; } .ctl button { width: 32px; height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .seat.hop, .tile, .sum .hit, .sum.done { animation: none !important; } }

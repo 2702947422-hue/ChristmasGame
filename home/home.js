@@ -30,6 +30,14 @@ if (window.XM) { // 音乐：在这里选了，所有游戏都跟着变
     $('bestSki').textContent = k ? `最高分\u00a0${k} · 最远\u00a0${get('xmas-ski-dist', 0)}\u00a0米` : '';
     const p = [].concat((get('xmas-park', 0) || {}).st || []); $('bestPark').textContent = p.length ? `已停好\u00a0${p.length}/20 · ⭐\u00a0${p.reduce((a, b) => a + (b || 0), 0)}` : '';
     const mo = get('moto', 0) || {}, mb = Object.keys(mo.best || {}); $('bestMoto').textContent = mb.length ? `拿下\u00a0${mb.filter(x => mo.best[x] <= 3).length}/15\u00a0场` : '';
+    const mj = get('xmas-mahjong', 0) || {}, di = get('xmas-dinner', 0) || {}, ds = [].concat(di.st || []).filter(Boolean), ca = [].concat((get('xmas-cat', 0) || {}).st || []).filter(Boolean), bits = v => (v & 1) + (v >> 1 & 1) + (v >> 2 & 1);
+    $('bestMahjong').textContent = mj.best ? `最大一手\u00a0${mj.best}\u00a0分${mj.wins ? ` · 通关\u00a0${mj.wins}\u00a0次` : ''}` : '';
+    $('bestDinner').textContent = ds.length ? `已办好\u00a0${ds.length}/10\u00a0桌 · ⭐\u00a0${ds.reduce((a, b) => a + b, 0)}` : '';
+    $('bestCat').textContent = ca.length ? `闯过\u00a0${ca.filter(v => v & 1).length}/10 · ⭐\u00a0${ca.reduce((a, b) => a + bits(b), 0)}` : '';
+    const wa = get('xmas-watch', 0) || {}, li = Object.values((get('xmas-lion', 0) || {}).g || {}).filter(v => Math.max(...[].concat(v).map(x => +x || 0)) > 0).length, du = get('xmas-duo', 0) || {};
+    $('bestWatch').textContent = wa.n || (wa.seen || []).length ? `熬过\u00a0${wa.n || 0}/5\u00a0夜 · 见过\u00a0${(wa.seen || []).length}/59\u00a0种` : '';
+    $('bestLion').textContent = li ? `会跳\u00a0${li}/7\u00a0首` : ''; $('bestDuo').textContent = du.n ? `比过\u00a0${du.n}\u00a0场` : '';
+    const sa = Object.keys((get('xmas-salt', 0) || {}).w || {}).length; $('bestSalt').textContent = sa ? `拿下\u00a0${sa}/12\u00a0场` : '';
     const n = get('book-night', 0) || {}; $('bestBook').textContent = n.best ? `最远守住第\u00a0${n.best}\u00a0波` : '';
   }
   window.addEventListener('pageshow', bests); bests();

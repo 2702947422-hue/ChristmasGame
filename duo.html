@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2b2140">
+<meta name="format-detection" content="telephone=no">
+<title>一屏两人</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f26b3f'/%3E%3Cpath d='M0 32h64v18q0 14-14 14H14Q0 64 0 50z' fill='%232a8f9d'/%3E%3Ccircle cx='32' cy='16' r='9' fill='%23fff3d9'/%3E%3Ccircle cx='32' cy='48' r='9' fill='%23fff3d9'/%3E%3Crect y='29' width='64' height='6' fill='%232b2140'/%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/coins.css">
+<link rel="stylesheet" href="games/duo.css">
+</head>
+<body>
+<div id="arena" class="hidden">
+  <section class="side s1" data-p="1" aria-label="青队"><canvas></canvas><div class="say" role="status"></div></section>
+  <div id="mid"><div id="pts" role="img"></div><div class="ctl"><button id="pauseBtn" title="暂停 (P)" aria-label="暂停">⏸</button><button id="musBtn" title="背景音乐 (M)" aria-label="背景音乐">🎵</button><button id="mute" title="音效" aria-label="音效">🔊</button></div></div>
+  <section class="side s0" data-p="0" aria-label="橙队"><canvas></canvas><div class="say" role="status"></div></section>
+</div>
+<div id="panel" class="overlay"></div>
+
+<script src="shared/music.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/coins.js"></script>
+<script src="shared/faces.js"></script>
+<script src="games/duo.js"></script>
+</body>
+</html>
